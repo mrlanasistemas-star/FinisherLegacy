@@ -16,6 +16,11 @@
         @unless ($seo->indexable() || $pageSets('name="robots"'))
             <meta name="robots" content="noindex, nofollow">
         @endunless
+        {{-- Without the SSR server running the page's own canonical is only
+             added by JS: print the server one so crawlers always get it. --}}
+        @if ($seo->indexable() && ! $pageSets('rel="canonical"'))
+            <link rel="canonical" href="{{ $seo->canonical() }}">
+        @endif
         @if (filled(config('seo.google_site_verification')))
             <meta name="google-site-verification" content="{{ config('seo.google_site_verification') }}">
         @endif

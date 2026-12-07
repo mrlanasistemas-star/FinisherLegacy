@@ -71,3 +71,14 @@ test('a product page shares the canonical used by its Product JSON-LD', function
             ->where('seo.canonical', url('/tienda/playera-seo'))
             ->where('seo.indexable', true));
 });
+
+test('without the SSR server the root view still prints canonical and one description', function () {
+    config(['seo.indexable' => true, 'inertia.ssr.enabled' => false]);
+
+    $html = $this->get('/nosotros')->assertOk()->getContent();
+
+    expect($html)
+        ->toContain('<link rel="canonical" href="'.url('/nosotros').'">')
+        ->and(substr_count($html, 'name="description"'))->toBe(1)
+        ->and($html)->not->toContain('name="robots"');
+});
