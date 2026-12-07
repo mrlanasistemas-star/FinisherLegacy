@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appShot } from '@/lib/appShot';
 /**
  * /entrenamientos — public explainer of Entrenamientos «Envíame ánimo»
  * (docs/renovacion/entrenamientos.md): the athlete shares a link, family
@@ -183,7 +184,7 @@ const faqs = computed(() => [
         <template #visual>
             <div class="tr-stage">
                 <PhoneFrame
-                    src="/images/app/entrenamientos.webp"
+                    :src="appShot('entrenamientos')"
                     :alt="
                         $t(
                             'Pantalla de Entrenamientos en la app: modo entrenamiento y lista de mensajes',

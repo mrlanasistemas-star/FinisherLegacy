@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appShot } from '@/lib/appShot';
 /**
  * Comunidad — the Instagram-style sports feed. A centered post column
  * (people strip, composer, Para ti / Siguiendo / Eventos tabs, infinite
@@ -232,7 +233,7 @@ const myProfileUrl = computed(() =>
             <template #visual>
                 <div class="relative flex items-end justify-center gap-5">
                     <PhoneFrame
-                        src="/images/app/eventos-signature.webp"
+                        :src="appShot('eventos-signature')"
                         :alt="
                             $t('Pantalla de eventos en la app Finisher Legacy')
                         "
@@ -240,7 +241,7 @@ const myProfileUrl = computed(() =>
                         class="hidden w-52 translate-y-6 sm:block"
                     />
                     <PhoneFrame
-                        src="/images/app/inicio.webp"
+                        :src="appShot('inicio')"
                         :alt="
                             $t('Pantalla de inicio de la app Finisher Legacy')
                         "

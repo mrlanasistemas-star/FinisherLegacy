@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appShot } from '@/lib/appShot';
 /**
  * /app — what the Finisher Legacy app (iOS / Android) does. Every phone on
  * this page shows a REAL screenshot of the app (public/images/app/*.webp,
@@ -54,7 +55,7 @@ const screens = computed(
                 text: t(
                     'Acerca tu tag a la parte de atrás del teléfono y la app lo reconoce. Si tu teléfono no lee NFC, escribes el código.',
                 ),
-                src: '/images/app/activar-signature.webp',
+                src: appShot('activar-signature'),
                 alt: t(
                     'Pantalla de la app que pide acercar el Finisher Legacy al teléfono para activarlo',
                 ),
@@ -67,7 +68,7 @@ const screens = computed(
                 text: t(
                     'Desde el inicio llegas a tus recuerdos, tu tag y tus mensajes de ánimo. Lo que guardas en la app es lo mismo que ves en la web.',
                 ),
-                src: '/images/app/inicio.webp',
+                src: appShot('inicio'),
                 alt: t(
                     'Pantalla de inicio de la app con el acceso para activar un Finisher Legacy y Entrenamientos',
                 ),
@@ -80,7 +81,7 @@ const screens = computed(
                 text: t(
                     'El modo entrenamiento reproduce los mensajes de voz que te dejaron tu familia y tus amigos.',
                 ),
-                src: '/images/app/entrenamientos.webp',
+                src: appShot('entrenamientos'),
                 alt: t(
                     'Pantalla de Entrenamientos de la app con el modo entrenamiento y los filtros de mensajes',
                 ),
@@ -93,7 +94,7 @@ const screens = computed(
                 text: t(
                     'Consulta los próximos eventos con sus distancias y sigue lo que comparte la comunidad.',
                 ),
-                src: '/images/app/eventos-signature.webp',
+                src: appShot('eventos-signature'),
                 alt: t(
                     'Pantalla de Eventos de la app con las próximas carreras y sus distancias',
                 ),
@@ -106,7 +107,7 @@ const screens = computed(
                 text: t(
                     'Gira cada tag para ver su frente y su reverso, elige tu diseño y cómpralo desde el teléfono.',
                 ),
-                src: '/images/app/coleccion-signature.webp',
+                src: appShot('coleccion-signature'),
                 alt: t(
                     'Pantalla de una colección en la app con el tag en primer plano y sus diseños',
                 ),
@@ -220,7 +221,7 @@ const faqs = computed(() => [
             <div class="ap-fan">
                 <div class="ap-fan__side ap-fan__side--l">
                     <PhoneFrame
-                        src="/images/app/entrenamientos.webp"
+                        :src="appShot('entrenamientos')"
                         :alt="$t('Pantalla de Entrenamientos de la app')"
                         tilt="left"
                         eager
@@ -228,7 +229,7 @@ const faqs = computed(() => [
                 </div>
                 <div class="ap-fan__main">
                     <PhoneFrame
-                        src="/images/app/inicio.webp"
+                        :src="appShot('inicio')"
                         :alt="
                             $t('Pantalla de inicio de la app Finisher Legacy')
                         "
@@ -238,7 +239,7 @@ const faqs = computed(() => [
                 </div>
                 <div class="ap-fan__side ap-fan__side--r">
                     <PhoneFrame
-                        src="/images/app/coleccion-signature.webp"
+                        :src="appShot('coleccion-signature')"
                         :alt="$t('Pantalla de una colección de tags en la app')"
                         tilt="right"
                         eager

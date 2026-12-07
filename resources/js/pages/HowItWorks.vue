@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appShot } from '@/lib/appShot';
 /**
  * /como-funciona — the Finisher Legacy Tag journey, step by step:
  * compra → recibe → activa tocando → completa tu recuerdo → comparte →
@@ -359,7 +360,7 @@ onBeforeUnmount(() => {
                     </div>
                     <div class="w-[52%] shrink-0">
                         <PhoneFrame
-                            src="/images/app/coleccion-signature.webp"
+                            :src="appShot('coleccion-signature')"
                             :alt="
                                 $t(
                                     'Pantalla de la app Finisher Legacy con la colección Signature',
@@ -547,7 +548,7 @@ onBeforeUnmount(() => {
                                         class="absolute top-[8%] right-[7%] w-[36%] sm:top-[6%] sm:w-[31%]"
                                     >
                                         <PhoneFrame
-                                            src="/images/app/activar-signature.webp"
+                                            :src="appShot('activar-signature')"
                                             :alt="
                                                 $t(
                                                     'Pantalla de activación en la app: acerca el tag a tu teléfono',
