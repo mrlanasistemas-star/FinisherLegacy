@@ -26,7 +26,9 @@ test('visibility matrix: owner, public, unlisted, private', function () {
     [$private, $privateOwner] = ownedStory(StoryVisibility::Private);
     $stranger = User::factory()->create();
 
-    // Public: anyone, indexable (no X-Robots-Tag).
+    // Public: anyone, indexable (no X-Robots-Tag) when the environment is
+    // indexable (only production by default — config/seo.php).
+    config(['seo.indexable' => true]);
     $response = $this->get(route('legacy.story.show', $public->public_id))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('legacy/Story')->where('mode', 'visitor')->where('noindex', false)->where('shares', []));
