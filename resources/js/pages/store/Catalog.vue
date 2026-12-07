@@ -5,7 +5,7 @@
  * Filters live in the query string (shareable, back-button friendly) and
  * are applied server-side; results are paginated.
  */
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import { ArrowLeft, Nfc, SlidersHorizontal, X } from '@lucide/vue';
 import { computed, reactive, watch } from 'vue';
 import I18nT from '@/components/i18n/I18nT.vue';
@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/sheet';
 import { vReveal } from '@/composables/useReveal';
 import { useI18n } from '@/i18n';
+import { breadcrumbList, graph } from '@/lib/seo/structuredData';
 import { productCardProps } from '@/lib/store';
 import { catalog } from '@/routes/store';
 import { show as categoryShow } from '@/routes/store/categories';
@@ -149,6 +150,22 @@ const typeOptions = computed<{ value: string | null; label: string }[]>(() => [
 ]);
 
 const title = computed(() => props.category?.name ?? t('Todo el catálogo'));
+
+// Tienda › Catálogo/Categoría breadcrumb for Google.
+const seoPage = usePage();
+const structuredData = computed(() => {
+    const url = seoPage.props.seo?.canonical ?? '';
+
+    return graph(
+        breadcrumbList(
+            [
+                { name: t('Tienda'), url: storeIndex().url },
+                { name: title.value, url },
+            ],
+            url,
+        ),
+    );
+});
 const lede = computed(
     () =>
         props.category?.description ??
@@ -159,7 +176,7 @@ const lede = computed(
 </script>
 
 <template>
-    <SeoHead :title="title" :description="lede" />
+    <SeoHead :title="title" :description="lede" :json-ld="structuredData" />
 
     <section class="fl-container pt-8 pb-8 sm:pt-12 sm:pb-10">
         <Link

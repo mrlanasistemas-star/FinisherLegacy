@@ -199,7 +199,9 @@ test('sitemap lists public pages, published collections, active products and eve
 });
 
 test('robots.txt points to the sitemap and keeps private surfaces out', function () {
-    $robots = file_get_contents(public_path('robots.txt'));
+    config(['seo.indexable' => true]);
+
+    $robots = $this->get('/robots.txt')->assertOk()->getContent();
 
     expect($robots)
         ->toContain('Sitemap:')
@@ -207,4 +209,5 @@ test('robots.txt points to the sitemap and keeps private surfaces out', function
         ->toContain('Disallow: /t/')
         ->toContain('Disallow: /mi-legacy');
     expect(file_exists(public_path('sitemap.xml')))->toBeFalse();
+    expect(file_exists(public_path('robots.txt')))->toBeFalse();
 });

@@ -3,7 +3,25 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="description" content="{{ __('Finisher Legacy transforma cada logro deportivo en una historia que puedes conservar, revivir y compartir.') }}">
+        {{-- Server-side SEO (docs/SEO_GOOGLE_SEARCH.md). Pages render their
+             own title/description/canonical/OG through SeoHead.vue, which
+             Inertia SSR prints into the head below; these site-wide
+             defaults are only printed when the page did not set its own,
+             so the HTML never carries two descriptions or two og:title. --}}
+        @php
+            $seo = app(\App\Support\Seo\Seo::class);
+            $ssrHead = (string) (app(\Inertia\Ssr\SsrState::class)->dispatch()?->head ?? '');
+            $pageSets = fn (string $needle): bool => str_contains($ssrHead, $needle);
+        @endphp
+        @unless ($seo->indexable() || $pageSets('name="robots"'))
+            <meta name="robots" content="noindex, nofollow">
+        @endunless
+        @if (filled(config('seo.google_site_verification')))
+            <meta name="google-site-verification" content="{{ config('seo.google_site_verification') }}">
+        @endif
+        @unless ($pageSets('name="description"'))
+            <meta name="description" content="{{ __('Finisher Legacy transforma cada logro deportivo en una historia que puedes conservar, revivir y compartir.') }}">
+        @endunless
 
         <meta name="application-name" content="Finisher Legacy">
         <meta name="apple-mobile-web-app-title" content="Finisher Legacy">
@@ -17,21 +35,27 @@
              Inertia <Head>; Inertia dedupes on matching property/name, so
              a page-level tag replaces this one instead of duplicating it. --}}
         <meta property="og:site_name" content="Finisher Legacy">
-        <meta property="og:type" content="website">
+        @unless ($pageSets('property="og:type"'))
+            <meta property="og:type" content="website">
+        @endunless
         {{-- Follows the language of the page (es_MX, en_US…). --}}
         <meta property="og:locale" content="{{ str_replace('-', '_', \App\Support\I18n\Locales::regional(app()->getLocale())) }}">
-        <meta property="og:title" content="{{ __('Finisher Legacy — Tu esfuerzo merece una historia') }}">
-        <meta property="og:description" content="{{ __('Finisher Legacy transforma cada logro deportivo en una historia que puedes conservar, revivir y compartir.') }}">
-        <meta property="og:image" content="{{ asset('images/brand/og-finisher-legacy.png') }}">
-        <meta property="og:image:width" content="1200">
-        <meta property="og:image:height" content="630">
-        <meta property="og:image:type" content="image/png">
-        <meta property="og:image:alt" content="Finisher Legacy — Make it last.">
+        @unless ($pageSets('property="og:title"'))
+            <meta property="og:title" content="{{ __('Finisher Legacy — Tu esfuerzo merece una historia') }}">
+            <meta property="og:description" content="{{ __('Finisher Legacy transforma cada logro deportivo en una historia que puedes conservar, revivir y compartir.') }}">
+            <meta name="twitter:title" content="{{ __('Finisher Legacy — Tu esfuerzo merece una historia') }}">
+            <meta name="twitter:description" content="{{ __('Finisher Legacy transforma cada logro deportivo en una historia que puedes conservar, revivir y compartir.') }}">
+        @endunless
+        @unless ($pageSets('property="og:image"'))
+            <meta property="og:image" content="{{ asset('images/brand/og-finisher-legacy.png') }}">
+            <meta property="og:image:width" content="1200">
+            <meta property="og:image:height" content="630">
+            <meta property="og:image:type" content="image/png">
+            <meta property="og:image:alt" content="Finisher Legacy — Make it last.">
+            <meta name="twitter:image" content="{{ asset('images/brand/og-finisher-legacy.png') }}">
+            <meta name="twitter:image:alt" content="Finisher Legacy — Make it last.">
+        @endunless
         <meta name="twitter:card" content="summary_large_image">
-        <meta name="twitter:title" content="{{ __('Finisher Legacy — Tu esfuerzo merece una historia') }}">
-        <meta name="twitter:description" content="{{ __('Finisher Legacy transforma cada logro deportivo en una historia que puedes conservar, revivir y compartir.') }}">
-        <meta name="twitter:image" content="{{ asset('images/brand/og-finisher-legacy.png') }}">
-        <meta name="twitter:image:alt" content="Finisher Legacy — Make it last.">
 
         {{-- Organization + WebSite structured data — site-wide, safe to
              repeat on every page (Google just reads the first valid one

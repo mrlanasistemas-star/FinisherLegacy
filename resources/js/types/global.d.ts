@@ -31,6 +31,8 @@ declare module '@inertiajs/core' {
             /** Admin topbar alert bell (0 for non-admins). */
             unreadAdminAlertsCount?: number;
             cartCount: number;
+            /** Server-side canonical URL + indexability (App\Support\Seo\Seo). */
+            seo?: { canonical: string; indexable: boolean };
             [key: string]: unknown;
         };
     }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AddRobotsHeader;
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\EnsureApiIdempotencyKey;
 use App\Http\Middleware\EnsureUserIsActive;
@@ -39,6 +40,8 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             EnsureUserIsActive::class,
+            // noindex outside production and on private pages (docs/SEO_GOOGLE_SEARCH.md).
+            AddRobotsHeader::class,
         ]);
 
         // Suspended/blocked accounts lose API access immediately (403).

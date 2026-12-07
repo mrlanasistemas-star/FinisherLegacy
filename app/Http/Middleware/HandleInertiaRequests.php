@@ -7,6 +7,7 @@ use App\Models\CompanySetting;
 use App\Support\I18n\I18nProps;
 use App\Support\Notifications\UnreadCounter;
 use App\Support\PermissionCatalog;
+use App\Support\Seo\Seo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Middleware;
@@ -110,6 +111,8 @@ class HandleInertiaRequests extends Middleware
             // Language of this page + the languages offered + the version
             // of the active catalog (docs/renovacion/idiomas.md).
             ...I18nProps::shared(),
+            // Canonical URL + indexability, server-side (SeoHead.vue).
+            'seo' => fn () => app(Seo::class)->shared(),
         ];
     }
 }

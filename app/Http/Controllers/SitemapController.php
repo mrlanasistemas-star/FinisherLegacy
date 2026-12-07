@@ -7,6 +7,7 @@ use App\Enums\ProductStatus;
 use App\Enums\ProductType;
 use App\Models\Event;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Queries\Store\PublicCollections;
 use App\Support\I18n\LocalizedUrls;
 use Illuminate\Http\Response;
@@ -26,6 +27,7 @@ class SitemapController extends Controller
             ['loc' => route('collections.index'), 'changefreq' => 'weekly', 'priority' => '0.9'],
             ['loc' => route('how-it-works'), 'changefreq' => 'monthly', 'priority' => '0.8'],
             ['loc' => route('store.products.index'), 'changefreq' => 'weekly', 'priority' => '0.7'],
+            ['loc' => route('store.catalog'), 'changefreq' => 'weekly', 'priority' => '0.6'],
             ['loc' => route('landing.memories'), 'changefreq' => 'monthly', 'priority' => '0.7'],
             ['loc' => route('landing.portrait'), 'changefreq' => 'monthly', 'priority' => '0.7'],
             ['loc' => route('landing.training'), 'changefreq' => 'monthly', 'priority' => '0.7'],
@@ -36,6 +38,14 @@ class SitemapController extends Controller
             ['loc' => route('about'), 'changefreq' => 'monthly', 'priority' => '0.4'],
             ['loc' => route('contact'), 'changefreq' => 'yearly', 'priority' => '0.3'],
         ];
+
+        ProductCategory::query()
+            ->where('active', true)
+            ->orderBy('sort_order')
+            ->get(['id', 'slug', 'updated_at'])
+            ->each(function (ProductCategory $category) use (&$urls) {
+                $urls[] = ['loc' => route('store.categories.show', $category), 'lastmod' => $category->updated_at?->toAtomString(), 'changefreq' => 'weekly', 'priority' => '0.5'];
+            });
 
         foreach ($collections->forSitemap() as $collection) {
             $urls[] = ['loc' => route('collections.show', $collection), 'lastmod' => $collection->updated_at?->toAtomString(), 'changefreq' => 'weekly', 'priority' => '0.8'];

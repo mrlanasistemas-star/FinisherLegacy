@@ -5,9 +5,10 @@
  * (Inertia dedupes by name/property, so these replace — never duplicate —
  * the defaults). Canonical comes from the existing useCanonicalUrl().
  */
-import { Head } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { Head, usePage } from '@inertiajs/vue3';
+import { computed, h } from 'vue';
 import { useCanonicalUrl } from '@/composables/useCanonicalUrl';
+import { absoluteUrl } from '@/lib/seo/structuredData';
 
 const props = withDefaults(
     defineProps<{
@@ -33,6 +34,27 @@ const props = withDefaults(
 
 const canonicalUrl = useCanonicalUrl();
 
+// The server decides too (staging, private paths): either one is enough.
+const page = usePage();
+// `<` escaped so a value can never close the script element early.
+const jsonLdNode = computed(() =>
+    props.jsonLd
+        ? h(
+              'script',
+              { type: 'application/ld+json' },
+              JSON.stringify(props.jsonLd).replace(/</g, '\\u003c'),
+          )
+        : null,
+);
+
+// Social bots need absolute image URLs ("/images/…" is not enough).
+const absoluteImage = computed(() =>
+    props.image ? absoluteUrl(props.image, canonicalUrl) : null,
+);
+const robotsNoindex = computed(
+    () => props.noindex || page.props.seo?.indexable === false,
+);
+
 // The document title gets " | Finisher Legacy" from app.ts; social cards
 // need the full branded string themselves.
 const socialTitle = computed(() =>
@@ -45,31 +67,32 @@ const socialTitle = computed(() =>
 <template>
     <Head :title="title">
         <meta name="description" :content="description" />
-        <meta v-if="noindex" name="robots" content="noindex" />
+        <meta v-if="robotsNoindex" name="robots" content="noindex, nofollow" />
         <link v-if="canonicalUrl" rel="canonical" :href="canonicalUrl" />
         <meta property="og:type" :content="type" />
         <meta property="og:title" :content="socialTitle" />
         <meta property="og:description" :content="description" />
         <meta v-if="canonicalUrl" property="og:url" :content="canonicalUrl" />
-        <meta v-if="image" property="og:image" :content="image" />
+        <meta
+            v-if="absoluteImage"
+            property="og:image"
+            :content="absoluteImage"
+        />
         <meta name="twitter:title" :content="socialTitle" />
         <meta name="twitter:description" :content="description" />
-        <meta v-if="image" name="twitter:image" :content="image" />
-        <!--
-            Rendered as a dynamic component (not a literal <script> element) on
-            purpose: a literal script tag in an SFC template trips Vue's
-            "side-effect tags are ignored in client templates" compiler error.
-            :is="'script'" produces a real ld+json script in the <Head> without
-            that error. v-text sets the serialized structured data as its body.
-        -->
-        <!-- eslint-disable vue/no-v-text-v-html-on-component -- v-text is correct here: :is="'script'" is a native element, and v-text sets raw ld+json text (a slot child would HTML-escape "<" and corrupt the JSON). -->
-        <component
-            v-if="jsonLd"
-            :is="'script'"
-            type="application/ld+json"
-            v-text="JSON.stringify(jsonLd)"
+        <meta
+            v-if="absoluteImage"
+            name="twitter:image"
+            :content="absoluteImage"
         />
-        <!-- eslint-enable vue/no-v-text-v-html-on-component -->
+        <!--
+            Inertia's <Head> serializes its children to HTML strings itself
+            (SSR and browser alike): only a vnode whose children are a plain
+            string comes out as script text. `v-text` on <component> became a
+            `textContent="…"` attribute and left the script empty, so the
+            JSON-LD is passed as a ready-made vnode (see `jsonLdNode`).
+        -->
+        <component :is="jsonLdNode" v-if="jsonLdNode" />
         <slot />
     </Head>
 </template>

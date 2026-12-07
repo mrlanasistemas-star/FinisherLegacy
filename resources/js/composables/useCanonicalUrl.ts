@@ -1,25 +1,30 @@
+import { usePage } from '@inertiajs/vue3';
+
 /**
- * Best-effort absolute URL of the current page, for `<link rel="canonical">`
- * / `og:url`. There's no `app.url` shared from the backend to the frontend
- * (would need a middleware change, out of scope here), so this reads
- * `window.location` instead — correct for the actual visitor and for any
- * crawler that executes JS (Google, Bing), but not present in the very
- * first byte of HTML a non-JS social-share bot fetches. `og:image`/
- * `og:title`/`og:description` — set directly per page, no such gap — are
- * what matter most for how a shared link actually previews; this covers
- * canonical/og:url as the best available approximation.
+ * Absolute URL of the current page, for `<link rel="canonical">` /
+ * `og:url`. Comes from the server (`seo.canonical`, shared by
+ * HandleInertiaRequests via App\Support\Seo\Seo): APP_URL-based, in the
+ * page's language, without query string (except `?page=N`), and present
+ * in the SSR HTML — crawlers and social bots see it without running JS.
  *
- * Query strings are stripped by default (pagination/filter params
- * shouldn't be treated as separate canonical documents) — pass
- * `keepQuery: true` for pages where the query IS the content (e.g. a
- * filtered event list you want indexed as-is).
+ * `keepQuery: true` is for pages where the query IS the content (e.g. a
+ * filtered event list you want indexed as-is): the browser URL is used.
+ * Falls back to `window.location` when the prop is missing.
  */
 export function useCanonicalUrl(options?: { keepQuery?: boolean }) {
+    const canonical = usePage().props.seo?.canonical;
+
+    if (options?.keepQuery && typeof window !== 'undefined') {
+        return window.location.href;
+    }
+
+    if (canonical) {
+        return canonical;
+    }
+
     if (typeof window === 'undefined') {
         return undefined;
     }
 
-    return options?.keepQuery
-        ? window.location.href
-        : `${window.location.origin}${window.location.pathname}`;
+    return `${window.location.origin}${window.location.pathname}`;
 }

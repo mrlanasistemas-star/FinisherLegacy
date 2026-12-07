@@ -45,6 +45,7 @@ import { useAuthGate } from '@/composables/useAuthGate';
 import { vReveal } from '@/composables/useReveal';
 import { COLLECTIONS_URL } from '@/config/public-links';
 import { useI18n } from '@/i18n';
+import { breadcrumbList, graph, productSchema } from '@/lib/seo/structuredData';
 import { productCardProps, productTypeLabel } from '@/lib/store';
 import { howItWorks } from '@/routes';
 import { store as addToCartRoute } from '@/routes/store/cart/items';
@@ -192,6 +193,39 @@ const galleryItems = computed<GalleryEntry[]>(() => {
 const shareImage = computed(
     () => galleryItems.value.find((item) => item.type === 'image')?.url ?? null,
 );
+// Product (offers in MXN, real availability) + breadcrumb for Google.
+const structuredData = computed(() => {
+    const url = page.props.seo?.canonical ?? '';
+    const crumbs = [{ name: t('Tienda'), url: storeIndex().url }];
+
+    if (props.product.category && props.product.category_slug) {
+        crumbs.push({
+            name: props.product.category,
+            url: categoryShow(props.product.category_slug).url,
+        });
+    }
+
+    crumbs.push({ name: props.product.name, url });
+
+    return graph(
+        productSchema({
+            name: props.product.name,
+            description:
+                props.product.seo_description || props.product.description,
+            url,
+            images: galleryItems.value
+                .filter((item) => item.type === 'image')
+                .map((item) => item.url)
+                .slice(0, 4),
+            brand: props.product.brand,
+            category: typeLabel.value,
+            purchasable: props.product.is_purchasable && !isLegacyPlate.value,
+            variants: props.product.variants,
+        }),
+        breadcrumbList(crumbs, url),
+    );
+});
+
 const videos = computed(() =>
     props.product.gallery
         .filter((m) => m.type === 'video')
@@ -316,6 +350,7 @@ const savedInMiEquipo = computed(() => [
         :description="product.seo_description || metaDescription"
         :image="shareImage"
         type="product"
+        :json-ld="structuredData"
     />
 
     <TagProductDetail
@@ -686,7 +721,9 @@ const savedInMiEquipo = computed(() => [
                         {{ $t('Cómo funciona con Finisher Legacy') }}
                     </p>
                     <h2 class="fl-display mt-4 text-3xl sm:text-4xl">
-                        {{ $t('Tu equipo también forma parte de tu historia.') }}
+                        {{
+                            $t('Tu equipo también forma parte de tu historia.')
+                        }}
                     </h2>
                     <ol class="mt-8 space-y-5">
                         <li class="flex gap-4">
