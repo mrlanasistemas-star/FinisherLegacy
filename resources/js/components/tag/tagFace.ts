@@ -25,7 +25,6 @@ import {
     FRONT_TAP,
     NAME_SPACING,
     PHRASE_SPACING,
-    TAP_LINE,
     artPlacement,
     disciplineSize,
     estimateSans,
@@ -33,9 +32,16 @@ import {
     layoutPhrase,
     nameSize,
     tagText,
+    tapLine,
 } from './tagLayout';
 import type { TagMetal, TagPreset } from './tagPresets';
-import { MONOGRAM_TINT, TAG_INK, TAG_METALS, presetOf } from './tagPresets';
+import {
+    MONOGRAM_TINT,
+    TAG_INK,
+    TAG_METALS,
+    localizePhrase,
+    presetOf,
+} from './tagPresets';
 
 export type Stop = readonly [offset: number, color: string, opacity?: number];
 
@@ -708,6 +714,7 @@ export type FaceInput = Pick<
     | 'backLine'
     | 'preset'
     | 'phrase'
+    | 'locale'
 >;
 
 /** Legacy destination art is used only when there is no preset. */
@@ -727,7 +734,10 @@ export function frontFace(
     }
 
     layers.push(...baseLayers(preset, false), ...decorLayers(preset));
-    const phrase = (input.phrase ?? '').trim().toLocaleUpperCase('es-MX');
+    // A default phrase is printed in the visitor's language (never mixed).
+    const phrase = (localizePhrase(input.phrase, input.locale) ?? '')
+        .trim()
+        .toLocaleUpperCase('es-MX');
 
     if (phrase) {
         const wm = preset.bigWatermark
@@ -740,10 +750,13 @@ export function frontFace(
             tint: '#000000',
             opacity: preset.bigWatermark ? 0.5 : 0.38,
         });
-        const block = layoutPhrase(phrase);
+        const box = preset.phraseBox ?? {
+            y: FRONT.phraseY,
+            maxH: FRONT.phraseMaxH,
+        };
+        const block = layoutPhrase(phrase, box.maxH);
         const step = block.size * block.lineHeight;
-        const top =
-            FRONT.phraseY - (step * block.lines.length) / 2 + block.size * 0.82;
+        const top = box.y - (step * block.lines.length) / 2 + block.size * 0.82;
         layers.push(
             {
                 type: 'monogram',
@@ -779,7 +792,13 @@ export function frontFace(
             },
         );
     } else {
-        const size = 10;
+        const tap = tapLine(input.locale);
+        const size = fitLine(tap, estimateSans, {
+            max: 10,
+            min: 6,
+            spacing: 0.36,
+            width: 150,
+        });
         layers.push(
             {
                 type: 'monogram',
@@ -799,7 +818,7 @@ export function frontFace(
             },
             {
                 type: 'text',
-                lines: [TAP_LINE],
+                lines: [tap],
                 x: 100,
                 y: FRONT_TAP.tapY,
                 size,

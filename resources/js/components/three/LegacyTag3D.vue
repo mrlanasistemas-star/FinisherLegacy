@@ -110,7 +110,7 @@ const PRESETS: Record<
     },
 };
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const HEX = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i;
 const safe = (value: string | null | undefined, fallback: string) =>
@@ -183,6 +183,7 @@ async function boot() {
             backLine: props.backLine,
             preset: props.preset,
             phrase: props.phrase,
+            locale: locale.value,
             reducedMotion: reducedMotion.value,
             autoRotate: props.autoRotate,
             initialFace: face.value,
@@ -258,6 +259,7 @@ watch(
             props.backLine,
             props.preset,
             props.phrase,
+            locale.value,
         ] as const,
     () => {
         if (status.value !== 'ready') {

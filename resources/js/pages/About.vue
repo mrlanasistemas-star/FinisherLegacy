@@ -41,7 +41,7 @@ import type {
     CompanyMilestone,
 } from '@/types';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const props = defineProps<{
     company: {
@@ -422,8 +422,8 @@ const story = computed(() =>
                 >
                     <!-- Static 3D render of the four Signature designs (tools/renders/tags3d) -->
                     <img
-                        :src="groupRender(1200)"
-                        :srcset="`${groupRender(800)} 800w, ${groupRender(1200)} 1200w`"
+                        :src="groupRender(1200, false, locale)"
+                        :srcset="`${groupRender(800, false, locale)} 800w, ${groupRender(1200, false, locale)} 1200w`"
                         sizes="(min-width: 1024px) 56vw, 100vw"
                         width="1200"
                         height="750"

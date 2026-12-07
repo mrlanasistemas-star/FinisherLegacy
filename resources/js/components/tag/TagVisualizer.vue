@@ -36,8 +36,9 @@ import {
     printPath,
     slotCmds,
     tagText,
+    tapLine,
 } from './tagLayout';
-import { TAG_METALS, presetOf } from './tagPresets';
+import { TAG_METALS, localizePhrase, presetOf } from './tagPresets';
 
 const props = withDefaults(
     defineProps<{
@@ -83,7 +84,7 @@ const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
 const id = (key: string | number) => `tv-${uid}-${key}`;
 const url = (key: string | number) => `url(#${id(key)})`;
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const reducedMotion = useReducedMotion();
 const rx = ref(0);
 const ry = ref(0);
@@ -143,13 +144,16 @@ watch(
     () => measureArt(props.frontArt),
 );
 
+/** The tag is printed in the page's language (default phrase + lines). */
+const input = computed(() => ({ ...props, locale: locale.value }));
+
 const spec = computed(() => {
     if (props.face === 'back') {
-        return backFace(props);
+        return backFace(input.value);
     }
 
     return frontFace(
-        legacyArt.value ? props : { ...props, frontArt: null },
+        legacyArt.value ? input.value : { ...input.value, frontArt: null },
         artSize.value,
     );
 });
@@ -234,7 +238,7 @@ const ariaLabel = computed(() => {
         return props.label;
     }
 
-    const text = tagText(props);
+    const text = tagText(input.value);
 
     if (props.face === 'back') {
         return t(
@@ -252,7 +256,7 @@ const ariaLabel = computed(() => {
         );
     }
 
-    const phrase = (props.phrase ?? '').trim();
+    const phrase = (localizePhrase(props.phrase, locale.value) ?? '').trim();
 
     return phrase
         ? t(
@@ -260,8 +264,8 @@ const ariaLabel = computed(() => {
               { name: preset.value.name, phrase },
           )
         : t(
-              'Frente ilustrativo del Finisher Legacy Tag {name}: PVC rígido con marco metálico, monograma FL y «TAP NFC».',
-              { name: preset.value.name },
+              'Frente ilustrativo del Finisher Legacy Tag {name}: PVC rígido con marco metálico, monograma FL y «{line}».',
+              { name: preset.value.name, line: tapLine(locale.value) },
           );
 });
 </script>

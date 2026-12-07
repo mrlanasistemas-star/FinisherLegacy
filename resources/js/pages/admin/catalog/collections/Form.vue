@@ -501,7 +501,7 @@ function submit() {
                             v-model="form.tag_phrase"
                             maxlength="80"
                             :disabled="!form.tag_preset"
-                            placeholder="Vacía = «TAP NFC»"
+                            placeholder="Vacía = «ACERCA TU CELULAR» (en inglés «TAP NFC»)"
                         />
                         <InputError :message="form.errors.tag_phrase" />
                     </div>

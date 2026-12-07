@@ -50,6 +50,8 @@ export type TagArtworkOptions = {
     backLine?: string | null;
     preset?: string | null;
     phrase?: string | null;
+    /** Language printed on the tag (default phrases / lines). */
+    locale?: string | null;
 };
 
 export const ART_W = FACE_W;

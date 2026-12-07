@@ -7,7 +7,8 @@
  *   stage.html?design=carmesi&view=hero&w=2400&h=3000
  *   view: hero | front | back | detail | group | group-night
  *   design: carmesi | rose | grafito-oro | carbono-forjado
- *   phrase=0 → the "TAP NFC" variant
+ *   phrase=0 → the "ACERCA TU CELULAR" / "TAP NFC" variant
+ *   locale: es (default) | en — language printed on the tag
  *
  * Sets window.__result to a PNG data URL (or "error: …").
  */
@@ -15,7 +16,11 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import type { TagPresetSlug } from '@/components/tag/tagPresets';
-import { TAG_PRESETS, TAG_PRESET_ORDER } from '@/components/tag/tagPresets';
+import {
+    TAG_PRESETS,
+    TAG_PRESET_ORDER,
+    tagLocale,
+} from '@/components/tag/tagPresets';
 import { loadArtworkFonts, loadTagImages } from '@/components/three/tagArtwork';
 import type { TagModelOptions } from '@/components/three/tagModel';
 import {
@@ -38,6 +43,7 @@ const design = (q.get('design') ?? 'carmesi') as TagPresetSlug;
 const width = Number(q.get('w') ?? 1200);
 const height = Number(q.get('h') ?? 1500);
 const withPhrase = q.get('phrase') !== '0';
+const locale = tagLocale(q.get('locale'));
 const night = view === 'group-night';
 
 function options(slug: TagPresetSlug): TagModelOptions {
@@ -53,8 +59,9 @@ function options(slug: TagPresetSlug): TagModelOptions {
         strapColor: '#121214',
         metalColor: '#c9a45c',
         preset: slug,
-        phrase: withPhrase ? preset.phrase : null,
+        phrase: withPhrase ? preset.phrases[locale] : null,
         backLine: null,
+        locale,
     };
 }
 

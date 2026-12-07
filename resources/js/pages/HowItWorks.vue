@@ -32,7 +32,11 @@ import PhoneFrame from '@/components/marketing/PhoneFrame.vue';
 import SectionIntro from '@/components/marketing/SectionIntro.vue';
 import NfcTapVisual from '@/components/public/NfcTapVisual.vue';
 import SeoHead from '@/components/public/SeoHead.vue';
-import { TAG_PRESETS, presetArt } from '@/components/tag/tagPresets';
+import {
+    TAG_PRESETS,
+    presetArt,
+    presetPhrase,
+} from '@/components/tag/tagPresets';
 import TagVisualizer from '@/components/tag/TagVisualizer.vue';
 import { vReveal } from '@/composables/useReveal';
 import {
@@ -43,7 +47,7 @@ import {
 } from '@/config/public-links';
 import { useI18n } from '@/i18n';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 type StepKey = 'buy' | 'receive' | 'tap' | 'memory' | 'share' | 'family';
 
@@ -345,7 +349,10 @@ onBeforeUnmount(() => {
                             v-bind="heroArt"
                             :label="
                                 $t(
-                                    'Finisher Legacy Tag Carmesí con la frase «REMEMBER WHY YOU STARTED.»',
+                                    'Finisher Legacy Tag Carmesí con la frase «{phrase}»',
+                                    {
+                                        phrase: presetPhrase('carmesi', locale),
+                                    },
                                 )
                             "
                         />

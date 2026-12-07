@@ -458,7 +458,7 @@ function confirmDelete() {
                         v-model="form.phrase"
                         maxlength="80"
                         :disabled="!form.preset"
-                        placeholder="Vacía = «TAP NFC»"
+                        placeholder="Vacía = «ACERCA TU CELULAR» (en inglés «TAP NFC»)"
                     />
                     <InputError :message="form.errors.phrase" />
                 </div>

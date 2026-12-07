@@ -17,6 +17,7 @@
  * Text layout uses the `estimateSans` approximation everywhere (SVG and
  * canvas), so line breaks and sizes are identical in 2D and 3D.
  */
+import { TAG_LINES, tagLocale } from './tagPresets';
 
 /** Width of `text` at font size 1 (design units). */
 export type Measure = (text: string) => number;
@@ -48,9 +49,29 @@ export const TAG_COLORS = {
     carbonLight: '#18181a',
 } as const;
 
-export const DEFAULT_BACK_LINE = 'TU HISTORIA SIGUE VIVA';
+/** Spanish default back line (see TAG_LINES for every language). */
+export const DEFAULT_BACK_LINE = TAG_LINES.es.back;
 export const BRAND_LINE = 'FINISHER LEGACY';
-export const TAP_LINE = 'TAP NFC';
+/** Front line of the no-phrase variant, in the tag's language. */
+export function tapLine(locale?: string | null): string {
+    return TAG_LINES[tagLocale(locale)].tap;
+}
+
+/**
+ * The back line in the tag's language: empty or one of the default lines
+ * (any language) → the default of `locale`; a custom line as typed.
+ */
+export function backLineFor(
+    backLine: string | null | undefined,
+    locale?: string | null,
+): string {
+    const typed = backLine?.trim().toLocaleUpperCase('es-MX') ?? '';
+    const isDefault =
+        !typed ||
+        Object.values(TAG_LINES).some((lines) => lines.back === typed);
+
+    return isDefault ? TAG_LINES[tagLocale(locale)].back : typed;
+}
 export const MONOGRAM_SRC = '/images/brand/logo/fl-monograma.png';
 /** fl-monograma.png is 800 × 361. */
 export const MONOGRAM_RATIO = 361 / 800;
@@ -73,7 +94,7 @@ export const FRONT = {
     watermark: { cx: 120, cy: 324, w: 88 },
 } as const;
 
-/** Front layout without phrase — "TAP NFC" (image.png). */
+/** Front layout without phrase — "ACERCA TU CELULAR" / "TAP NFC" (image.png). */
 export const FRONT_TAP = {
     monogramY: 108,
     nfcY: 340,
@@ -195,7 +216,10 @@ export function splitBackLine(text: string): string[] {
  * phrase block (bold condensed caps). Deterministic: SVG and canvas get
  * the same breaks.
  */
-export function layoutPhrase(phrase: string): {
+export function layoutPhrase(
+    phrase: string,
+    maxH: number = FRONT.phraseMaxH,
+): {
     lines: string[];
     size: number;
     lineHeight: number;
@@ -214,7 +238,7 @@ export function layoutPhrase(phrase: string): {
         const size = Math.min(
             FRONT.phraseMax,
             FRONT.phraseW / Math.max(widest, 0.01),
-            FRONT.phraseMaxH / (count * lineHeight),
+            maxH / (count * lineHeight),
         );
 
         // Prefer fewer lines unless more lines are clearly larger.
@@ -434,6 +458,8 @@ export function tagText(options: {
     nameLine?: string | null;
     disciplineLine?: string | null;
     backLine?: string | null;
+    /** Language of the printed default lines (es by default). */
+    locale?: string | null;
 }): { name: string; discipline: string | null; back: string[] } {
     const year =
         options.year === null ||
@@ -453,10 +479,6 @@ export function tagText(options: {
     return {
         name,
         discipline: discipline ? discipline.toLocaleUpperCase('es-MX') : null,
-        back: splitBackLine(
-            (options.backLine?.trim() || DEFAULT_BACK_LINE).toLocaleUpperCase(
-                'es-MX',
-            ),
-        ),
+        back: splitBackLine(backLineFor(options.backLine, options.locale)),
     };
 }

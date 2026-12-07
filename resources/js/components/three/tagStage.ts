@@ -63,6 +63,7 @@ function modelOptions(art: TagArt): TagModelOptions {
         backLine: art.backLine ?? null,
         preset: art.preset ?? null,
         phrase: art.phrase ?? null,
+        locale: art.locale ?? null,
         strapColor: LOOP,
         metalColor: '#c9ae8b',
     };

@@ -8,14 +8,19 @@
  *   node tools/renders/tags3d/render.mjs carmesi:hero group # some jobs
  *   FL_FAST=1 node tools/renders/tags3d/render.mjs ...      # half size preview
  *   ... --out-png <dir>                                     # also keep PNGs
+ *   ... --locale en                                         # English set (default: es)
  *
  * stage.ts is bundled with rolldown (`@` → resources/js), the repo is
  * served on a random local port (public/ first, so /images and /build
  * resolve like on the site), stage.html renders at 2× the largest output
- * and hands back a PNG data URL over CDP. Output (never overwrites other
- * folders): public/images/collections/tag-art-v2/
+ * and hands back a PNG data URL over CDP. One set per language — the
+ * phrase, "ACERCA TU CELULAR"/"TAP NFC" and the back line are printed in
+ * that language, never mixed. Output (never overwrites other folders):
+ * public/images/collections/tag-art-v2/{es|en}/
  *   {design}-{hero|front|back|detail}-{480|800|1200}.webp
  *   coleccion-signature-{w}.webp, coleccion-signature-noche-{w}.webp
+ * (the loose files directly in tag-art-v2/ are the first, English-phrase
+ * set from before 2026-12-07, kept for old links.)
  */
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -26,7 +31,15 @@ import { build } from 'rolldown';
 
 const here = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1'));
 const root = path.resolve(here, '../../..');
-const outDir = path.join(root, 'public/images/collections/tag-art-v2');
+const args = process.argv.slice(2);
+const localeArg = args.indexOf('--locale');
+const locale = localeArg >= 0 ? args.splice(localeArg, 2)[1] : 'es';
+
+if (!['es', 'en'].includes(locale)) {
+    throw new Error(`Unknown locale ${locale} (es | en)`);
+}
+
+const outDir = path.join(root, 'public/images/collections/tag-art-v2', locale);
 const SIZES = [480, 800, 1200];
 const k = process.env.FL_FAST ? 0.5 : 1;
 const PORTRAIT = { width: 2400 * k, height: 3000 * k };
@@ -43,7 +56,6 @@ const BROWSERS = [
     '/usr/bin/chromium',
 ].filter(Boolean);
 
-const args = process.argv.slice(2);
 const pngArg = args.indexOf('--out-png');
 const pngDir = pngArg >= 0 ? args.splice(pngArg, 2)[1] : null;
 const all = [...DESIGNS.flatMap((d) => VIEWS.map((v) => `${d}:${v}`)), 'group', 'group-night'];
@@ -98,7 +110,7 @@ if (!browser) {
     throw new Error(`No Chromium browser found (set FL_BROWSER). Tried:\n  ${BROWSERS.join('\n  ')}`);
 }
 
-console.log(`Browser: ${browser}${process.env.FL_FAST ? ' · FAST' : ''}`);
+console.log(`Browser: ${browser} · ${locale}${process.env.FL_FAST ? ' · FAST' : ''}`);
 const port = 9650 + Math.floor(Math.random() * 120);
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'fl-tags3d-profile-'));
 const proc = spawn(browser, [
@@ -151,7 +163,7 @@ fs.mkdirSync(outDir, { recursive: true });
 try {
     for (const job of jobs) {
         const t0 = Date.now();
-        const qs = new URLSearchParams({ design: job.design, view: job.view, w: String(job.size.width), h: String(job.size.height), phrase: job.phrase === false ? '0' : '1' });
+        const qs = new URLSearchParams({ design: job.design, view: job.view, w: String(job.size.width), h: String(job.size.height), phrase: job.phrase === false ? '0' : '1', locale });
         await send('Page.navigate', { url: `${base}/tools/renders/tags3d/stage.html?${qs}` });
         let data = null;
 

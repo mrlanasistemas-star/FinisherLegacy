@@ -17,8 +17,13 @@ export type TagArt = {
      * grafito-oro, carbono-forjado). Wins over `frontArt`.
      */
     preset?: string | null;
-    /** Front phrase; empty/null → the "TAP NFC" variant. */
+    /** Front phrase; empty/null → the "ACERCA TU CELULAR"/"TAP NFC" variant. */
     phrase?: string | null;
+    /**
+     * Language printed on the tag (es | en): default phrases and lines
+     * follow it; a custom phrase is shown as typed. Absent → Spanish.
+     */
+    locale?: string | null;
 };
 
 export type TagPose = {

@@ -46,7 +46,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{ ready: [] }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const reduced = useReducedMotion();
 const root = useTemplateRef<HTMLElement>('root');
 const host = useTemplateRef<HTMLElement>('host');
@@ -99,9 +99,12 @@ const artKey = (art: TagArt) =>
         art.backLine,
         art.preset,
         art.phrase,
+        art.locale,
     ]
         .map((part) => part ?? '')
         .join('|');
+/** The art printed in the page's language (default phrase + lines). */
+const localized = (art: TagArt): TagArt => ({ ...art, locale: locale.value });
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const damp = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
@@ -234,7 +237,9 @@ async function boot() {
             return;
         }
 
-        handle = await createTagStage(host.value, props.art, () => wake());
+        handle = await createTagStage(host.value, localized(props.art), () =>
+            wake(),
+        );
 
         if (disposed) {
             handle.dispose();
@@ -243,7 +248,7 @@ async function boot() {
             return;
         }
 
-        shownKey = artKey(props.art);
+        shownKey = artKey(localized(props.art));
         const t = target();
         current.rx = t.rx;
         current.ry = t.ry;
@@ -339,8 +344,8 @@ watch(
     },
 );
 watch(
-    () => artKey(props.art),
-    () => setArt(props.art),
+    () => artKey(localized(props.art)),
+    () => setArt(localized(props.art)),
 );
 watch(reduced, wake);
 
