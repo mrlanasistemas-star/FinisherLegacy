@@ -88,7 +88,7 @@ const scenes = computed<Scene[]>(() => [
         eyebrow: t('01 · El objeto'),
         title: t('Un tag de colección, con su correa.'),
         body: t(
-            'Diseño por sede, disciplina y año. Llega listo de fábrica: correa de silicón, chip NFC dentro y nada que instalar.',
+            'Cuatro diseños Signature en PVC rígido con marco metálico. Llega listo de fábrica: correa de nylon tejido, chip NFC dentro y nada que instalar.',
         ),
         ms: 5600,
         pose: { face: 'front', turn: 0.55, tilt: 0.1, roll: -0.03 },
