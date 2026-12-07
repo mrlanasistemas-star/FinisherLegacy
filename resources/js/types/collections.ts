@@ -83,7 +83,8 @@ export function collectionBaseName(c: {
 
 /**
  * `tag_design` (App\Support\Collections\TagDesign): what a Finisher Legacy
- * Tag prints — deck pp. 7–8. Same shape on the web and in /api/v1.
+ * Tag prints (preset + phrase of the approved designs, or legacy
+ * destination art). Same shape on the web and in /api/v1.
  */
 export type TagDesign = {
     front_art_url: string | null;
@@ -92,6 +93,12 @@ export type TagDesign = {
     discipline_line: string | null;
     back_line: string;
     monogram_url: string;
+    /** Approved design preset (2026-12): carmesi, rose, grafito-oro, carbono-forjado. */
+    preset?: string | null;
+    /** Front phrase; null → the "TAP NFC" variant. */
+    phrase?: string | null;
+    /** Static 3D render of the preset (tools/renders/tags3d). */
+    render_url?: string | null;
     /** Only in `tag_designs` lists. */
     slug?: string;
     name?: string;
@@ -117,6 +124,8 @@ export function tagArt(
         nameLine: design?.name_line ?? null,
         disciplineLine: design?.discipline_line ?? null,
         backLine: design?.back_line ?? null,
+        preset: design?.preset ?? null,
+        phrase: design?.phrase ?? null,
     };
 }
 

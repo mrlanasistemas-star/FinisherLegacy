@@ -24,10 +24,17 @@ final class TagDesign
     public const string MONOGRAM = 'images/brand/logo/fl-monograma.png';
 
     /**
-     * @return array{front_art_url: string|null, accent: string|null, name_line: string, discipline_line: string|null, back_line: string, monogram_url: string}
+     * `preset` / `phrase` (2026-12): the approved design preset
+     * (TagPresets) and the front phrase (null → "TAP NFC"). A design
+     * without its own preset or art inherits the collection's preset.
+     * `render_url` is the static 3D render of the preset (null otherwise).
+     *
+     * @return array{front_art_url: string|null, accent: string|null, name_line: string, discipline_line: string|null, back_line: string, monogram_url: string, preset: string|null, phrase: string|null, render_url: string|null}
      */
     public static function forCollection(Collection $collection, ?CollectionDesign $design = null, bool $absolute = true): array
     {
+        $preset = self::presetFor($collection, $design);
+
         return [
             'front_art_url' => self::absoluteUrl($design?->front_art_path ?: $collection->tag_front_art, $absolute),
             'accent' => PublicCollections::safeColor($design?->accent ?: ($collection->tag_accent ?: $collection->accent_color)),
@@ -35,7 +42,32 @@ final class TagDesign
             'discipline_line' => self::disciplineLine($collection),
             'back_line' => filled($collection->tag_back_line) ? self::upper((string) tr($collection, 'tag_back_line')) : self::defaultBackLine(),
             'monogram_url' => self::monogramUrl($absolute),
+            'preset' => $preset,
+            'phrase' => $preset === null ? null : self::phraseFor($collection, $design),
+            'render_url' => $preset === null ? null : self::absoluteUrl(TagPresets::render($preset, 'hero', 800), $absolute),
         ];
+    }
+
+    private static function presetFor(Collection $collection, ?CollectionDesign $design): ?string
+    {
+        if ($design !== null) {
+            if (TagPresets::exists($design->preset)) {
+                return $design->preset;
+            }
+
+            if (filled($design->front_art_path)) {
+                return null;
+            }
+        }
+
+        return TagPresets::exists($collection->tag_preset) ? $collection->tag_preset : null;
+    }
+
+    private static function phraseFor(Collection $collection, ?CollectionDesign $design): ?string
+    {
+        $phrase = $design !== null && TagPresets::exists($design->preset) ? $design->phrase : $collection->tag_phrase;
+
+        return filled($phrase) ? self::upper((string) $phrase) : null;
     }
 
     /**
@@ -86,6 +118,9 @@ final class TagDesign
             'discipline_line' => null,
             'back_line' => self::defaultBackLine(),
             'monogram_url' => self::monogramUrl($absolute),
+            'preset' => null,
+            'phrase' => null,
+            'render_url' => null,
         ];
     }
 

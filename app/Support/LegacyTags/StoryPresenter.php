@@ -10,6 +10,7 @@ use App\Models\LegacyStoryShare;
 use App\Models\LegacyTag;
 use App\Models\MediaFile;
 use App\Services\Portrait\PortraitProduct;
+use App\Support\Collections\TagDesign;
 use App\Support\RaceDistanceFormatter;
 
 /**
@@ -43,7 +44,7 @@ class StoryPresenter
             return null;
         }
 
-        $tag->loadMissing('productVariant.product.collection');
+        $tag->loadMissing('productVariant.product.collection', 'productVariant.product.design');
         $product = $tag->productVariant?->product;
         $collection = $product?->collection;
 
@@ -51,6 +52,8 @@ class StoryPresenter
             'product_name' => $product?->name,
             'variant_name' => $tag->productVariant?->name,
             'image_url' => $product?->primaryImageUrl(),
+            // What the tag prints (preset + phrase), for the web renderers.
+            'tag_design' => $product === null ? null : TagDesign::forProduct($product, false),
             'collection' => $collection === null ? null : [
                 'name' => $collection->name,
                 'slug' => $collection->slug,

@@ -23,6 +23,7 @@ use Spatie\Activitylog\Support\LogOptions;
     'uuid', 'name', 'slug', 'tagline', 'description', 'discipline', 'destination', 'year', 'edition',
     'season', 'event_id', 'status', 'launch_at', 'cover_path', 'hero_path', 'accent_color', 'sort_order',
     'seo_title', 'seo_description', 'tag_front_art', 'tag_accent', 'tag_discipline_line', 'tag_back_line',
+    'tag_preset', 'tag_phrase',
 ])]
 class Collection extends Model
 {

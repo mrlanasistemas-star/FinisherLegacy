@@ -18,6 +18,7 @@ import type { CollectionDesignRow } from '@/components/admin/catalog/CollectionD
 import DatePicker from '@/components/DatePicker.vue';
 import FancySelect from '@/components/forms/FancySelect.vue';
 import InputError from '@/components/InputError.vue';
+import { TAG_PRESETS, TAG_PRESET_ORDER } from '@/components/tag/tagPresets';
 import TagVisualizer from '@/components/tag/TagVisualizer.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -49,6 +50,8 @@ type CollectionData = {
     tag_discipline_line?: string | null;
     tag_back_line?: string | null;
     tag_front_art_url?: string | null;
+    tag_preset?: string | null;
+    tag_phrase?: string | null;
 };
 
 const props = defineProps<{
@@ -100,6 +103,8 @@ const form = useForm({
     tag_accent: c?.tag_accent ?? '',
     tag_discipline_line: c?.tag_discipline_line ?? '',
     tag_back_line: c?.tag_back_line ?? 'TU HISTORIA SIGUE VIVA',
+    tag_preset: c?.tag_preset ?? '',
+    tag_phrase: c?.tag_phrase ?? '',
 });
 
 // Auto slug while creating, until the person edits it by hand.
@@ -174,7 +179,17 @@ const tagPreview = computed(() => ({
         [form.discipline, form.year].filter(Boolean).join(' ') ||
         null,
     backLine: form.tag_back_line || null,
+    preset: form.tag_preset || null,
+    phrase: form.tag_phrase || null,
 }));
+
+function pickPreset(slug: string) {
+    form.tag_preset = slug;
+
+    if (slug && !form.tag_phrase) {
+        form.tag_phrase = TAG_PRESETS[slug as keyof typeof TAG_PRESETS].phrase;
+    }
+}
 const statusOptions = [
     { value: 'draft', label: 'Borrador', description: 'No se ve en público' },
     {
@@ -454,7 +469,46 @@ function submit() {
                     >
                         Diseño del tag
                     </h2>
-                    <div class="grid gap-1.5 md:col-span-2">
+                    <div class="grid gap-1.5">
+                        <Label for="c-tag-preset">Diseño aprobado</Label>
+                        <select
+                            id="c-tag-preset"
+                            :value="form.tag_preset"
+                            class="h-10 rounded-md border border-input bg-card px-3 text-sm"
+                            @change="
+                                pickPreset(
+                                    ($event.target as HTMLSelectElement).value,
+                                )
+                            "
+                        >
+                            <option value="">
+                                Sin preset (arte de destino)
+                            </option>
+                            <option
+                                v-for="slug in TAG_PRESET_ORDER"
+                                :key="slug"
+                                :value="slug"
+                            >
+                                {{ TAG_PRESETS[slug].name }}
+                            </option>
+                        </select>
+                        <InputError :message="form.errors.tag_preset" />
+                    </div>
+                    <div class="grid gap-1.5">
+                        <Label for="c-tag-phrase">Frase del frente</Label>
+                        <Input
+                            id="c-tag-phrase"
+                            v-model="form.tag_phrase"
+                            maxlength="80"
+                            :disabled="!form.tag_preset"
+                            placeholder="Vacía = «TAP NFC»"
+                        />
+                        <InputError :message="form.errors.tag_phrase" />
+                    </div>
+                    <div
+                        v-if="!form.tag_preset"
+                        class="grid gap-1.5 md:col-span-2"
+                    >
                         <Label
                             >Arte del frente · JPG, PNG o WEBP · máx. 5
                             MB</Label

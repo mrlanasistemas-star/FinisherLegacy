@@ -11,6 +11,7 @@ use App\Models\LegacyTag;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Support\Collections\TagDesign;
+use App\Support\Collections\TagPresets;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -80,6 +81,7 @@ class CollectionController extends Controller
         return Inertia::render('admin/catalog/collections/Form', [
             'collection' => null,
             'events' => $this->eventOptions(),
+            'tagPresets' => TagPresets::options(),
             'designs' => [],
         ]);
     }
@@ -154,6 +156,7 @@ class CollectionController extends Controller
                 'hero_url' => $collection->hero_path ? $collection->heroUrl() : null,
             ],
             'events' => $this->eventOptions(),
+            'tagPresets' => TagPresets::options(),
             // Extra tag fronts, managed in place (CollectionDesignController).
             'designs' => CollectionDesignController::listFor($collection),
         ]);
@@ -225,6 +228,8 @@ class CollectionController extends Controller
             'tag_discipline_line' => $c->tag_discipline_line,
             'tag_back_line' => $c->tag_back_line,
             'tag_front_art_url' => TagDesign::absoluteUrl($c->tag_front_art),
+            'tag_preset' => $c->tag_preset,
+            'tag_phrase' => $c->tag_phrase,
         ];
     }
 
@@ -265,6 +270,9 @@ class CollectionController extends Controller
             'tag_accent' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'tag_discipline_line' => ['nullable', 'string', 'max:60'],
             'tag_back_line' => ['nullable', 'string', 'max:80'],
+            // Approved design preset (2026-12) + front phrase (empty → "TAP NFC").
+            'tag_preset' => ['nullable', 'string', Rule::in(TagPresets::slugs())],
+            'tag_phrase' => ['nullable', 'string', 'max:80'],
         ]);
 
         $data['slug'] = $this->uniqueSlug($data['slug'] ?? null, $data['name'], $collection);

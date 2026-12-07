@@ -2,8 +2,8 @@
  * Shapes produced by App\Support\LegacyTags\StoryPresenter — shared by
  * /t, /activar, /legacy, /mi-legacy and GET /api/v1/stories/{publicId}.
  */
-
 import { activeRegional, t } from '@/i18n';
+import type { TagDesign } from '@/types/collections';
 
 export type TagCollectionSummary = {
     name: string;
@@ -20,6 +20,8 @@ export type TagSummary = {
     product_name: string | null;
     variant_name: string | null;
     image_url: string | null;
+    /** What the tag prints (preset + phrase); App\Support\Collections\TagDesign. */
+    tag_design?: TagDesign | null;
     collection: TagCollectionSummary | null;
 };
 

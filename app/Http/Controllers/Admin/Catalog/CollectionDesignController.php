@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Collection;
 use App\Models\CollectionDesign;
 use App\Support\Collections\TagDesign;
+use App\Support\Collections\TagPresets;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +37,8 @@ class CollectionDesignController extends Controller
                 'slug' => $d->slug,
                 'name' => $d->name,
                 'accent' => $d->accent,
+                'preset' => $d->preset,
+                'phrase' => $d->phrase,
                 'sort_order' => $d->sort_order,
                 'front_art_url' => TagDesign::absoluteUrl($d->front_art_path),
                 'archived' => $d->archived_at !== null,
@@ -51,6 +54,8 @@ class CollectionDesignController extends Controller
             'name' => $data['name'],
             'slug' => $this->uniqueSlug($data['slug'] ?? null, $data['name'], $collection),
             'accent' => $data['accent'] ?? null,
+            'preset' => $data['preset'] ?? null,
+            'phrase' => $data['phrase'] ?? null,
             'front_art_path' => $request->hasFile('art') ? $request->file('art')->store('collections/designs', 'public') : null,
             'sort_order' => (int) $collection->allDesigns()->max('sort_order') + 1,
         ]);
@@ -70,6 +75,8 @@ class CollectionDesignController extends Controller
             'name' => $data['name'],
             'slug' => $this->uniqueSlug($data['slug'] ?? null, $data['name'], $collection, $design),
             'accent' => $data['accent'] ?? null,
+            'preset' => $data['preset'] ?? null,
+            'phrase' => $data['phrase'] ?? null,
         ];
 
         if ($request->hasFile('art')) {
@@ -158,6 +165,8 @@ class CollectionDesignController extends Controller
             'accent' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'art' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
             'remove_art' => ['sometimes', 'boolean'],
+            'preset' => ['nullable', 'string', Rule::in(TagPresets::slugs())],
+            'phrase' => ['nullable', 'string', 'max:80'],
         ]);
     }
 

@@ -5,7 +5,9 @@
  * archivar/restaurar y eliminar (solo si ningún producto lo usa). El arte
  * del frente se sube igual que `tag_art` (JPG/PNG/WEBP, máx. 5 MB) y la
  * vista previa frente/reverso usa TagVisualizer/TagFlipCard con las líneas
- * de la colección (nombre, disciplina, reverso).
+ * de la colección (nombre, disciplina, reverso). Desde 2026-12 un diseño
+ * es, de preferencia, un PRESET aprobado (Carmesí, Rosé, Grafito Oro,
+ * Carbono Forjado) + su frase; el arte subido queda para diseños de legado.
  */
 import { router, useForm } from '@inertiajs/vue3';
 import {
@@ -30,6 +32,7 @@ import {
 import ActionDialog from '@/components/admin/catalog/ActionDialog.vue';
 import InputError from '@/components/InputError.vue';
 import TagFlipCard from '@/components/tag/TagFlipCard.vue';
+import { TAG_PRESETS, TAG_PRESET_ORDER } from '@/components/tag/tagPresets';
 import TagVisualizer from '@/components/tag/TagVisualizer.vue';
 import type { TagArt } from '@/components/three/tagStageContext';
 import { Button } from '@/components/ui/button';
@@ -42,6 +45,8 @@ export type CollectionDesignRow = {
     slug: string;
     name: string;
     accent: string | null;
+    preset: string | null;
+    phrase: string | null;
     sort_order: number;
     front_art_url: string | null;
     archived: boolean;
@@ -62,6 +67,8 @@ const form = useForm({
     name: '',
     slug: '',
     accent: '',
+    preset: '',
+    phrase: '',
     art: null as File | null,
     remove_art: false,
 });
@@ -78,6 +85,8 @@ function openEdit(design: CollectionDesignRow) {
     form.name = design.name;
     form.slug = design.slug;
     form.accent = design.accent ?? '';
+    form.preset = design.preset ?? '';
+    form.phrase = design.phrase ?? '';
     form.art = null;
     form.remove_art = false;
     artPreview.value = design.front_art_url;
@@ -124,11 +133,22 @@ function artFor(design: {
     name: string;
     accent: string | null;
     front_art_url: string | null;
+    preset?: string | null;
+    phrase?: string | null;
 }): TagArt {
+    // Same rule as TagDesign::forCollection: own preset > own art > collection.
+    const preset = design.preset
+        ? design.preset
+        : design.front_art_url
+          ? null
+          : (props.base.preset ?? null);
+
     return {
         ...props.base,
         accent: design.accent || props.base.accent,
         frontArt: design.front_art_url || props.base.frontArt,
+        preset,
+        phrase: design.preset ? design.phrase || null : props.base.phrase,
     };
 }
 
@@ -137,8 +157,22 @@ const editorPreview = computed(() =>
         name: form.name,
         accent: form.accent || null,
         front_art_url: artPreview.value,
+        preset: form.preset || null,
+        phrase: form.phrase || null,
     }),
 );
+
+function pickPreset(slug: string) {
+    form.preset = slug;
+
+    if (slug && !form.phrase) {
+        form.phrase = TAG_PRESETS[slug as keyof typeof TAG_PRESETS].phrase;
+    }
+
+    if (slug && !form.name) {
+        form.name = TAG_PRESETS[slug as keyof typeof TAG_PRESETS].name;
+    }
+}
 
 // Reorder with arrows: persists the full id list.
 const busy = ref(false);
@@ -357,7 +391,7 @@ function confirmDelete() {
                         v-model="form.name"
                         required
                         maxlength="120"
-                        placeholder="Arrecife, mapache…"
+                        placeholder="Rosé, Grafito Oro…"
                     />
                     <InputError :message="form.errors.name" />
                 </div>
@@ -394,7 +428,41 @@ function confirmDelete() {
                     </div>
                     <InputError :message="form.errors.accent" />
                 </div>
-                <div class="grid gap-1.5 md:col-span-2">
+                <div class="grid gap-1.5">
+                    <Label for="d-preset">Diseño aprobado</Label>
+                    <select
+                        id="d-preset"
+                        :value="form.preset"
+                        class="h-10 rounded-md border border-input bg-card px-3 text-sm"
+                        @change="
+                            pickPreset(
+                                ($event.target as HTMLSelectElement).value,
+                            )
+                        "
+                    >
+                        <option value="">Sin preset (arte propio)</option>
+                        <option
+                            v-for="slug in TAG_PRESET_ORDER"
+                            :key="slug"
+                            :value="slug"
+                        >
+                            {{ TAG_PRESETS[slug].name }}
+                        </option>
+                    </select>
+                    <InputError :message="form.errors.preset" />
+                </div>
+                <div class="grid gap-1.5">
+                    <Label for="d-phrase">Frase del frente</Label>
+                    <Input
+                        id="d-phrase"
+                        v-model="form.phrase"
+                        maxlength="80"
+                        :disabled="!form.preset"
+                        placeholder="Vacía = «TAP NFC»"
+                    />
+                    <InputError :message="form.errors.phrase" />
+                </div>
+                <div v-if="!form.preset" class="grid gap-1.5 md:col-span-2">
                     <Label>Arte del frente · JPG, PNG o WEBP · máx. 5 MB</Label>
                     <div
                         class="relative flex h-36 items-center justify-center overflow-hidden rounded-xl border border-dashed border-border bg-card"

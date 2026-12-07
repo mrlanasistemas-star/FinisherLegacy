@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProductMedia;
 use App\Models\ProductVariant;
+use App\Support\Collections\TagPresets;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -20,7 +21,14 @@ use Illuminate\Support\Str;
 /**
  * Publishes the tag collections seeded by `collections:seed-tag-art` and
  * creates one Finisher Legacy Tag product per design (main design + every
- * collection_designs row), with its artwork as the primary image.
+ * collection_designs row). Preset designs (Signature: Carmesí, Rosé,
+ * Grafito Oro, Carbono Forjado) get their static 3D renders as images
+ * (hero primary + front, back, detail — public/images/collections/
+ * tag-art-v2, tools/renders/tags3d); legacy designs their destination art.
+ *
+ * `--archive-legacy` sets the old destination collections (Veracruz,
+ * Cozumel, Valle de Bravo) and their tag products to draft; nothing is
+ * deleted.
  *
  * Idempotent and safe to run on the VPS: existing products are matched by
  * slug and never get their price, name or status overwritten (the admin
@@ -28,16 +36,20 @@ use Illuminate\Support\Str;
  * edit it in Admin → Productos.
  *
  *   php artisan collections:seed-tag-art
- *   php artisan catalog:publish-tag-collections --price=400
+ *   php artisan catalog:publish-tag-collections --price=400 [--archive-legacy]
  */
 class PublishTagCollections extends Command
 {
     protected $signature = 'catalog:publish-tag-collections
         {--price=400 : Precio inicial en MXN para productos nuevos (editable en el admin)}
-        {--collections=veracruz,cozumel,valle-de-bravo : Slugs de colección separados por coma}
+        {--collections=signature : Slugs de colección separados por coma}
+        {--archive-legacy : Pasa a borrador los productos de las colecciones de destino anteriores}
         {--dry-run : Muestra lo que haría sin guardar}';
 
     protected $description = 'Publica las colecciones del Tag y crea un producto por diseño con su imagen';
+
+    /** The first destination collections (concept art from the strategy deck). */
+    private const array LEGACY_COLLECTIONS = ['veracruz', 'cozumel', 'valle-de-bravo'];
 
     public function handle(): int
     {
@@ -62,11 +74,18 @@ class PublishTagCollections extends Command
         $rows = [];
 
         foreach ($collections as $collection) {
-            $designs = [[null, $collection->tag_front_art, $collection->name, ''], ...CollectionDesign::query()
-                ->where('collection_id', $collection->id)->orderBy('sort_order')->get()
-                ->map(fn (CollectionDesign $d) => [$d, $d->front_art_path, $d->name, '-'.$d->slug])->all()];
+            $primaryPreset = TagPresets::exists($collection->tag_preset) ? $collection->tag_preset : null;
+            $designs = [
+                [null, $collection->tag_front_art, $primaryPreset ? $collection->name.' '.TagPresets::name($primaryPreset) : $collection->name, $primaryPreset ? '-'.$primaryPreset : '', $primaryPreset],
+                ...CollectionDesign::query()->where('collection_id', $collection->id)->whereNull('archived_at')->orderBy('sort_order')->get()
+                    ->map(function (CollectionDesign $d) use ($collection) {
+                        $preset = TagPresets::exists($d->preset) ? $d->preset : null;
 
-            foreach ($designs as [$design, $art, $label, $suffix]) {
+                        return [$d, $d->front_art_path, $preset ? $collection->name.' '.$d->name : $d->name, '-'.$d->slug, $preset];
+                    })->all(),
+            ];
+
+            foreach ($designs as [$design, $art, $label, $suffix, $preset]) {
                 $slug = 'tag-'.$collection->slug.$suffix;
                 $exists = Product::query()->where('slug', $slug)->exists();
                 $rows[] = [$slug, 'Finisher Legacy Tag · '.$label, $exists ? 'ya existe (sin cambios de precio)' : 'nuevo · $'.number_format($price, 2).' MXN'];
@@ -75,7 +94,7 @@ class PublishTagCollections extends Command
                     continue;
                 }
 
-                DB::transaction(function () use ($collection, $design, $art, $label, $slug, $exists, $price, $category) {
+                DB::transaction(function () use ($collection, $design, $art, $label, $slug, $exists, $price, $category, $preset) {
                     $product = Product::query()->firstOrNew(['slug' => $slug]);
 
                     if (! $exists) {
@@ -83,7 +102,9 @@ class PublishTagCollections extends Command
                             'uuid' => (string) Str::uuid(),
                             'name' => 'Finisher Legacy Tag · '.$label,
                             'tagline' => 'Acerca tu celular y revive tu carrera.',
-                            'description' => "Tag NFC de la colección {$collection->name}. Se activa desde la app o la web y abre tu recuerdo: fotos, historia, resultado y mensaje de voz.",
+                            'description' => $preset
+                                ? 'Tag NFC Finisher Legacy, diseño '.TagPresets::name($preset).': tarjeta de PVC rígido de 1.2 mm con marco metálico ('.TagPresets::PRESETS[$preset]['metal'].'), impresión HD resistente al agua y correa de nylon negra. Se activa desde la app o la web y abre tu recuerdo: fotos, historia, resultado y mensaje de voz.'
+                                : "Tag NFC de la colección {$collection->name}. Se activa desde la app o la web y abre tu recuerdo: fotos, historia, resultado y mensaje de voz.",
                             'type' => ProductType::LegacyTag,
                             'category_id' => $category?->id,
                             'brand' => 'Finisher Legacy',
@@ -95,7 +116,8 @@ class PublishTagCollections extends Command
                             'tracks_inventory' => true,
                             'tracks_units' => true,
                             'active' => true,
-                            'strap_type' => 'Loop de silicona negro',
+                            'strap_type' => $preset ? 'Correa de nylon tejido negra' : 'Loop de silicona negro',
+                            'material' => $preset ? 'PVC rígido con marco metálico' : null,
                         ]);
                     }
 
@@ -118,7 +140,11 @@ class PublishTagCollections extends Command
                         ]);
                     }
 
-                    $this->attachImage($product, $art, $label);
+                    if ($preset) {
+                        $this->attachRenders($product, $preset, $label);
+                    } else {
+                        $this->attachImage($product, $art, $label);
+                    }
                 });
             }
 
@@ -127,10 +153,70 @@ class PublishTagCollections extends Command
             }
         }
 
+        if ($this->option('archive-legacy')) {
+            $legacy = Product::query()->where('slug', 'like', 'tag-%')
+                ->whereHas('collection', fn ($q) => $q->whereIn('slug', self::LEGACY_COLLECTIONS))
+                ->where('status', '!=', ProductStatus::Draft->value);
+            $count = $legacy->count();
+
+            $oldCollections = Collection::query()->whereIn('slug', self::LEGACY_COLLECTIONS)
+                ->where('status', '!=', ProductStatus::Draft->value);
+            $collectionsCount = $oldCollections->count();
+
+            if (! $dry) {
+                $legacy->get()->each(fn (Product $p) => $p->update(['status' => ProductStatus::Draft]));
+                // Hidden (draft), never deleted: an admin can republish them.
+                $oldCollections->get()->each(fn (Collection $c) => $c->update(['status' => ProductStatus::Draft]));
+            }
+
+            $this->line("Legado a borrador: {$count} producto(s) de tag y {$collectionsCount} colección(es) de destino.");
+        }
+
         $this->table(['Producto', 'Nombre', 'Estado'], $rows);
         $this->info($dry ? 'Simulación: no se guardó nada.' : 'Listo. Cambia precios en Admin → Productos. Para vender, recibe un lote de tags en Inventario.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The preset's static 3D renders as the product gallery (hero primary),
+     * added only when the product has no media yet (admin photos win).
+     */
+    private function attachRenders(Product $product, string $preset, string $label): void
+    {
+        if (ProductMedia::query()->where('product_id', $product->id)->exists()) {
+            return;
+        }
+
+        foreach (['hero', 'front', 'back', 'detail'] as $i => $view) {
+            $source = public_path(ltrim(TagPresets::render($preset, $view, 1200), '/'));
+
+            if (! is_file($source)) {
+                $this->warn("Falta el render {$source}");
+
+                continue;
+            }
+
+            $path = 'products/tags/'.$product->slug.'-'.$view.'.webp';
+            Storage::disk('public')->put($path, (string) file_get_contents($source));
+
+            ProductMedia::query()->create([
+                'product_id' => $product->id,
+                'type' => ProductMediaType::Image,
+                'disk' => 'public',
+                'path' => $path,
+                'mime' => 'image/webp',
+                'size' => filesize($source) ?: null,
+                'sort_order' => $i,
+                'is_primary' => $i === 0,
+                'alt_text' => 'Finisher Legacy Tag '.$label.match ($view) {
+                    'front' => ' · frente',
+                    'back' => ' · reverso',
+                    'detail' => ' · detalle del marco metálico',
+                    default => '',
+                },
+            ]);
+        }
     }
 
     /** Copies the design art (public/…) to the public disk as the primary image, once. */
