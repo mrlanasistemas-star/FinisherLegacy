@@ -1,10 +1,9 @@
 import { createInertiaApp } from '@inertiajs/vue3';
+import { defineAsyncComponent } from 'vue';
+import type { Component } from 'vue';
 import { initializeTheme } from '@/composables/useAppearance';
 import { initializeI18n, installI18n } from '@/i18n';
-import AppLayout from '@/layouts/AppLayout.vue';
-import AuthLayout from '@/layouts/AuthLayout.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
-import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 import { initializeNotificationRealtime } from '@/lib/notificationRealtime';
 
@@ -24,9 +23,68 @@ const BACK_OFFICE_PREFIXES = [
     'photographer/',
 ];
 
+/*
+ * Only the public shell ships in the entry chunk. The back-office shell
+ * (sidebar + every admin route helper of config/navigation.ts), the auth
+ * card and the settings frame are separate chunks: a store visitor never
+ * downloads them. The one the FIRST page needs is loaded before mount, so
+ * SSR hydration stays synchronous (an async wrapper there makes Vue skip
+ * hydration and repaint); later visits get a cached async wrapper.
+ */
+type LazyLayout = 'app' | 'auth' | 'settings';
+
+const layoutLoaders: Record<LazyLayout, () => Promise<{ default: Component }>> =
+    {
+        app: () => import('@/layouts/AppLayout.vue'),
+        auth: () => import('@/layouts/AuthLayout.vue'),
+        settings: () => import('@/layouts/settings/Layout.vue'),
+    };
+const loadedLayouts: Partial<Record<LazyLayout, Component>> = {};
+const asyncLayouts: Partial<Record<LazyLayout, Component>> = {};
+
+function lazyLayout(key: LazyLayout): Component {
+    return (
+        loadedLayouts[key] ??
+        (asyncLayouts[key] ??= defineAsyncComponent(layoutLoaders[key]))
+    );
+}
+
+function layoutKeyFor(name: string): LazyLayout | null {
+    if (name.startsWith('auth/')) {
+        return 'auth';
+    }
+
+    if (BACK_OFFICE_PREFIXES.some((prefix) => name.startsWith(prefix))) {
+        return 'app';
+    }
+
+    return name.startsWith('settings/') ? 'settings' : null;
+}
+
+/** Component name of the page in the initial HTML (browser only). */
+function initialPageComponent(): string {
+    if (typeof document === 'undefined') {
+        return '';
+    }
+
+    const json = document.querySelector('script[data-page]')?.textContent ?? '';
+
+    return /"component":"([^"]+)"/.exec(json)?.[1]?.replace(/\\\//g, '/') ?? '';
+}
+
+const initialLayout = layoutKeyFor(initialPageComponent());
+
 // Language of this page: downloads its catalog before the app mounts (no
-// flash of Spanish). Instant in Spanish — docs/renovacion/idiomas.md.
-await initializeI18n();
+// flash of Spanish). Instant in Spanish — docs/renovacion/idiomas.md. The
+// first page's lazy layout downloads in parallel.
+await Promise.all([
+    initializeI18n(),
+    initialLayout
+        ? layoutLoaders[initialLayout]().then(
+              (module) => (loadedLayouts[initialLayout] = module.default),
+          )
+        : null,
+]);
 
 createInertiaApp({
     // `$t` / `$tc` in every template + the instance behind useI18n().
@@ -44,16 +102,14 @@ createInertiaApp({
     // office opt out. Pages may still pass `layout: []` for immersive views
     // (historia, seguimiento en vivo).
     layout: (name) => {
-        if (name.startsWith('auth/')) {
-            return AuthLayout;
+        const key = layoutKeyFor(name);
+
+        if (key === 'settings') {
+            return [PublicLayout, lazyLayout('settings')];
         }
 
-        if (BACK_OFFICE_PREFIXES.some((prefix) => name.startsWith(prefix))) {
-            return AppLayout;
-        }
-
-        if (name.startsWith('settings/')) {
-            return [PublicLayout, SettingsLayout];
+        if (key) {
+            return lazyLayout(key);
         }
 
         return PublicLayout;
