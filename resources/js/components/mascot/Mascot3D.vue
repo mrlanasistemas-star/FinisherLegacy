@@ -67,7 +67,7 @@ const PNG = '/images/brand/mascot/mascot-hero.png';
 const rootEl = useTemplateRef<HTMLElement>('root');
 const canvasEl = useTemplateRef<HTMLCanvasElement>('canvas');
 const reducedMotion = useReducedMotion();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const label = computed(() => props.alt ?? t('Mascota de Finisher Legacy'));
 
@@ -146,6 +146,7 @@ async function ensureScene() {
             framing: props.framing,
             mood: props.mood,
             fps: props.fps,
+            locale: locale.value,
             onContextLost: () => {
                 teardown();
                 failed.value = true;
@@ -257,6 +258,7 @@ watch(
     () => props.mood,
     (mood) => handle.value?.setMood(mood),
 );
+watch(locale, (next) => handle.value?.setLocale(next));
 watch(
     () => props.framing,
     (framing) => {

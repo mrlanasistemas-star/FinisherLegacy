@@ -26,6 +26,8 @@ export interface MascotSceneOptions {
     mood: MascotMood;
     /** Frame cap while idling (actions always run at full rate). */
     fps?: number;
+    /** Page language: the tag's tagline is printed in it (default 'es'). */
+    locale?: string;
     onContextLost?: () => void;
 }
 
@@ -33,6 +35,8 @@ export interface MascotSceneHandle {
     setSize(width: number, height: number): void;
     setMood(mood: MascotMood): void;
     setFraming(framing: MascotFraming): void;
+    /** Repaints the tag's tagline in another language. */
+    setLocale(locale: string): void;
     /** Where to look, both axes in -1…1 (x right, y up). */
     lookAt(x: number, y: number): void;
     play(action: MascotAction): void;
@@ -364,8 +368,18 @@ function paintLanyard(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
     return texture;
 }
 
+/** The tag's tagline, in the page's language (never mixed). */
+export function tagline(locale = 'es'): string {
+    return locale.startsWith('en')
+        ? 'YOUR STORY. YOUR LEGACY.'
+        : 'TU HISTORIA. TU LEGADO.';
+}
+
 /** Face of the silver tag: brushed metal, FL and the tagline. No QR. */
-function paintTag(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
+function paintTag(
+    renderer: THREE.WebGLRenderer,
+    locale = 'es',
+): THREE.CanvasTexture {
     const W = 512;
     const H = 560;
     const { canvas, ctx } = makeCanvas(W, H);
@@ -408,7 +422,7 @@ function paintTag(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
     ctx.font = '700 30px Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#2B2A27';
-    ctx.fillText('TU HISTORIA. TU LEGADO.', W / 2, H * 0.72);
+    ctx.fillText(tagline(locale), W / 2, H * 0.72);
 
     return toTexture(canvas, renderer);
 }
@@ -542,6 +556,7 @@ interface Rig {
     armR: { shoulder: THREE.Group; elbow: THREE.Group };
     armL: { shoulder: THREE.Group; elbow: THREE.Group };
     shadow: THREE.Mesh;
+    tagMaterial: THREE.MeshPhysicalMaterial;
 }
 
 // Rest pose (radians). R = the character's raised fist, on screen right.
@@ -558,6 +573,7 @@ const POSE = {
 function buildMascot(
     renderer: THREE.WebGLRenderer,
     track: (o: { dispose(): void }) => void,
+    locale = 'es',
 ): Rig {
     const t = <T extends { dispose(): void }>(o: T): T => {
         track(o);
@@ -841,17 +857,15 @@ function buildMascot(
     );
     tagGroup.add(tagBody);
 
-    const tagFace = mesh(
-        new THREE.PlaneGeometry(0.44, 0.48),
-        t(
-            new THREE.MeshPhysicalMaterial({
-                map: t(paintTag(renderer)),
-                metalness: 0.55,
-                roughness: 0.38,
-                clearcoat: 0.4,
-            }),
-        ),
+    const tagMaterial = t(
+        new THREE.MeshPhysicalMaterial({
+            map: paintTag(renderer, locale),
+            metalness: 0.55,
+            roughness: 0.38,
+            clearcoat: 0.4,
+        }),
     );
+    const tagFace = mesh(new THREE.PlaneGeometry(0.44, 0.48), tagMaterial);
     tagFace.position.z = 0.0185;
     tagGroup.add(tagFace);
 
@@ -1059,7 +1073,18 @@ function buildMascot(
     shadow.position.y = 0.003;
     root.add(shadow);
 
-    return { root, body, torso, headPivot, eyes, spikes, armR, armL, shadow };
+    return {
+        root,
+        body,
+        torso,
+        headPivot,
+        eyes,
+        spikes,
+        armR,
+        armL,
+        shadow,
+        tagMaterial,
+    };
 }
 
 /* ------------------------------------------------------------------ */
@@ -1108,7 +1133,7 @@ export function createMascotScene(
     scene.add(key, rim, fill);
 
     const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 50);
-    const rig = buildMascot(renderer, track);
+    const rig = buildMascot(renderer, track, options.locale);
     rig.root.rotation.y = -0.12;
     scene.add(rig.root);
 
@@ -1340,6 +1365,7 @@ export function createMascotScene(
         stop();
         canvas.removeEventListener('webglcontextlost', onLost);
         disposables.forEach((d) => d.dispose());
+        rig.tagMaterial.map?.dispose();
         envRT.dispose();
         pmrem.dispose();
         renderer.dispose();
@@ -1356,6 +1382,13 @@ export function createMascotScene(
         setFraming(next) {
             framing = next;
             frame();
+        },
+        setLocale(next) {
+            const previous = rig.tagMaterial.map;
+            rig.tagMaterial.map = paintTag(renderer, next);
+            rig.tagMaterial.needsUpdate = true;
+            previous?.dispose();
+            renderOnce();
         },
         lookAt(x, y) {
             lookTarget.set(
