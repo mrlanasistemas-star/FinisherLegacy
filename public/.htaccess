@@ -23,3 +23,40 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# ---------------------------------------------------------------------------
+# Rendimiento (docs/SEO_GOOGLE_SEARCH.md §Caché). Only used when Apache
+# serves the site; the VPS nginx equivalent lives in the same doc.
+# ---------------------------------------------------------------------------
+
+# Compression: brotli when the module exists, gzip otherwise.
+<IfModule mod_brotli.c>
+    AddOutputFilterByType BROTLI_COMPRESS text/html text/plain text/css text/xml application/javascript application/json application/xml application/manifest+json image/svg+xml
+</IfModule>
+<IfModule !mod_brotli.c>
+    <IfModule mod_deflate.c>
+        AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/javascript application/json application/xml application/manifest+json image/svg+xml
+    </IfModule>
+</IfModule>
+
+<IfModule mod_headers.c>
+    # Vite assets carry a content hash in the file name: cache for a year.
+    <If "%{REQUEST_URI} =~ m#/build/assets/#">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </If>
+    # Fonts emitted by the font loader are hashed too.
+    <FilesMatch "\.(woff2?)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+    # Images/renders/media: not hashed, so a week + revalidation.
+    <If "%{REQUEST_URI} =~ m#/(images|media)/#">
+        Header set Cache-Control "public, max-age=604800, stale-while-revalidate=86400"
+    </If>
+    <FilesMatch "^(favicon\.ico|favicon-.*\.png|apple-touch-icon\.png|android-chrome-.*\.png|site\.webmanifest)$">
+        Header set Cache-Control "public, max-age=604800"
+    </FilesMatch>
+    # The manifest decides which hashed files to load: never cache it.
+    <If "%{REQUEST_URI} =~ m#/build/manifest\.json$#">
+        Header set Cache-Control "no-cache"
+    </If>
+</IfModule>
