@@ -18,7 +18,8 @@
  *
  * WebGL strategy: the bubble renders the live 3D mascot (30 fps idle cap,
  * paused offscreen/hidden tab) once the page has settled (~1.5 s after
- * mount). On the Home, where the Tag owns the one permanent WebGL canvas,
+ * the load event, on an idle main thread; never on data-saver/slow
+ * connections until the guide is opened). On the Home, where the Tag owns the one permanent WebGL canvas,
  * the bubble stays on the PNG poster and the 3D mascot only spins up while
  * the speech card is open, then is disposed again.
  */
@@ -95,11 +96,46 @@ const extraOffset = computed(() =>
     page.component === 'store/Cart' ? 'var(--fl-guide-cart-bar)' : '0px',
 );
 
+/**
+ * Data-saver / slow connections keep the PNG poster until the guide is
+ * opened: three.js (~150 kB gz) is not worth it for a 64 px bubble there.
+ */
+const lightweight = ref(false);
+
 const bubble3D = computed(
-    () => settled.value && !hidden.value && (!isHome.value || open.value),
+    () =>
+        settled.value &&
+        !hidden.value &&
+        ((!isHome.value && !lightweight.value) || open.value),
 );
 
 /* ---------------------------------------------------------------- */
+
+function prefersLightweight(): boolean {
+    const connection = (
+        navigator as Navigator & {
+            connection?: { saveData?: boolean; effectiveType?: string };
+        }
+    ).connection;
+
+    return (
+        connection?.saveData === true ||
+        ['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '')
+    );
+}
+
+function whenIdleAfterLoad(callback: () => void): void {
+    const idle = () =>
+        'requestIdleCallback' in window
+            ? window.requestIdleCallback(callback, { timeout: 4000 })
+            : window.setTimeout(callback, 200);
+
+    if (document.readyState === 'complete') {
+        idle();
+    } else {
+        window.addEventListener('load', idle, { once: true });
+    }
+}
 
 function readFlag(key: string): boolean {
     try {
@@ -309,7 +345,12 @@ onMounted(() => {
     hidden.value = readFlag(HIDDEN_KEY);
     schedulePeek();
 
-    settleTimer = window.setTimeout(() => (settled.value = true), 1500);
+    lightweight.value = prefersLightweight();
+    // Settles 1.5 s after the page finished loading and the main thread is
+    // idle, so the WebGL bubble never competes with LCP / first input.
+    whenIdleAfterLoad(() => {
+        settleTimer = window.setTimeout(() => (settled.value = true), 1500);
+    });
 
     document.addEventListener('keydown', onKeydown);
     document.addEventListener('pointerdown', onPointerDown, true);
