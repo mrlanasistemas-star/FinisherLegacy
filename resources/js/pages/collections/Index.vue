@@ -15,6 +15,7 @@ import SectionIntro from '@/components/marketing/SectionIntro.vue';
 import Reveal from '@/components/motion/Reveal.vue';
 import SeoHead from '@/components/public/SeoHead.vue';
 import TagFlipCard from '@/components/tag/TagFlipCard.vue';
+import { presetArt } from '@/components/tag/tagPresets';
 import TagVisualizer from '@/components/tag/TagVisualizer.vue';
 import { ACTIVATE_URL, STORE_URL } from '@/config/public-links';
 import { useI18n } from '@/i18n';
@@ -36,22 +37,30 @@ const tagFeatures = computed(() => [
     {
         icon: Nfc,
         title: t('Se abre con un toque'),
-        text: t('Acercas tu teléfono al tag y tu recuerdo aparece. Si tu teléfono no lee NFC, escribes su código.'),
+        text: t(
+            'Acercas tu teléfono al tag y tu recuerdo aparece. Si tu teléfono no lee NFC, escribes su código.',
+        ),
     },
     {
         icon: Images,
         title: t('Guarda tu recuerdo'),
-        text: t('Fotos, tu historia, tu resultado y un mensaje de voz de ese día.'),
+        text: t(
+            'Fotos, tu historia, tu resultado y un mensaje de voz de ese día.',
+        ),
     },
     {
         icon: Lock,
         title: t('Tú decides quién lo ve'),
-        text: t('Público, solo con enlace o privado. Los enlaces que compartes se pueden revocar.'),
+        text: t(
+            'Público, solo con enlace o privado. Los enlaces que compartes se pueden revocar.',
+        ),
     },
     {
         icon: Users,
         title: t('Tu familia no necesita app'),
-        text: t('Quien toca el tag o recibe tu enlace lo abre en el navegador de su teléfono.'),
+        text: t(
+            'Quien toca el tag o recibe tu enlace lo abre en el navegador de su teléfono.',
+        ),
     },
 ]);
 </script>
@@ -59,7 +68,11 @@ const tagFeatures = computed(() => [
 <template>
     <SeoHead
         :title="$t('Colecciones')"
-        :description="$t('Las colecciones del Finisher Legacy Tag: un diseño por destino, disciplina y edición. Elige la de tu carrera y guarda tu historia dentro.')"
+        :description="
+            $t(
+                'Los diseños del Finisher Legacy Tag: Carmesí, Rosé, Grafito Oro y Carbono Forjado, en PVC rígido con marco metálico. Elige el tuyo y guarda tu historia dentro.',
+            )
+        "
     />
 
     <section
@@ -85,15 +98,18 @@ const tagFeatures = computed(() => [
                     class="mt-6 font-serif text-[clamp(2.5rem,6.4vw,5rem)] leading-[1.03] font-semibold tracking-[-0.025em]"
                 >
                     {{ $t('Una colección') }}
-                    <span class="block text-fl-gold-ink italic">{{ $t('por cada historia.') }}</span>
+                    <span class="block text-fl-gold-ink italic">{{
+                        $t('por cada historia.')
+                    }}</span>
                 </h1>
                 <p
                     class="mt-6 max-w-[34rem] text-lg leading-relaxed text-muted-foreground"
                 >
                     <T>
-                        Cada destino, disciplina y edición tiene su propio
-                        Finisher Legacy Tag. Elige el de tu carrera: lo recibes,
-                        lo tocas con tu teléfono y se abre tu recuerdo.
+                        Cuatro diseños del Finisher Legacy Tag: Carmesí, Rosé,
+                        Grafito Oro y Carbono Forjado, en PVC rígido con marco
+                        metálico. Elige el tuyo: lo recibes, lo tocas con tu
+                        teléfono y se abre tu recuerdo.
                     </T>
                 </p>
                 <div class="mt-8 flex flex-wrap items-center gap-3">
@@ -114,11 +130,7 @@ const tagFeatures = computed(() => [
                 class="mx-auto w-[46%] max-w-[13rem] lg:col-span-3 lg:col-start-10 lg:w-full lg:max-w-none"
             >
                 <TagFlipCard v-if="leadArt" :art="leadArt" />
-                <TagVisualizer
-                    v-else
-                    :name="$t('Tu colección')"
-                    :subtitle="$t('Destino · Disciplina')"
-                />
+                <TagVisualizer v-else v-bind="presetArt('carmesi')" />
             </div>
         </div>
     </section>
@@ -152,8 +164,7 @@ const tagFeatures = computed(() => [
             >
                 <div class="mx-auto w-36 sm:w-full">
                     <TagVisualizer
-                        :name="$t('Próximamente')"
-                        :subtitle="$t('Primera colección')"
+                        v-bind="presetArt('grafito-oro', { phrase: null })"
                         :tilt="false"
                     />
                 </div>
@@ -206,7 +217,11 @@ const tagFeatures = computed(() => [
     <CtaBand
         :title="$t('¿Ya tienes tu tag?')"
         :accent="$t('Actívalo en un toque.')"
-        :text="$t('Acerca tu teléfono al tag o escribe su código para empezar tu recuerdo.')"
+        :text="
+            $t(
+                'Acerca tu teléfono al tag o escribe su código para empezar tu recuerdo.',
+            )
+        "
     >
         <template #actions>
             <a :href="ACTIVATE_URL" class="mk-cta-primary">

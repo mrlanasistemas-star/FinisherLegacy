@@ -32,6 +32,7 @@ import PhoneFrame from '@/components/marketing/PhoneFrame.vue';
 import SectionIntro from '@/components/marketing/SectionIntro.vue';
 import NfcTapVisual from '@/components/public/NfcTapVisual.vue';
 import SeoHead from '@/components/public/SeoHead.vue';
+import { TAG_PRESETS, presetArt } from '@/components/tag/tagPresets';
 import TagVisualizer from '@/components/tag/TagVisualizer.vue';
 import { vReveal } from '@/composables/useReveal';
 import {
@@ -60,10 +61,10 @@ const steps = computed<
         verb: t('Compra'),
         title: t('Eliges el tag de tu carrera.'),
         body: t(
-            'Cada colección tiene el diseño de su destino y su disciplina. Lo compras en la tienda en línea, en un evento o con un aliado.',
+            'Elige uno de los cuatro diseños: Carmesí, Rosé, Grafito Oro o Carbono Forjado. Lo compras en la tienda en línea, en un evento o con un aliado.',
         ),
         points: [
-            t('Un diseño por carrera y por destino'),
+            t('Cuatro diseños con marco metálico'),
             t('Running, triatlón, ciclismo, HYROX y más'),
         ],
     },
@@ -75,7 +76,7 @@ const steps = computed<
             'El tag viene terminado de fábrica, con su correa y su chip NFC dentro. No hay que esperar a que lo personalicen ni configurar nada.',
         ),
         points: [
-            t('Frente con el arte de tu colección'),
+            t('Frente con tu diseño y su frase'),
             t('Reverso con el monograma y la marca NFC'),
         ],
     },
@@ -131,17 +132,12 @@ const steps = computed<
     },
 ]);
 
-const collectionArt = [
-    {
-        name: 'Valle de Bravo',
-        art: '/images/collections/tag-art/valle-de-bravo.webp',
-    },
-    {
-        name: 'Cozumel',
-        art: '/images/collections/tag-art/cozumel-arrecife.webp',
-    },
-    { name: 'Veracruz', art: '/images/collections/tag-art/veracruz.webp' },
-];
+/** The approved Signature designs (tag/tagPresets.ts). */
+const collectionArt = (['rose', 'carmesi', 'carbono-forjado'] as const).map(
+    (slug) => ({ name: TAG_PRESETS[slug].name, art: presetArt(slug) }),
+);
+const heroArt = presetArt('carmesi');
+const receiveArt = presetArt('grafito-oro');
 
 const memoryChips = computed(() => [
     { icon: ImageIcon, label: t('Fotos') },
@@ -346,11 +342,10 @@ onBeforeUnmount(() => {
                 <div class="relative flex items-end justify-center gap-2">
                     <div class="hiw-hero__tag w-[38%] shrink-0 pb-6">
                         <TagVisualizer
-                            name="Cozumel"
-                            front-art="/images/collections/tag-art/cozumel-arrecife.webp"
+                            v-bind="heroArt"
                             :label="
                                 $t(
-                                    'Finisher Legacy Tag de la colección Cozumel',
+                                    'Finisher Legacy Tag Carmesí con la frase «REMEMBER WHY YOU STARTED.»',
                                 )
                             "
                         />
@@ -482,14 +477,12 @@ onBeforeUnmount(() => {
                                         :class="`hiw-fan--${i}`"
                                     >
                                         <TagVisualizer
-                                            :name="item.name"
-                                            :front-art="item.art"
+                                            v-bind="item.art"
                                             :tilt="false"
                                             :label="
-                                                $t(
-                                                    'Tag de la colección {name}',
-                                                    { name: item.name },
-                                                )
+                                                $t('Tag {name}', {
+                                                    name: item.name,
+                                                })
                                             "
                                         />
                                     </div>
@@ -502,12 +495,11 @@ onBeforeUnmount(() => {
                                     >
                                         <figure class="w-[30%] pb-[4%]">
                                             <TagVisualizer
-                                                name="Veracruz"
-                                                front-art="/images/collections/tag-art/veracruz.webp"
+                                                v-bind="receiveArt"
                                                 :tilt="false"
                                                 :label="
                                                     $t(
-                                                        'Frente del tag: arte de la colección Veracruz',
+                                                        'Frente del tag Grafito Oro: monograma FL y su frase',
                                                     )
                                                 "
                                             />
@@ -519,7 +511,7 @@ onBeforeUnmount(() => {
                                         </figure>
                                         <figure class="w-[30%] pb-[4%]">
                                             <TagVisualizer
-                                                name="Veracruz"
+                                                v-bind="receiveArt"
                                                 face="back"
                                                 :tilt="false"
                                                 :label="

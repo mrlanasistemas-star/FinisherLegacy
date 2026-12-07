@@ -2,7 +2,8 @@
 /**
  * The physical Finisher Legacy Tag of a story / activation, drawn by the
  * shared TagVisualizer (illustrative render, no product photo invented).
- * Maps StoryPresenter's tag summary onto the visualizer's props.
+ * Maps StoryPresenter's tag summary (incl. its `tag_design`: preset +
+ * phrase) onto the visualizer's props.
  */
 import { computed } from 'vue';
 import TagVisualizer from '@/components/tag/TagVisualizer.vue';
@@ -20,6 +21,8 @@ const props = withDefaults(
 const { t } = useI18n();
 
 const collection = computed(() => props.tag?.collection ?? null);
+/** The design the tag prints (preset + phrase), when the server sent it. */
+const design = computed(() => props.tag?.tag_design ?? null);
 const name = computed(
     () =>
         collection.value?.destination ??
@@ -48,6 +51,12 @@ const label = computed(() =>
         :subtitle="subtitle"
         :year="collection?.year ?? null"
         :accent="collection?.accent_color ?? null"
+        :front-art="design?.front_art_url ?? null"
+        :name-line="design?.name_line ?? null"
+        :discipline-line="design?.discipline_line ?? null"
+        :back-line="design?.back_line ?? null"
+        :preset="design?.preset ?? (tag ? null : 'grafito-oro')"
+        :phrase="design?.phrase ?? null"
         :tilt="tilt"
         :label="label"
     />

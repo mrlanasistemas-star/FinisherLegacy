@@ -30,6 +30,7 @@ import HomeProducts from '@/components/home/HomeProducts.vue';
 import HomeSports from '@/components/home/HomeSports.vue';
 import HomeTraining from '@/components/home/HomeTraining.vue';
 import SeoHead from '@/components/public/SeoHead.vue';
+import { TAG_PRESET_ORDER, presetArt } from '@/components/tag/tagPresets';
 import type { TagArt } from '@/components/three/tagStageContext';
 import { useI18n } from '@/i18n';
 import type { PublicProductCard } from '@/types';
@@ -47,18 +48,14 @@ const props = withDefaults(
     { gearProducts: () => [] },
 );
 
-/** One tag artwork per published collection; a neutral tag when none. */
+/**
+ * Every design of every published collection (the four Signature presets
+ * today); the approved presets themselves when nothing is published.
+ */
 const arts = computed<TagArt[]>(() =>
     props.collections.length
-        ? props.collections.map((c) => collectionTagArts(c)[0])
-        : [
-              {
-                  name: t('Tu colección'),
-                  subtitle: null,
-                  year: null,
-                  accent: null,
-              },
-          ],
+        ? props.collections.flatMap((c) => collectionTagArts(c))
+        : TAG_PRESET_ORDER.map((slug) => presetArt(slug)),
 );
 
 const origin = typeof window === 'undefined' ? '' : window.location.origin;

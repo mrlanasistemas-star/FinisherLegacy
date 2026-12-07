@@ -26,7 +26,7 @@ import FeatureGrid from '@/components/marketing/FeatureGrid.vue';
 import PageHero from '@/components/marketing/PageHero.vue';
 import SectionIntro from '@/components/marketing/SectionIntro.vue';
 import SeoHead from '@/components/public/SeoHead.vue';
-import TagVisualizer from '@/components/tag/TagVisualizer.vue';
+import { groupRender } from '@/components/tag/tagPresets';
 import { vReveal } from '@/composables/useReveal';
 import {
     COMMUNITY_URL,
@@ -418,48 +418,24 @@ const story = computed(() =>
                 class="grid gap-3 lg:col-span-7"
             >
                 <div
-                    class="about-tags relative flex aspect-[16/10] items-end justify-center gap-[6%] overflow-hidden rounded-hero border border-fl-gold/20 bg-white shadow-fl-soft"
+                    class="about-tags relative aspect-[16/10] overflow-hidden rounded-hero border border-fl-gold/20 bg-fl-cream shadow-fl-soft"
                 >
-                    <div
-                        class="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_65%_at_50%_50%,color-mix(in_srgb,var(--fl-gold)_18%,transparent),transparent_72%)]"
-                        aria-hidden="true"
+                    <!-- Static 3D render of the four Signature designs (tools/renders/tags3d) -->
+                    <img
+                        :src="groupRender(1200)"
+                        :srcset="`${groupRender(800)} 800w, ${groupRender(1200)} 1200w`"
+                        sizes="(min-width: 1024px) 56vw, 100vw"
+                        width="1200"
+                        height="750"
+                        loading="lazy"
+                        decoding="async"
+                        class="absolute inset-0 h-full w-full object-cover"
+                        :alt="
+                            $t(
+                                'Los cuatro diseños del Finisher Legacy Tag: Carmesí, Rosé, Grafito Oro y Carbono Forjado, con marco metálico y correa de nylon negra',
+                            )
+                        "
                     />
-                    <div class="about-tags__a relative w-[21%] pb-[2%]">
-                        <TagVisualizer
-                            name="Valle de Bravo"
-                            front-art="/images/collections/tag-art/valle-de-bravo.webp"
-                            :tilt="false"
-                            :label="
-                                $t(
-                                    'Finisher Legacy Tag de la colección Valle de Bravo',
-                                )
-                            "
-                        />
-                    </div>
-                    <div class="relative w-[24%] pb-[5%]">
-                        <TagVisualizer
-                            name="Cozumel"
-                            front-art="/images/collections/tag-art/cozumel-arrecife.webp"
-                            :tilt="false"
-                            :label="
-                                $t(
-                                    'Finisher Legacy Tag de la colección Cozumel',
-                                )
-                            "
-                        />
-                    </div>
-                    <div class="about-tags__c relative w-[21%] pb-[2%]">
-                        <TagVisualizer
-                            name="Veracruz"
-                            face="back"
-                            :tilt="false"
-                            :label="
-                                $t(
-                                    'Reverso del Finisher Legacy Tag con la marca NFC',
-                                )
-                            "
-                        />
-                    </div>
                 </div>
                 <ul class="grid grid-cols-3 gap-3">
                     <li
@@ -587,14 +563,6 @@ const story = computed(() =>
     to {
         transform: translate3d(6%, 4%, 0) scale(1.12);
     }
-}
-.about-tags__a {
-    transform: rotate(-7deg);
-    transform-origin: 50% 100%;
-}
-.about-tags__c {
-    transform: rotate(7deg);
-    transform-origin: 50% 100%;
 }
 @media (prefers-reduced-motion: reduce) {
     .about-collage__small,

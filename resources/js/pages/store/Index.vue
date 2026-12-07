@@ -160,7 +160,7 @@ const trust = computed(() => [
 ]);
 
 const tagSteps = computed(() => [
-    t('Eliges el diseño de tu carrera o destino.'),
+    t('Eliges tu diseño: Carmesí, Rosé, Grafito Oro o Carbono Forjado.'),
     t('Lo recibes listo, con su correa y su chip NFC.'),
     t('Lo tocas con tu teléfono y guardas tu historia.'),
 ]);

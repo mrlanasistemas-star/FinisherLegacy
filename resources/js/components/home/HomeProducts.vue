@@ -113,7 +113,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure));
                     :title="$t('Colecciones y equipo para tu día de carrera.')"
                     :lead="
                         $t(
-                            'Cada destino tiene su propio tag de colección. Y para llegar a la meta, equipo pensado para atletas.',
+                            'Cuatro diseños de tag con marco metálico: Carmesí, Rosé, Grafito Oro y Carbono Forjado. Y para llegar a la meta, equipo pensado para atletas.',
                         )
                     "
                 />

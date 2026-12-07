@@ -38,6 +38,7 @@ import {
 } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
 import FinisherLegacyLogo from '@/components/public/FinisherLegacyLogo.vue';
+import { TAG_PRESET_ORDER, presetArt } from '@/components/tag/tagPresets';
 import HeroTag3D from '@/components/three/HeroTag3D.vue';
 import type { TagArt, TagPose } from '@/components/three/tagStageContext';
 import { useReducedMotion } from '@/composables/useReducedMotion';
@@ -129,19 +130,12 @@ const scenes = computed<Scene[]>(() => [
 
 /**
  * Real collection designs → tag artwork (every design of every published
- * collection, deck pp. 7–8); a neutral tag when there are none.
+ * collection); the four approved presets when there are none.
  */
 const arts = computed<TagArt[]>(() =>
     props.collections.length
         ? props.collections.flatMap((c) => collectionTagArts(c))
-        : [
-              {
-                  name: t('Tu colección'),
-                  subtitle: t('Destino · Disciplina'),
-                  year: null,
-                  accent: null,
-              },
-          ],
+        : TAG_PRESET_ORDER.map((slug) => presetArt(slug)),
 );
 
 const reduced = useReducedMotion();
