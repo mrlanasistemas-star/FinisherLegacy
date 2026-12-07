@@ -143,6 +143,7 @@ const navItem =
         >
             <Link
                 :href="home()"
+                prefetch
                 class="fl-header__logo shrink-0 rounded-control focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 :class="
                     user ? 'max-[447px]:[&_.fl-brand-caps]:hidden' : undefined
@@ -202,6 +203,7 @@ const navItem =
                                             >
                                                 <Link
                                                     :href="link.href"
+                                                    prefetch
                                                     class="fl-mega__link group/link flex items-start gap-3.5 rounded-2xl p-3 transition-colors duration-200 hover:bg-fl-paper focus-visible:bg-fl-paper focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                                 >
                                                     <span
@@ -295,6 +297,7 @@ const navItem =
                         >
                             <Link
                                 :href="entry.href"
+                                prefetch
                                 :class="[
                                     navItem,
                                     isActive(entry)
