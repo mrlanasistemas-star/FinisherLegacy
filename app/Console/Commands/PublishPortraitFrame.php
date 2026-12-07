@@ -2,17 +2,15 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\SyncsProductRenders;
 use App\Enums\ProductAvailability;
-use App\Enums\ProductMediaType;
 use App\Enums\ProductStatus;
 use App\Enums\ProductType;
 use App\Models\Product;
 use App\Models\ProductCategory;
-use App\Models\ProductMedia;
 use App\Models\ProductVariant;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -25,7 +23,9 @@ use Illuminate\Support\Str;
  *
  * Idempotent and safe to run on the VPS: an existing product (matched by
  * slug) never gets its price, name, texts or status overwritten — the
- * admin owns those after the first run. Without `--price` the product is
+ * admin owns those after the first run. Its images only move from the old
+ * concept files to the studio renders; admin-uploaded photos are never
+ * touched (see SyncsProductRenders). Without `--price` the product is
  * created as a DRAFT so the owner sets the price in Admin > Productos and
  * publishes it; with `--price` it is published right away.
  *
@@ -34,14 +34,30 @@ use Illuminate\Support\Str;
  */
 class PublishPortraitFrame extends Command
 {
+    use SyncsProductRenders;
+
     public const string SLUG = 'portarretrato-inteligente';
 
     public const string SKU = 'PORTARRETRATO-20X25';
 
-    /** Concept render (strategy deck p. 9), relative to public/. */
-    private const array IMAGES = [
-        'images/products/portarretrato/portarretrato-inteligente.webp' => 'Portarretrato inteligente Finisher Legacy: marco de acrílico con base negra que dice «Acerca tu celular»',
-        'images/products/portarretrato/portarretrato-inteligente-escena.webp' => 'Portarretrato inteligente Finisher Legacy sobre un escritorio',
+    /**
+     * Studio renders (tools/renders/hardgoods3d), relative to public/; the
+     * first is the primary image.
+     *
+     * @var array<string, array{0: string, 1: string}>
+     */
+    public const array RENDERS = [
+        'hero' => ['images/products/portarretrato/v2/portarretrato-hero-1200.webp', 'Portarretrato inteligente Finisher Legacy: foto de meta entre dos acrílicos con postes oro rosa sobre una base de carbono'],
+        'front' => ['images/products/portarretrato/v2/portarretrato-front-1200.webp', 'Portarretrato inteligente de frente: foto de 20 × 25 cm y base de carbono con la leyenda «Acerca tu celular»'],
+        'scene' => ['images/products/portarretrato/v2/portarretrato-scene-1200.webp', 'Portarretrato inteligente en un librero junto a una medalla de finisher'],
+        'detail' => ['images/products/portarretrato/v2/portarretrato-detail-1200.webp', 'Detalle de la base: carbono forjado, filo oro rosa, monograma FL y el ícono NFC donde se acerca el celular'],
+        'side' => ['images/products/portarretrato/v2/portarretrato-side-1200.webp', 'Perfil del portarretrato: dos hojas de acrílico, postes oro rosa y base de carbono'],
+    ];
+
+    /** The first concept images (public disk) and the render that replaces each one. */
+    private const array LEGACY_IMAGES = [
+        'products/portarretrato/portarretrato-inteligente.webp' => 'hero',
+        'products/portarretrato/portarretrato-inteligente-escena.webp' => 'scene',
     ];
 
     protected $signature = 'catalog:publish-portrait-frame
@@ -154,40 +170,9 @@ class PublishPortraitFrame extends Command
         ]);
     }
 
-    /** Copies the concept renders (public/…) to the public disk, once; the first is the primary image. */
+    /** Studio renders into the gallery; old concept files are repointed, admin photos untouched. */
     private function attachImages(Product $product): void
     {
-        if (ProductMedia::query()->where('product_id', $product->id)->exists()) {
-            return;
-        }
-
-        $order = 0;
-
-        foreach (self::IMAGES as $relative => $alt) {
-            $source = public_path($relative);
-
-            if (! is_file($source)) {
-                $this->warn("Sin imagen: no se encontró public/{$relative}");
-
-                continue;
-            }
-
-            $path = 'products/portarretrato/'.basename($relative);
-            Storage::disk('public')->put($path, (string) file_get_contents($source));
-
-            ProductMedia::query()->create([
-                'product_id' => $product->id,
-                'type' => ProductMediaType::Image,
-                'disk' => 'public',
-                'path' => $path,
-                'mime' => mime_content_type($source) ?: 'image/webp',
-                'size' => filesize($source) ?: null,
-                'sort_order' => $order,
-                'is_primary' => $order === 0,
-                'alt_text' => $alt,
-            ]);
-
-            $order++;
-        }
+        $this->syncRenders($product, 'products/portarretrato/v2', self::RENDERS, self::LEGACY_IMAGES);
     }
 }

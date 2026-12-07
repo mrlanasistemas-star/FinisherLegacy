@@ -78,7 +78,7 @@ test('without a price the frame is created as a draft for the owner to price and
 
     $primary = ProductMedia::query()->where('product_id', $product->id)->where('is_primary', true)->firstOrFail();
 
-    expect($primary->path)->toBe('products/portarretrato/portarretrato-inteligente.webp')
+    expect($primary->path)->toBe('products/portarretrato/v2/portarretrato-hero-1200.webp')
         ->and($primary->mime)->toBe('image/webp');
     Storage::disk('public')->assertExists($primary->path);
 });
@@ -112,7 +112,35 @@ test('running it again never overwrites the price, name, status or images', func
         ->and($product->status)->toBe(ProductStatus::Archived)
         ->and($product->variants()->count())->toBe(1)
         ->and($product->variants()->firstOrFail()->base_price_minor)->toBe(99900)
+        ->and(ProductMedia::query()->where('product_id', $product->id)->count())->toBe(count(PublishPortraitFrame::RENDERS));
+});
+
+test('the old concept image moves to the studio render, admin photos are never touched', function () {
+    $this->artisan('catalog:publish-portrait-frame', ['--price' => 1290])->assertSuccessful();
+    $product = frameProduct();
+
+    // A product published with the first concept image…
+    ProductMedia::query()->where('product_id', $product->id)->delete();
+    $concept = ProductMedia::query()->create([
+        'product_id' => $product->id, 'type' => 'image', 'disk' => 'public',
+        'path' => 'products/portarretrato/portarretrato-inteligente.webp', 'mime' => 'image/webp',
+        'sort_order' => 0, 'is_primary' => true, 'alt_text' => 'concepto',
+    ]);
+    // …plus a real photo the owner uploaded in the admin.
+    $photo = ProductMedia::query()->create([
+        'product_id' => $product->id, 'type' => 'image', 'disk' => 'public',
+        'path' => 'products/fotos/real.jpg', 'mime' => 'image/jpeg',
+        'sort_order' => 1, 'is_primary' => false, 'alt_text' => 'foto real',
+    ]);
+
+    $this->artisan('catalog:publish-portrait-frame')->assertSuccessful();
+
+    expect($concept->fresh()->path)->toBe('products/portarretrato/v2/portarretrato-hero-1200.webp')
+        ->and((bool) $concept->fresh()->is_primary)->toBeTrue()
+        ->and($photo->fresh()->path)->toBe('products/fotos/real.jpg')
+        // with an admin photo in the gallery no extra renders are appended
         ->and(ProductMedia::query()->where('product_id', $product->id)->count())->toBe(2);
+    Storage::disk('public')->assertExists('products/portarretrato/v2/portarretrato-hero-1200.webp');
 });
 
 test('a dry run and an invalid price change nothing', function () {

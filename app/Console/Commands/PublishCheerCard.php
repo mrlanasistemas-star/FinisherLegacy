@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\SyncsProductRenders;
 use App\Enums\ProductAvailability;
 use App\Enums\ProductStatus;
 use App\Enums\ProductType;
@@ -24,7 +25,8 @@ use Illuminate\Support\Str;
  * and anti-duplicate rules apply.
  *
  * Idempotent and safe on the VPS: an existing product (matched by slug)
- * never gets its price, name, texts or status overwritten. Without
+ * never gets its price, name, texts or status overwritten; it only gets the
+ * studio renders while its gallery has no admin-uploaded photo. Without
  * `--price` it is created as a DRAFT so the owner sets the price in
  * Admin > Productos and publishes it — no price is ever invented.
  *
@@ -33,6 +35,23 @@ use Illuminate\Support\Str;
  */
 class PublishCheerCard extends Command
 {
+    use SyncsProductRenders;
+
+    /**
+     * Studio renders (tools/renders/hardgoods3d), relative to public/; the
+     * first is the primary image. A photo uploaded in the admin is never
+     * replaced (see SyncsProductRenders).
+     *
+     * @var array<string, array{0: string, 1: string}>
+     */
+    public const array RENDERS = [
+        'hero' => ['images/products/tarjeta-animo/tarjeta-animo-hero-1200.webp', 'Tarjeta de ánimo NFC Finisher Legacy: impresión de carbono con «Envíame ánimo», monograma FL y filo oro rosa'],
+        'back' => ['images/products/tarjeta-animo/tarjeta-animo-back-1200.webp', 'Reverso de la Tarjeta de ánimo: carbono forjado con el ícono NFC y «Acerca tu celular y déjame un mensaje de voz»'],
+        'scene' => ['images/products/tarjeta-animo/tarjeta-animo-scene-1200.webp', 'Un celular se acerca a la Tarjeta de ánimo y abre la página para grabar un mensaje de voz'],
+        'pair' => ['images/products/tarjeta-animo/tarjeta-animo-pair-1200.webp', 'Frente y reverso de la Tarjeta de ánimo NFC'],
+        'detail' => ['images/products/tarjeta-animo/tarjeta-animo-detail-1200.webp', 'Detalle del acabado oro rosa y la textura de carbono de la Tarjeta de ánimo'],
+    ];
+
     protected $signature = 'catalog:publish-cheer-card
         {--price= : Precio inicial en MXN. Sin precio el producto queda como borrador (el dueño lo fija y publica en el admin)}
         {--dry-run : Muestra lo que haría sin guardar}';
@@ -69,6 +88,7 @@ class PublishCheerCard extends Command
         $product = DB::transaction(function () use ($existing, $publish, $price): Product {
             if ($existing !== null) {
                 $this->ensureVariant($existing, null);
+                $this->syncRenders($existing, 'products/tarjeta-animo', self::RENDERS);
 
                 return $existing;
             }
@@ -103,6 +123,7 @@ class PublishCheerCard extends Command
             $product->save();
 
             $this->ensureVariant($product, $price);
+            $this->syncRenders($product, 'products/tarjeta-animo', self::RENDERS);
 
             return $product;
         });
@@ -112,9 +133,9 @@ class PublishCheerCard extends Command
         if ($existing !== null) {
             $this->info('Sin cambios: el producto ya existía. Edítalo en Admin > Productos.');
         } elseif ($publish) {
-            $this->info('Listo: publicado. Sube sus fotos y cambia el precio en Admin > Productos. Para venderla, recibe un lote de tarjetas en Inventario > Lotes.');
+            $this->info('Listo: publicado. Cambia el precio en Admin > Productos. Para venderla, recibe un lote de tarjetas en Inventario > Lotes.');
         } else {
-            $this->info('Listo: quedó como BORRADOR. Fija el precio, sube sus fotos y publícala en Admin > Productos; después recibe un lote de tarjetas en Inventario > Lotes.');
+            $this->info('Listo: quedó como BORRADOR. Fija el precio y publícala en Admin > Productos; después recibe un lote de tarjetas en Inventario > Lotes.');
         }
 
         $this->line('Precios de los mensajes: Admin > Límites y tarifas > Mensajes de ánimo (ver docs/renovacion/tarjeta-animo.md).');

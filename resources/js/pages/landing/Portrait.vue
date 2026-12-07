@@ -369,13 +369,19 @@ const faqs = computed(() => [
                 class="fl-zoom relative overflow-hidden rounded-hero"
             >
                 <img
-                    src="/media/home/story/medal-closeup-667.webp"
+                    src="/images/products/portarretrato/v2/portarretrato-scene-800.webp"
+                    srcset="
+                        /images/products/portarretrato/v2/portarretrato-scene-480.webp   480w,
+                        /images/products/portarretrato/v2/portarretrato-scene-800.webp   800w,
+                        /images/products/portarretrato/v2/portarretrato-scene-1200.webp 1200w
+                    "
+                    sizes="(min-width: 1024px) 40vw, 100vw"
                     :alt="
                         $t(
-                            'Atleta celebrando con su medalla al terminar la carrera',
+                            'Portarretrato inteligente en un librero junto a una medalla de finisher',
                         )
                     "
-                    width="667"
+                    width="800"
                     height="1000"
                     loading="lazy"
                     class="aspect-[4/5] w-full object-cover"

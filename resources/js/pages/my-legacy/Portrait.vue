@@ -1485,9 +1485,21 @@ const labelClass = 'text-sm font-medium';
                         class="flex gap-3 rounded-2xl border border-border bg-white/70 p-4 text-sm"
                     >
                         <span
-                            class="grid size-9 shrink-0 place-items-center rounded-full bg-fl-cream text-fl-gold-ink"
+                            class="relative size-16 shrink-0 self-start overflow-hidden rounded-xl bg-fl-cream"
                         >
-                            <Nfc class="size-4" aria-hidden="true" />
+                            <img
+                                src="/images/products/portarretrato/v2/portarretrato-detail-480.webp"
+                                alt=""
+                                width="64"
+                                height="80"
+                                loading="lazy"
+                                class="size-full object-cover"
+                            />
+                            <span
+                                class="absolute right-1 bottom-1 grid size-5 place-items-center rounded-full bg-white/90 text-fl-gold-ink"
+                            >
+                                <Nfc class="size-3" aria-hidden="true" />
+                            </span>
                         </span>
                         <p class="text-muted-foreground">
                             <strong class="font-semibold text-foreground">{{
