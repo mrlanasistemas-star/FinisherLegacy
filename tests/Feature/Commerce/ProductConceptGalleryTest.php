@@ -6,9 +6,9 @@ it('builds the studio-render gallery for the RACEPACK, hero first', function () 
     $gallery = (new Product(['slug' => 'racepack']))->conceptGallery();
 
     expect($gallery)->toHaveCount(4)
-        ->and($gallery[0]['url'])->toEndWith('/media/products/concepts/racepack-1200.webp')
-        ->and($gallery[1]['url'])->toEndWith('/media/products/concepts/racepack-front-1200.webp')
-        ->and($gallery[0]['srcset'])->toContain('racepack-480.webp 480w')
+        ->and($gallery[0]['url'])->toEndWith('/media/products/concepts/racepack-v2-1200.webp')
+        ->and($gallery[1]['url'])->toEndWith('/media/products/concepts/racepack-v2-front-1200.webp')
+        ->and($gallery[0]['srcset'])->toContain('racepack-v2-480.webp 480w')
         ->and($gallery[0]['alt'])->not->toBeEmpty();
 });
 
@@ -23,7 +23,7 @@ it('ships every concept render file the gallery points at', function (string $sl
             expect(file_exists($file))->toBeTrue("missing {$file}");
         }
     }
-})->with(['racepack', 'trisuit', 'chill-band', 'gorra-fl']);
+})->with(['racepack', 'trisuit', 'chill-band', 'visera-fl', 'gorra-fl', 'jersey-fl']);
 
 it('has no concept gallery for products without a render', function () {
     expect((new Product(['slug' => 'no-such-product']))->conceptGallery())->toBe([]);

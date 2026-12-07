@@ -386,35 +386,64 @@ return [
     | extra 'angles' — {key}-{angle}-{w}.webp — shown as the product gallery.
     */
     'product_concepts' => [
+        // Studio renders made with three.js (tools/renders/products3d, see its
+        // README). `key` is the file prefix in public/media/products/concepts:
+        // hero = {key}-{w}.webp, extra angles = {key}-{angle}-{w}.webp. The
+        // `-v2` generation replaced the first renders, which stay on disk.
         'racepack' => [
-            'key' => 'racepack',
-            'alt' => 'Mochila RACEPACK negra en vista tres cuartos, con bolsa frontal de malla, jaladeras doradas y parche FL',
+            'key' => 'racepack-v2',
+            'alt' => 'Mochila RACEPACK negra en vista tres cuartos, con bolsa frontal de malla, pespuntes junto al cierre, jaladeras doradas y parche FL',
             'angles' => [
-                'front' => 'Frente de la RACEPACK: cierre perimetral, parche FL dorado y bolsa de malla elástica',
+                'front' => 'Frente de la RACEPACK: cierre perimetral pespunteado, parche FL dorado y bolsa de malla elástica',
                 'back' => 'Espalda de la RACEPACK: tirantes acolchados con vivos reflejantes, correa de pecho y paneles de malla',
                 'detail' => 'Detalle del parche FL y las jaladeras doradas del cierre de la RACEPACK',
             ],
         ],
         'trisuit' => [
-            'key' => 'trisuit',
-            'alt' => 'Tri suit Finisher Legacy negro con paneles laterales champagne y monograma FL en el pecho',
+            'key' => 'trisuit-v2',
+            'alt' => 'Tri suit Finisher Legacy negro con paneles laterales champagne, costuras planas y monograma FL en el pecho',
             'angles' => [
                 'back' => 'Espalda del tri suit con la firma FINISHER LEGACY en dorado',
-                'side' => 'Perfil del tri suit: panel lateral champagne de la axila al muslo',
-                'detail' => 'Detalle del cuello con vivo dorado, cierre frontal y monograma FL del tri suit',
+                'side' => 'Perfil del tri suit: panel lateral champagne con costura plana de la axila al muslo',
+                'detail' => 'Detalle del cuello con vivo champagne, cierre frontal y monograma FL del tri suit',
             ],
         ],
         'chill-band' => [
-            'key' => 'chill-band',
-            'alt' => 'Chill Band de tejido de punto negro con orillas doradas, monograma FL y gotas de agua',
+            'key' => 'chill-band-v2',
+            'alt' => 'Chill Band de tejido de punto negro con orillas champagne, monograma FL y gotas de agua',
             'angles' => [
-                'top' => 'Chill Band vista desde arriba: banda continua de punto con orillas doradas',
+                'top' => 'Chill Band vista desde arriba: banda continua de punto con orillas champagne',
                 'detail' => 'Acercamiento al tejido de punto de la Chill Band mojada y su monograma FL dorado',
             ],
         ],
-        'visera-fl' => ['key' => 'visor', 'alt' => 'Visera deportiva negra con monograma FL'],
-        'gorra-fl' => ['key' => 'cap', 'alt' => 'Gorra deportiva negra con monograma FL dorado'],
-        'jersey-fl' => ['key' => 'jersey', 'alt' => 'Jersey técnico grafito con vivos champagne'],
+        'visera-fl' => [
+            'key' => 'visor-v2',
+            'alt' => 'Visera de running negra con banda técnica, vivo champagne y monograma FL al frente',
+            'angles' => [
+                'front' => 'Frente de la Visera FL: banda perforada en las sienes, vivo champagne y visera precurvada con pespuntes',
+                'back' => 'Espalda de la Visera FL: correa elástica con cierre de contacto, placa de hule FL y banda de toalla interior',
+                'detail' => 'Detalle del monograma FL impreso y el vivo champagne de la banda de la Visera FL',
+            ],
+        ],
+        'gorra-fl' => [
+            'key' => 'cap-v2',
+            'alt' => 'Gorra negra de cinco paneles con el monograma FL bordado en 3D en hilo champagne',
+            'angles' => [
+                'front' => 'Frente de la Gorra FL: monograma FL bordado y visera precurvada con seis pespuntes',
+                'side' => 'Perfil de la Gorra FL: paneles con doble pespunte y ojillos bordados',
+                'back' => 'Espalda de la Gorra FL: correa ajustable con hebilla dorada y firma FINISHER LEGACY bordada',
+                'detail' => 'Acercamiento al bordado en relieve del monograma FL de la Gorra FL',
+            ],
+        ],
+        'jersey-fl' => [
+            'key' => 'jersey-v2',
+            'alt' => 'Jersey técnico grafito de manga raglán con vivos champagne y monograma FL en el pecho',
+            'angles' => [
+                'back' => 'Espalda del Jersey FL con la firma FINISHER LEGACY y etiqueta reflejante MAKE IT LAST',
+                'side' => 'Perfil del Jersey FL: panel lateral negro perforado y vivo champagne en la manga',
+                'detail' => 'Detalle del cuello acanalado, las costuras raglán con vivo champagne y el monograma FL del Jersey FL',
+            ],
+        ],
     ],
 
     'photos' => [
