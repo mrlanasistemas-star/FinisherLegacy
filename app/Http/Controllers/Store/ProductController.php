@@ -22,6 +22,7 @@ use App\Support\I18n\ContentTranslations;
 use App\Support\I18n\Locales;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -63,8 +64,10 @@ class ProductController extends Controller
                 'gallery' => $plate->media->where('type', 'image')->sortByDesc('is_primary')->take(3)->values()
                     ->map(fn (ProductMedia $m) => ['url' => $m->url(), 'alt_text' => $m->alt_text]),
             ],
-            'sections' => $catalog->sections(),
-            'categories' => $catalog->categories(),
+            // The store home's bands are ~50 bounded queries: shared for a
+            // minute per language (stock badges are coarse anyway).
+            'sections' => Cache::remember('storefront:sections:'.app()->getLocale(), 60, fn () => $catalog->sections()),
+            'categories' => Cache::remember('storefront:categories:'.app()->getLocale(), 60, fn () => $catalog->categories()),
             'filters' => ['category' => ''],
         ]);
     }
