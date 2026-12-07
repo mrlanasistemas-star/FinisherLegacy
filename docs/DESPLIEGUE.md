@@ -29,7 +29,9 @@ Snapshot de `fl-media` en el Synology (Snapshot Replication).
 ### A.2 Código, dependencias y base de datos
 
 ```bash
-php artisan down --retry=60 --refresh=15 --secret="<token-aleatorio>"
+php artisan down --render="errors::503" --retry=60 --refresh=30 --secret="<token-aleatorio>"
+# Pantalla de mantenimiento con la marca: resources/views/errors/503.blade.php
+# (autocontenida, sin Vite). Tú entras con https://finisherlegacy.com/<token-aleatorio>
 git checkout main && git pull --ff-only
 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 npm ci && npm run build:ssr          # cliente + SSR (títulos/metas en el HTML para Google): docs/SEO_GOOGLE_SEARCH.md §4
@@ -75,6 +77,24 @@ Después: fotos en Admin › Productos, un lote de tarjetas en Inventario ›
 Lotes y los precios de los mensajes en Admin › Límites y tarifas › Mensajes de
 ánimo ([tarjeta-animo.md](renovacion/tarjeta-animo.md)).
 
+### A.3b Cambios del 2026-12-07 (placas Signature, renders 3D, SEO)
+
+Migración aditiva `2026_12_07_100000_add_tag_preset_to_collections`
+(`tag_preset`/`tag_phrase` en colecciones, `preset`/`phrase` en diseños).
+
+```bash
+php artisan collections:seed-tag-art                                   # colección Signature: Carmesí, Rosé, Grafito Oro, Carbono Forjado
+php artisan catalog:publish-tag-collections --price=400 --archive-legacy  # 1 producto por diseño; Cozumel/Veracruz/Valle de Bravo a borrador
+php artisan catalog:publish-portrait-frame                             # renders 3D v2 del portarretrato
+php artisan catalog:publish-cheer-card                                 # renders 3D de la tarjeta de ánimo (sin --price queda en borrador)
+rm -f public/robots.txt public/sitemap.xml                             # ahora los genera Laravel
+```
+
+`.env` de producción: `APP_ENV=production`, `APP_URL=https://finisherlegacy.com`,
+`SEO_INDEXABLE=` (vacío) y, si verificas Search Console por meta,
+`GOOGLE_SITE_VERIFICATION=<código>`. Supervisor debe mantener
+`php artisan inertia:start-ssr` ([SEO_GOOGLE_SEARCH.md](SEO_GOOGLE_SEARCH.md) §4.3).
+
 ### A.4 Cachés y procesos
 
 ```bash
@@ -87,6 +107,7 @@ php artisan storage:link              # idempotente
 php artisan horizon:terminate         # Supervisor relanza Horizon con el código nuevo
 php artisan queue:restart             # si hay workers queue:work además de Horizon
 php artisan reverb:restart
+php artisan inertia:stop-ssr          # Supervisor relanza el SSR con el bundle nuevo
 sudo systemctl reload php8.4-fpm      # limpia OPcache
 ```
 
