@@ -4,7 +4,7 @@
  * tagModel.ts and is shared with the Home's travelling stage
  * (tagStage.ts); this file adds the contact shadow, camera and controls.
  *
- * Interaction: OrbitControls (damping, no pan, ctrl/pinch zoom only, limited
+ * Interaction: OrbitControls (damping, no pan, ctrl/pinch zoom only, full
  * polar angle), gentle idle auto-rotate that stops on interaction and comes
  * back after a pause, animated Frente/Reverso, mouse hover tilt and a slow
  * float. Everything motion-related is off under reduced motion. Rendering
@@ -120,14 +120,15 @@ export async function createTagScene(
     controls.minDistance = 9;
     controls.maxDistance = 14.5;
     controls.rotateSpeed = 0.7;
-    controls.minPolarAngle = Math.PI / 2 - 0.55;
-    controls.maxPolarAngle = Math.PI / 2 + 0.3;
+    // Full vertical orbit (top ↔ bottom) without flipping over the poles.
+    controls.minPolarAngle = 0.12;
+    controls.maxPolarAngle = Math.PI - 0.12;
     controls.autoRotate = options.autoRotate && !options.reducedMotion;
     controls.autoRotateSpeed = 1.4;
     controls.update();
-    // Vertical swipes keep scrolling the page on phones; horizontal drags
-    // rotate the tag. (OrbitControls sets touch-action: none.)
-    canvas.style.touchAction = 'pan-y';
+    // Every drag direction rotates the tag (up/down too), also on phones;
+    // the page still scrolls outside the viewer.
+    canvas.style.touchAction = 'none';
 
     // Wheel scrolls the page; only ctrl/⌘ + wheel (and trackpad pinch,
     // which arrives as ctrl+wheel) zooms the model.
@@ -278,6 +279,13 @@ export async function createTagScene(
         renderer.render(scene, camera);
     }
 
+    /** Fades the floor shadow out as the camera goes below the floor. */
+    function floorVisibility(): number {
+        const above = camera.position.y - shadow.position.y;
+
+        return THREE.MathUtils.clamp(above / 2.5, 0, 1);
+    }
+
     function tick() {
         frame = 0;
 
@@ -317,7 +325,7 @@ export async function createTagScene(
             const float = Math.sin(elapsed * 1.1) * 0.05;
             tag.position.y = float;
             shadow.scale.setScalar(1 - float * 0.8);
-            shadowMaterial.opacity = 0.55 - float;
+            shadowMaterial.opacity = (0.55 - float) * floorVisibility();
         }
 
         emitFace();

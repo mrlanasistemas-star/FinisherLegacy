@@ -9,7 +9,8 @@
  * faces the camera — that is how the hero "switches model" between passes
  * instead of looping the same tag.
  *
- * Interaction: horizontal drag (pointer, touch keeps vertical scroll),
+ * Interaction: drag in any direction (left/right turns, up/down tilts and
+ * eases back on release; the page scrolls outside the tag),
  * ←/→ keys when focused, and `rotate()` / `flip()` exposed for the hero's
  * buttons. All of it is keyboard reachable from the parent.
  *
@@ -77,6 +78,10 @@ let startedAt = 0;
 
 const current = { rx: 0, ry: 0, rz: 0 };
 let userTurn = 0;
+/** Vertical drag tilt (radians); stays where the user leaves it until the
+ * hero moves to its next scene. */
+let userTilt = 0;
+const MAX_USER_TILT = 1.15;
 let artSpin = 0;
 let artSpinTarget = 0;
 let pendingArt: TagArt | null = null;
@@ -148,7 +153,7 @@ function tick(now: number) {
     const time = (now - startedAt) / 1000;
     const idle = still ? 0 : 1;
     handle.render({
-        x: current.rx + Math.sin(time * 0.9) * 0.03 * idle,
+        x: current.rx + userTilt + Math.sin(time * 0.9) * 0.03 * idle,
         y: yaw + Math.sin(time * 0.55) * 0.08 * idle,
         z: current.rz + Math.sin(time * 0.7 + 1) * 0.015 * idle,
         lift: Math.sin(time * 1.1) * 0.05 * idle,
@@ -264,6 +269,7 @@ async function boot() {
 
 // ---- Interaction ----------------------------------------------------------
 let dragX: number | null = null;
+let dragY: number | null = null;
 
 function onDown(event: PointerEvent) {
     if (status.value !== 'ready' || event.button > 0) {
@@ -271,6 +277,7 @@ function onDown(event: PointerEvent) {
     }
 
     dragX = event.clientX;
+    dragY = event.clientY;
     dragging.value = true;
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
 }
@@ -282,11 +289,21 @@ function onMove(event: PointerEvent) {
 
     userTurn += (event.clientX - dragX) * 0.012;
     dragX = event.clientX;
+
+    if (dragY !== null) {
+        userTilt = Math.max(
+            -MAX_USER_TILT,
+            Math.min(MAX_USER_TILT, userTilt + (event.clientY - dragY) * 0.01),
+        );
+        dragY = event.clientY;
+    }
+
     wake();
 }
 
 function onUp() {
     dragX = null;
+    dragY = null;
     dragging.value = false;
 }
 
@@ -316,6 +333,8 @@ watch(
     () => [props.pose.face, props.pose.turn, props.pose.tilt, props.pose.roll],
     () => {
         settleDrag();
+        current.rx += userTilt; // ease back from where the user left it
+        userTilt = 0;
         wake();
     },
 );
@@ -425,7 +444,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .hero-tag3d.is-ready {
     cursor: grab;
-    touch-action: pan-y;
+    touch-action: none;
 }
 .hero-tag3d.is-dragging {
     cursor: grabbing;
