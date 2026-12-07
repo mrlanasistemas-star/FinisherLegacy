@@ -32,7 +32,7 @@ Snapshot de `fl-media` en el Synology (Snapshot Replication).
 php artisan down --retry=60 --refresh=15 --secret="<token-aleatorio>"
 git checkout main && git pull --ff-only
 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
-npm ci && npm run build
+npm ci && npm run build:ssr          # cliente + SSR (títulos/metas en el HTML para Google): docs/SEO_GOOGLE_SEARCH.md §4
 php artisan migrate --force
 php artisan i18n:sync --no-translate
 php artisan i18n:import-content
