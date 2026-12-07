@@ -29,6 +29,32 @@ export function productTypeLabel(
     }
 }
 
+/** Widths of the generated product renders (`name-480.webp`, …). */
+const RENDER_WIDTHS = [480, 800, 1200] as const;
+
+/**
+ * `srcset` for a product render that exists in the 480/800/1200 WebP
+ * set (public/media/products/concepts/<name>-<w>.webp). Anything else
+ * (uploaded photos, storage URLs) has a single size: undefined.
+ */
+export function renderSrcset(
+    url: string | null | undefined,
+): string | undefined {
+    const match = url?.match(
+        /^(.*\/media\/products\/[^?]*?)-(480|800|1200)\.webp$/,
+    );
+
+    if (!match) {
+        return undefined;
+    }
+
+    return RENDER_WIDTHS.map((w) => `${match[1]}-${w}.webp ${w}w`).join(', ');
+}
+
+/** `sizes` of a product card image in the store grids (2/3/4 columns). */
+export const CARD_IMAGE_SIZES =
+    '(min-width: 1280px) 22vw, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 48vw';
+
 /** Maps a summarize() row to <ProductCard> props. */
 export function productCardProps(p: PublicProductCard) {
     return {

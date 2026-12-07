@@ -17,7 +17,13 @@ import Money from '@/components/shared/Money.vue';
 import ProductImagePlaceholder from '@/components/shared/ProductImagePlaceholder.vue';
 import TagFlipCard from '@/components/tag/TagFlipCard.vue';
 import { useI18n } from '@/i18n';
-import { productTypeLabel, stockLabel, swatchColor } from '@/lib/store';
+import {
+    CARD_IMAGE_SIZES,
+    productTypeLabel,
+    renderSrcset,
+    stockLabel,
+    swatchColor,
+} from '@/lib/store';
 import type { ProductAvailability, ProductColor } from '@/types';
 import type { TagDesign } from '@/types/collections';
 import { tagArt } from '@/types/collections';
@@ -116,6 +122,9 @@ const designArt = computed(() =>
     props.tagDesign ? tagArt({ name: props.name }, props.tagDesign) : null,
 );
 const visibleSizes = computed(() => props.sizes.slice(0, 6));
+/** 480/800/1200 WebP renders: phones download the 480 one, not 1200. */
+const imageSrcset = computed(() => renderSrcset(props.imageUrl));
+const hoverSrcset = computed(() => renderSrcset(props.hoverImageUrl));
 </script>
 
 <template>
@@ -140,10 +149,13 @@ const visibleSizes = computed(() => props.sizes.slice(0, 6));
             <template v-else-if="imageUrl">
                 <img
                     :src="imageUrl"
+                    :srcset="imageSrcset"
+                    :sizes="imageSrcset ? CARD_IMAGE_SIZES : undefined"
                     :alt="imageAlt || name"
                     width="800"
                     height="1000"
                     :loading="priority ? 'eager' : 'lazy'"
+                    :fetchpriority="priority ? 'high' : undefined"
                     decoding="async"
                     class="fl-product-card__img size-full object-cover"
                     :class="hoverImageUrl ? 'group-hover:opacity-0' : ''"
@@ -151,6 +163,8 @@ const visibleSizes = computed(() => props.sizes.slice(0, 6));
                 <img
                     v-if="hoverImageUrl"
                     :src="hoverImageUrl"
+                    :srcset="hoverSrcset"
+                    :sizes="hoverSrcset ? CARD_IMAGE_SIZES : undefined"
                     alt=""
                     aria-hidden="true"
                     loading="lazy"

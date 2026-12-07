@@ -26,6 +26,7 @@ import Money from '@/components/shared/Money.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useI18n } from '@/i18n';
+import { renderSrcset } from '@/lib/store';
 import { index as collectionsIndex } from '@/routes/collections';
 
 type CartItem = {
@@ -153,6 +154,7 @@ const details = (item: CartItem) =>
                         :key="item.id"
                         class="flex gap-4 py-6 transition-opacity sm:gap-6"
                         :class="busy === item.id ? 'opacity-60' : ''"
+                        :aria-busy="busy === item.id"
                     >
                         <component
                             :is="item.product_slug ? Link : 'div'"
@@ -166,8 +168,13 @@ const details = (item: CartItem) =>
                             <img
                                 v-if="item.image_url"
                                 :src="item.image_url"
+                                :srcset="renderSrcset(item.image_url)"
+                                sizes="128px"
+                                width="128"
+                                height="160"
                                 :alt="item.product_name"
                                 loading="lazy"
+                                decoding="async"
                                 class="size-full object-cover transition-transform duration-500 hover:scale-[1.03]"
                             />
                             <div

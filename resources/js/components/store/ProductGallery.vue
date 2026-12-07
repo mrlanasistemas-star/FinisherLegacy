@@ -29,6 +29,7 @@ import {
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import ProductImagePlaceholder from '@/components/shared/ProductImagePlaceholder.vue';
 import { useI18n } from '@/i18n';
+import { renderSrcset } from '@/lib/store';
 
 export type GalleryEntry = {
     key: string;
@@ -170,7 +171,10 @@ function thumbLabel(item: GalleryEntry, index: number): string {
                         :key="current.key"
                         :src="current.url"
                         :poster="posterFor3d"
-                        :alt="current.alt || $t('{name} en 3D', { name: productName })"
+                        :alt="
+                            current.alt ||
+                            $t('{name} en 3D', { name: productName })
+                        "
                     />
                     <video
                         v-else-if="current.type === 'video'"
@@ -200,8 +204,12 @@ function thumbLabel(item: GalleryEntry, index: number): string {
                         <img
                             :key="current.key"
                             :src="current.url"
-                            :srcset="current.srcset"
+                            :srcset="
+                                current.srcset ?? renderSrcset(current.url)
+                            "
                             sizes="(min-width: 1024px) 52vw, 100vw"
+                            width="1200"
+                            height="1500"
                             :alt="current.alt || productName"
                             class="fl-stage__img size-full object-cover"
                             :style="{
@@ -317,7 +325,11 @@ function thumbLabel(item: GalleryEntry, index: number): string {
                 <img
                     v-if="item.type === 'image' || item.poster_url"
                     :src="item.type === 'image' ? item.url : item.poster_url!"
-                    :srcset="item.type === 'image' ? item.srcset : undefined"
+                    :srcset="
+                        item.type === 'image'
+                            ? (item.srcset ?? renderSrcset(item.url))
+                            : undefined
+                    "
                     sizes="80px"
                     alt=""
                     loading="lazy"
@@ -398,13 +410,20 @@ function thumbLabel(item: GalleryEntry, index: number): string {
                                 <Product3DViewer
                                     :src="current.url"
                                     :poster="posterFor3d"
-                                    :alt="current.alt || $t('{name} en 3D', { name: productName })"
+                                    :alt="
+                                        current.alt ||
+                                        $t('{name} en 3D', {
+                                            name: productName,
+                                        })
+                                    "
                                 />
                             </div>
                             <img
                                 v-else
                                 :src="current.url"
-                                :srcset="current.srcset"
+                                :srcset="
+                                    current.srcset ?? renderSrcset(current.url)
+                                "
                                 sizes="100vw"
                                 :alt="current.alt || productName"
                                 class="max-h-full max-w-full rounded-media object-contain"
