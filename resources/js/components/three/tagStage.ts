@@ -9,7 +9,14 @@
 import * as THREE from 'three';
 import { loadArtworkFonts, loadTagImages } from './tagArtwork';
 import type { TagModelOptions } from './tagModel';
-import { H, STRAP_TOP, addStudioLighting, createTagModel } from './tagModel';
+import {
+    H,
+    STRAP_TOP,
+    addStudioLighting,
+    configureRenderer,
+    createTagModel,
+    textureQuality,
+} from './tagModel';
 import type { TagArt } from './tagStageContext';
 
 export type StageRotation = { x: number; y: number; z: number; lift: number };
@@ -32,7 +39,7 @@ const FRAME_W = 3;
 const CENTER_Y = (-H / 2 + STRAP_TOP) / 2;
 
 const HEX = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i;
-/** Negro Carbono (brand manual §5.2) — the resin body; the loop is black silicone. */
+/** Negro Carbono (brand manual §5.2); the strap is black woven webbing. */
 const CARBON = '#0b0b0c';
 const LOOP = '#111113';
 
@@ -54,6 +61,8 @@ function modelOptions(art: TagArt): TagModelOptions {
         nameLine: art.nameLine ?? null,
         disciplineLine: art.disciplineLine ?? null,
         backLine: art.backLine ?? null,
+        preset: art.preset ?? null,
+        phrase: art.phrase ?? null,
         strapColor: LOOP,
         metalColor: '#c9ae8b',
     };
@@ -80,9 +89,7 @@ export async function createTagStage(
     });
     // DPR capped: the hero canvas is large; 1.75 keeps it crisp and cheap.
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    configureRenderer(renderer);
     renderer.setClearColor(0x000000, 0);
 
     const canvas = renderer.domElement;
@@ -95,7 +102,7 @@ export async function createTagStage(
     const scene = new THREE.Scene();
     const disposeLighting = addStudioLighting(renderer, scene);
     const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
-    const model = createTagModel(renderer, first, onRedraw);
+    const model = createTagModel(renderer, first, onRedraw, textureQuality());
     const pivot = new THREE.Group();
     pivot.add(model.group);
     scene.add(pivot);

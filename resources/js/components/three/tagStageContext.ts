@@ -12,6 +12,13 @@ export type TagArt = {
     nameLine?: string | null;
     disciplineLine?: string | null;
     backLine?: string | null;
+    /**
+     * Approved design preset (tag/tagPresets.ts: carmesi, rose,
+     * grafito-oro, carbono-forjado). Wins over `frontArt`.
+     */
+    preset?: string | null;
+    /** Front phrase; empty/null → the "TAP NFC" variant. */
+    phrase?: string | null;
 };
 
 export type TagPose = {

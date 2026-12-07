@@ -1,42 +1,40 @@
 /**
- * Canvas artwork for the 3D Finisher Legacy Tag — the collection designs
- * of the strategy deck (pp. 7–8), drawn with the shared layout in
- * components/tag/tagLayout.ts (the SVG TagVisualizer uses the same one):
+ * Canvas artwork for the 3D Finisher Legacy Tag: draws the layer list of
+ * components/tag/tagFace.ts (the same one the SVG TagVisualizer draws)
+ * into up to three canvases per face:
  *
- * FRONT: the collection's real destination artwork (`tag_design.front_art_url`,
- * cover-fit below the slot and fading into carbon under the header) + the
- * header: the original FL monogram IMAGE (never typed letters), a thin
- * gold rule, the name in spaced caps and the discipline line. Without
- * artwork: the procedural fallback (carbon + gold contour lines + outlined
- * year). BACK: carbon black, palm accents, monogram, "TU HISTORIA SIGUE
- * VIVA" and the NFC mark. No QR anywhere.
+ * - `color`   → the printed artwork (sRGB map);
+ * - `surface` → G = roughness, B = metalness (three.js reads those
+ *               channels from roughnessMap / metalnessMap), so gold ink,
+ *               pinstripes and the blade reflect like metal;
+ * - `height`  → bump map: carbon ridges, embossed watermark, raised ink.
  *
- * Images are drawn only once loaded (`loadTagImages`); the model redraws
- * when they arrive. Browser-only: called from the lazily loaded three.js
- * modules.
+ * The rose-gold FL monogram of the 3D model is a real extruded mesh
+ * (tagModel.ts), so the color map only gets its soft contact shadow
+ * there; the 2D poster draws the monogram image itself.
+ *
+ * Images (monogram, legacy destination art) are drawn only once loaded
+ * (`loadTagImages`); the model redraws when they arrive. Browser-only:
+ * imported from the lazily loaded three.js modules.
  */
-import type { Measure } from '@/components/tag/tagLayout';
+import type {
+    Layer,
+    MonogramLayer,
+    NfcLayer,
+    Paint,
+    Surface,
+    TagFaceSpec,
+    TextLayer,
+} from '@/components/tag/tagFace';
+import { backFace, frontFace, usesArt } from '@/components/tag/tagFace';
 import {
-    BACK,
-    BACK_PALMS,
-    BACK_SPACING,
-    CONTOUR_PATHS,
-    DISCIPLINE_SPACING,
     FACE_H,
     FACE_W,
-    FRONT,
     MONOGRAM_RATIO,
     MONOGRAM_SRC,
-    NAME_SPACING,
     NFC_ARCS,
-    TAG_COLORS,
-    TAG_TEXT_W,
-    artPlacement,
-    disciplineSize,
-    fitLine,
-    nameSize,
-    tagText,
 } from '@/components/tag/tagLayout';
+import type { TagArt } from '@/components/three/tagStageContext';
 
 export type TagArtworkOptions = {
     name: string;
@@ -45,22 +43,24 @@ export type TagArtworkOptions = {
     bodyColor: string;
     backColor: string;
     accent: string;
-    /** `tag_design` fields (absent → procedural front). */
+    /** `tag_design` fields (absent → preset / default design). */
     frontArt?: string | null;
     nameLine?: string | null;
     disciplineLine?: string | null;
     backLine?: string | null;
+    preset?: string | null;
+    phrase?: string | null;
 };
 
 export const ART_W = FACE_W;
 export const ART_H = FACE_H;
-/** 6 px per design unit (1200 × 2460): crisp at hero size. */
-export const ART_SCALE = 6;
+/** 5 px per design unit (1000 × 2100) for the color map. */
+export const ART_SCALE = 5;
 
 const SANS =
     'Montserrat, "Instrument Sans", ui-sans-serif, system-ui, sans-serif';
 
-// ---- Images (monogram + artwork) ------------------------------------------
+// ---- Images (monogram + legacy artwork) ------------------------------------------
 const images = new Map<string, HTMLImageElement | null>();
 const pending = new Map<string, Promise<HTMLImageElement | null>>();
 
@@ -112,23 +112,101 @@ function cached(src: string | null | undefined): HTMLImageElement | null {
     return src ? (images.get(src) ?? null) : null;
 }
 
-/** True once every image this artwork needs has settled (loaded or failed). */
-export function tagImagesReady(options: TagArtworkOptions): boolean {
-    return (
-        images.has(MONOGRAM_SRC) &&
-        (!options.frontArt || images.has(options.frontArt))
-    );
+/** The loaded monogram image (null until `loadTagImages` resolved). */
+export function monogramImage(): HTMLImageElement | null {
+    const img = cached(MONOGRAM_SRC);
+
+    return img && img.naturalWidth ? img : null;
 }
 
-/** Loads the monogram + the front artwork (never rejects). */
+const artSrc = (options: Pick<TagArt, 'preset' | 'frontArt'>) =>
+    usesArt(options as TagArt) ? (options.frontArt ?? null) : null;
+
+/** True once every image this artwork needs has settled (loaded or failed). */
+export function tagImagesReady(options: TagArtworkOptions): boolean {
+    const art = artSrc(options);
+
+    return images.has(MONOGRAM_SRC) && (!art || images.has(art));
+}
+
+/** Loads the monogram + the legacy front artwork (never rejects). */
 export async function loadTagImages(options: TagArtworkOptions): Promise<void> {
+    const art = artSrc(options);
     await Promise.all([
         loadImage(MONOGRAM_SRC),
-        options.frontArt ? loadImage(options.frontArt) : Promise.resolve(null),
+        art ? loadImage(art) : Promise.resolve(null),
     ]);
 }
 
-// ---- Color helpers ----------------------------------------------------------
+/** Waits (bounded) for the brand font + monogram so nothing bakes a fallback. */
+export async function loadArtworkFonts(timeoutMs = 1500): Promise<void> {
+    if (typeof document === 'undefined') {
+        return;
+    }
+
+    const fonts = 'fonts' in document;
+    const loads = Promise.all([
+        fonts ? document.fonts.load(`700 40px ${SANS}`) : Promise.resolve(),
+        fonts ? document.fonts.load(`600 20px ${SANS}`) : Promise.resolve(),
+        fonts ? document.fonts.load(`500 20px ${SANS}`) : Promise.resolve(),
+        loadImage(MONOGRAM_SRC),
+    ]).catch(() => undefined);
+
+    await Promise.race([
+        loads,
+        new Promise((resolve) => setTimeout(resolve, timeoutMs)),
+    ]);
+}
+
+// ---- Monogram variants (tinted / silhouette), cached ------------------------------
+const variants = new Map<string, HTMLCanvasElement>();
+
+function monogramVariant(
+    kind: 'tint' | 'flat',
+    color: string,
+): HTMLCanvasElement | null {
+    const img = monogramImage();
+
+    if (!img) {
+        return null;
+    }
+
+    const key = `${kind}:${color}`;
+    const hit = variants.get(key);
+
+    if (hit) {
+        return hit;
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d');
+
+    if (!ctx) {
+        return null;
+    }
+
+    ctx.drawImage(img, 0, 0);
+
+    if (kind === 'tint') {
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.globalCompositeOperation = 'destination-in';
+        ctx.drawImage(img, 0, 0);
+    } else {
+        ctx.globalCompositeOperation = 'source-in';
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    variants.set(key, canvas);
+
+    return canvas;
+}
+
+// ---- Color helpers ------------------------------------------------------------------
 type Rgb = [number, number, number];
 
 function toRgb(hex: string): Rgb {
@@ -147,6 +225,12 @@ function toRgb(hex: string): Rgb {
     }
 
     return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
+function rgba(hex: string, alpha = 1): string {
+    const [r, g, b] = toRgb(hex);
+
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
 /** Mix a hex color toward white (amount > 0) or black (amount < 0). */
@@ -183,7 +267,42 @@ export function luminance(hex: string): number {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-// ---- Drawing primitives -------------------------------------------------------
+// ---- Layer renderer --------------------------------------------------------------------
+type Mode = 'color' | 'surface' | 'height';
+
+const BASE_SURFACE: Surface = { metal: 0, rough: 0.46, height: 0.5 };
+
+function surfaceStyle(mode: Mode, surface: Surface | undefined): string {
+    const s = surface ?? BASE_SURFACE;
+
+    if (mode === 'surface') {
+        return `rgb(0, ${Math.round(s.rough * 255)}, ${Math.round(s.metal * 255)})`;
+    }
+
+    const h = Math.round(s.height * 255);
+
+    return `rgb(${h}, ${h}, ${h})`;
+}
+
+function paint(
+    ctx: CanvasRenderingContext2D,
+    p: Paint,
+): string | CanvasGradient {
+    if (typeof p === 'string') {
+        return p;
+    }
+
+    const g =
+        p.kind === 'linear'
+            ? ctx.createLinearGradient(p.x1, p.y1, p.x2, p.y2)
+            : ctx.createRadialGradient(p.cx, p.cy, 0, p.cx, p.cy, p.r);
+    p.stops.forEach(([offset, color, opacity]) =>
+        g.addColorStop(offset, rgba(color, opacity ?? 1)),
+    );
+
+    return g;
+}
+
 /** Draws spaced caps centered on x (spacing in design units). */
 function spaced(
     ctx: CanvasRenderingContext2D,
@@ -205,13 +324,216 @@ function spaced(
     });
 }
 
-/** Measure at font size 1 for a font template (`{s}` → 100). */
-function measurer(ctx: CanvasRenderingContext2D, font: string): Measure {
-    return (text) => {
-        ctx.font = font.replace('{s}', '100');
+function drawText(
+    ctx: CanvasRenderingContext2D,
+    layer: TextLayer,
+    mode: Mode,
+    scale: number,
+) {
+    ctx.font = `${layer.weight} ${layer.size}px ${SANS}`;
+    ctx.textBaseline = 'alphabetic';
+    const fill =
+        mode === 'color'
+            ? paint(ctx, layer.fill)
+            : surfaceStyle(mode, layer.surface);
 
-        return ctx.measureText(text).width / 100;
-    };
+    layer.lines.forEach((text, i) => {
+        ctx.save();
+        ctx.translate(layer.x, layer.y + i * layer.size * layer.lineHeight);
+        ctx.transform(layer.condense, 0, -layer.skew, 1, 0, 0);
+
+        if (layer.shadow && mode === 'color') {
+            ctx.shadowColor = 'rgba(0,0,0,0.6)';
+            ctx.shadowBlur = 2.2 * scale;
+            ctx.shadowOffsetY = 0.8 * scale;
+        }
+
+        ctx.fillStyle = fill;
+        spaced(ctx, text, 0, 0, layer.size * layer.spacing);
+        ctx.restore();
+    });
+}
+
+function drawNfc(ctx: CanvasRenderingContext2D, layer: NfcLayer, mode: Mode) {
+    ctx.save();
+    ctx.translate(layer.x, layer.y);
+    ctx.scale(layer.scale, layer.scale);
+    const style =
+        mode === 'color'
+            ? paint(ctx, layer.color)
+            : surfaceStyle(mode, layer.surface);
+    ctx.strokeStyle = style;
+    ctx.fillStyle = style;
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    NFC_ARCS.forEach((d) => ctx.stroke(new Path2D(d)));
+    ctx.beginPath();
+    ctx.arc(-8, 0, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+}
+
+function drawMonogram(
+    ctx: CanvasRenderingContext2D,
+    layer: MonogramLayer,
+    mode: Mode,
+    scale: number,
+    meshMonogram: boolean,
+) {
+    const img = monogramImage();
+
+    if (!img) {
+        return;
+    }
+
+    const w = layer.w;
+    const h = w * (img.naturalHeight / img.naturalWidth || MONOGRAM_RATIO);
+    const x = layer.cx - w / 2;
+    const y = layer.cy - h / 2;
+
+    if (layer.style === 'emboss') {
+        const flat = (color: string) => monogramVariant('flat', color);
+        const base = flat(layer.tint);
+        const light = flat('#ffffff');
+        const dark = flat('#000000');
+
+        if (!base || !light || !dark) {
+            return;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = layer.opacity ?? 0.75;
+
+        if (mode === 'color') {
+            // Highlight up-left, shadow down-right, body in the base tone.
+            ctx.globalAlpha *= 0.16;
+            ctx.drawImage(light, x - 0.7, y - 0.7, w, h);
+            ctx.globalAlpha = (layer.opacity ?? 0.75) * 0.7;
+            ctx.drawImage(dark, x + 0.8, y + 0.9, w, h);
+            ctx.globalAlpha = layer.opacity ?? 0.75;
+            ctx.drawImage(base, x, y, w, h);
+        } else if (mode === 'height') {
+            ctx.drawImage(flat('#b0b0b0') ?? base, x, y, w, h);
+        } else {
+            ctx.drawImage(flat('#007500') ?? base, x, y, w, h);
+        }
+
+        ctx.restore();
+
+        return;
+    }
+
+    // Metal monogram.
+    if (meshMonogram) {
+        if (mode === 'color') {
+            // Contact shadow of the raised mesh.
+            const dark = monogramVariant('flat', '#000000');
+
+            if (dark) {
+                ctx.save();
+                ctx.filter = `blur(${(1.4 * scale).toFixed(1)}px)`;
+                ctx.globalAlpha = 0.7;
+                ctx.drawImage(dark, x + 1.2, y + 2.2, w, h);
+                ctx.restore();
+            }
+        }
+
+        return;
+    }
+
+    if (mode !== 'color') {
+        const flat = monogramVariant(
+            'flat',
+            mode === 'surface' ? '#0042e6' : '#c8c8c8',
+        );
+
+        if (flat) {
+            ctx.drawImage(flat, x, y, w, h);
+        }
+
+        return;
+    }
+
+    const tinted = monogramVariant('tint', layer.tint) ?? img;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.65)';
+    ctx.shadowBlur = 2.4 * scale;
+    ctx.shadowOffsetY = 1.4 * scale;
+    ctx.drawImage(tinted, x, y, w, h);
+    ctx.restore();
+}
+
+function drawLayer(
+    ctx: CanvasRenderingContext2D,
+    layer: Layer,
+    mode: Mode,
+    scale: number,
+    meshMonogram: boolean,
+) {
+    switch (layer.type) {
+        case 'shape': {
+            if (layer.only2d) {
+                return;
+            }
+
+            ctx.save();
+            ctx.globalAlpha = layer.opacity ?? 1;
+            const path = new Path2D(layer.d);
+
+            if (layer.blur) {
+                ctx.filter = `blur(${(layer.blur * scale).toFixed(1)}px)`;
+            }
+
+            if (layer.fill !== undefined) {
+                if (mode === 'color') {
+                    ctx.fillStyle = paint(ctx, layer.fill);
+                } else if (layer.surface) {
+                    ctx.fillStyle = surfaceStyle(mode, layer.surface);
+                } else {
+                    ctx.restore();
+
+                    return;
+                }
+
+                ctx.fill(path);
+            }
+
+            if (layer.stroke !== undefined) {
+                ctx.strokeStyle =
+                    mode === 'color'
+                        ? paint(ctx, layer.stroke)
+                        : surfaceStyle(mode, layer.surface);
+                ctx.lineWidth = layer.width ?? 1;
+                ctx.lineJoin = 'round';
+                ctx.stroke(path);
+            }
+
+            ctx.restore();
+
+            return;
+        }
+        case 'text':
+            drawText(ctx, layer, mode, scale);
+
+            return;
+        case 'nfc':
+            drawNfc(ctx, layer, mode);
+
+            return;
+        case 'monogram':
+            drawMonogram(ctx, layer, mode, scale, meshMonogram);
+
+            return;
+        case 'art': {
+            const img = cached(layer.src);
+
+            if (img && img.naturalWidth && mode === 'color') {
+                ctx.drawImage(img, layer.x, layer.y, layer.w, layer.h);
+            }
+
+            return;
+        }
+    }
 }
 
 function prepare(
@@ -231,25 +553,18 @@ function prepare(
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
     ctx.shadowColor = 'transparent';
     ctx.shadowBlur = 0;
+    ctx.filter = 'none';
 
     return [canvas, ctx];
-}
-
-function carbon(ctx: CanvasRenderingContext2D) {
-    const bg = ctx.createLinearGradient(0, 0, FACE_W, FACE_H);
-    bg.addColorStop(0, TAG_COLORS.carbonLight);
-    bg.addColorStop(0.55, TAG_COLORS.carbon);
-    bg.addColorStop(1, '#050506');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, FACE_W, FACE_H);
 }
 
 function grain(
     ctx: CanvasRenderingContext2D,
     seedStart: number,
-    amount = 2600,
+    amount = 3200,
 ) {
     let seed = seedStart;
     const rand = () => {
@@ -265,175 +580,55 @@ function grain(
     }
 }
 
-/** The original monogram centered on (cx, cy), `width` units wide. */
-function monogram(
-    ctx: CanvasRenderingContext2D,
-    cx: number,
-    cy: number,
-    width: number,
-) {
-    const img = cached(MONOGRAM_SRC);
-
-    if (!img || !img.naturalWidth) {
-        return;
-    }
-
-    const height =
-        width * (img.naturalHeight / img.naturalWidth || MONOGRAM_RATIO);
-    ctx.drawImage(img, cx - width / 2, cy - height / 2, width, height);
-}
-
-function nfcMark(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
+/** Renders one face spec into a canvas (`mode` picks the map). */
+export function renderFace(
+    spec: TagFaceSpec,
+    mode: Mode,
     scale: number,
-    color: string,
-) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(scale, scale);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2.2;
-    ctx.lineCap = 'round';
-    NFC_ARCS.forEach((d) => ctx.stroke(new Path2D(d)));
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(-8, 0, 2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-}
+    options: { target?: HTMLCanvasElement; meshMonogram?: boolean } = {},
+): HTMLCanvasElement {
+    const [canvas, ctx] = prepare(scale, options.target);
 
-/** Waits (bounded) for the brand font + monogram so nothing bakes a fallback. */
-export async function loadArtworkFonts(timeoutMs = 1500): Promise<void> {
-    if (typeof document === 'undefined') {
-        return;
+    if (mode !== 'color') {
+        ctx.fillStyle = surfaceStyle(mode, BASE_SURFACE);
+        ctx.fillRect(0, 0, FACE_W, FACE_H);
     }
 
-    const loads = Promise.all([
-        'fonts' in document
-            ? document.fonts.load(`600 40px ${SANS}`)
-            : Promise.resolve(),
-        'fonts' in document
-            ? document.fonts.load(`500 20px ${SANS}`)
-            : Promise.resolve(),
-        loadImage(MONOGRAM_SRC),
-    ]).catch(() => undefined);
+    spec.layers.forEach((layer) =>
+        drawLayer(ctx, layer, mode, scale, options.meshMonogram ?? false),
+    );
 
-    await Promise.race([
-        loads,
-        new Promise((resolve) => setTimeout(resolve, timeoutMs)),
-    ]);
+    if (mode === 'color') {
+        grain(ctx, 7);
+    }
+
+    return canvas;
 }
 
-// ---- Faces ----------------------------------------------------------------------
+/** Natural size of the legacy art (for its placement), when loaded. */
+function artSize(options: TagArtworkOptions) {
+    const img = cached(artSrc(options));
+
+    return img && img.naturalWidth
+        ? { w: img.naturalWidth, h: img.naturalHeight }
+        : null;
+}
+
+export function frontSpec(options: TagArtworkOptions): TagFaceSpec {
+    return frontFace(options, artSize(options));
+}
+
+export function backSpec(options: TagArtworkOptions): TagFaceSpec {
+    return backFace(options);
+}
+
+/** Compatibility helpers (color map of each face, 2D monogram). */
 export function drawFront(
     options: TagArtworkOptions,
     scale = ART_SCALE,
     target?: HTMLCanvasElement,
 ): HTMLCanvasElement {
-    const [canvas, ctx] = prepare(scale, target);
-    const accent = mix(options.accent, options.accent, 0);
-    const text = tagText(options);
-    const art = cached(options.frontArt);
-
-    carbon(ctx);
-
-    if (art && art.naturalWidth) {
-        const place = artPlacement(art.naturalWidth, art.naturalHeight);
-        ctx.drawImage(art, place.x, place.y, place.w, place.h);
-
-        // Carbon above the art, then a soft fade into it under the header.
-        const fadeTop = Math.max(FRONT.artTop, place.y);
-        ctx.fillStyle = TAG_COLORS.carbon;
-        ctx.fillRect(0, 0, FACE_W, fadeTop);
-        const fade = ctx.createLinearGradient(
-            0,
-            fadeTop,
-            0,
-            fadeTop + FRONT.artFade,
-        );
-        fade.addColorStop(0, 'rgba(11,11,12,1)');
-        fade.addColorStop(0.55, 'rgba(11,11,12,0.45)');
-        fade.addColorStop(1, 'rgba(11,11,12,0)');
-        ctx.fillStyle = fade;
-        ctx.fillRect(0, fadeTop - 0.5, FACE_W, FRONT.artFade + 1);
-
-        // A gentle edge vignette so the print reads inset in the resin.
-        const vignette = ctx.createRadialGradient(100, 250, 80, 100, 250, 240);
-        vignette.addColorStop(0, 'rgba(0,0,0,0)');
-        vignette.addColorStop(1, 'rgba(0,0,0,0.38)');
-        ctx.fillStyle = vignette;
-        ctx.fillRect(0, 0, FACE_W, FACE_H);
-    } else {
-        // Procedural fallback: accent glow + gold contour lines + year.
-        const glow = ctx.createRadialGradient(100, 300, 6, 100, 300, 190);
-        glow.addColorStop(0, `${accent}30`);
-        glow.addColorStop(1, `${accent}00`);
-        ctx.fillStyle = glow;
-        ctx.fillRect(0, 0, FACE_W, FACE_H);
-
-        ctx.save();
-        ctx.strokeStyle = TAG_COLORS.gold;
-        ctx.globalAlpha = 0.42;
-        ctx.lineWidth = 0.8;
-        CONTOUR_PATHS.forEach((d) => ctx.stroke(new Path2D(d)));
-        ctx.restore();
-
-        if (options.year) {
-            const size = Math.min(
-                76,
-                TAG_TEXT_W /
-                    Math.max(
-                        measurer(ctx, `300 {s}px ${SANS}`)(options.year),
-                        0.01,
-                    ),
-            );
-            ctx.font = `300 ${size}px ${SANS}`;
-            ctx.textAlign = 'center';
-            ctx.strokeStyle = TAG_COLORS.gold;
-            ctx.lineWidth = 0.9;
-            ctx.globalAlpha = 0.85;
-            ctx.strokeText(options.year, 100, 236);
-            ctx.globalAlpha = 1;
-        }
-    }
-
-    grain(ctx, 7);
-
-    // Header (deck pp. 7–8): monogram, gold rule, name, discipline line.
-    monogram(ctx, 100, FRONT.monogramY, FRONT.monogramW);
-    ctx.fillStyle = TAG_COLORS.gold;
-    ctx.fillRect(100 - FRONT.ruleW / 2, FRONT.ruleY, FRONT.ruleW, 0.8);
-
-    ctx.shadowColor = 'rgba(0,0,0,0.55)';
-    ctx.shadowBlur = 2.5 * scale;
-    const caps = measurer(ctx, `600 {s}px ${SANS}`);
-    const size = nameSize(text.name, caps);
-    ctx.fillStyle = '#f1e6d4';
-    ctx.font = `600 ${size}px ${SANS}`;
-    spaced(ctx, text.name, 100, FRONT.nameY, size * NAME_SPACING);
-
-    if (text.discipline) {
-        const small = disciplineSize(
-            text.discipline,
-            measurer(ctx, `500 {s}px ${SANS}`),
-        );
-        ctx.fillStyle = TAG_COLORS.goldSoft;
-        ctx.font = `500 ${small}px ${SANS}`;
-        spaced(
-            ctx,
-            text.discipline,
-            100,
-            FRONT.disciplineY,
-            small * DISCIPLINE_SPACING,
-        );
-    }
-
-    ctx.shadowColor = 'transparent';
-    ctx.shadowBlur = 0;
-
-    return canvas;
+    return renderFace(frontSpec(options), 'color', scale, { target });
 }
 
 export function drawBack(
@@ -441,50 +636,7 @@ export function drawBack(
     scale = ART_SCALE,
     target?: HTMLCanvasElement,
 ): HTMLCanvasElement {
-    const [canvas, ctx] = prepare(scale, target);
-    const text = tagText(options);
-
-    carbon(ctx);
-
-    // Subtle palm accents from two corners (deck p. 7).
-    BACK_PALMS.forEach(({ d, light }) => {
-        ctx.fillStyle = light ? TAG_COLORS.palmLight : TAG_COLORS.palm;
-        ctx.globalAlpha = light ? 0.38 : 0.62;
-        ctx.fill(new Path2D(d));
-    });
-    ctx.globalAlpha = 1;
-    grain(ctx, 11);
-
-    monogram(ctx, 100, BACK.monogramY, BACK.monogramW);
-    ctx.fillStyle = TAG_COLORS.gold;
-    ctx.fillRect(100 - BACK.ruleW / 2, BACK.ruleY, BACK.ruleW, 0.8);
-
-    const caps = measurer(ctx, `500 {s}px ${SANS}`);
-    const size = Math.min(
-        ...text.back.map((line) =>
-            fitLine(line, caps, {
-                max: 9.5,
-                min: 6,
-                spacing: BACK_SPACING,
-                width: 150,
-            }),
-        ),
-    );
-    ctx.fillStyle = TAG_COLORS.goldSoft;
-    ctx.font = `500 ${size}px ${SANS}`;
-    text.back.forEach((line, i) => {
-        spaced(
-            ctx,
-            line,
-            100,
-            BACK.lineY + i * BACK.lineGap,
-            size * BACK_SPACING,
-        );
-    });
-
-    nfcMark(ctx, 102, BACK.nfcY, 0.9, TAG_COLORS.gold);
-
-    return canvas;
+    return renderFace(backSpec(options), 'color', scale, { target });
 }
 
 /** Soft radial contact shadow. */
@@ -511,4 +663,3 @@ export function drawShadow(): HTMLCanvasElement {
 
     return canvas;
 }
-

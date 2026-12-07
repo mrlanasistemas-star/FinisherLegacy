@@ -1,6 +1,6 @@
 /**
  * Interactive three.js viewer for the Finisher Legacy Tag (store, product
- * pages). The mesh itself (body, artwork caps, grommet, strap) lives in
+ * pages). The mesh itself (PVC core, metal bezel, print, monogram, strap) lives in
  * tagModel.ts and is shared with the Home's travelling stage
  * (tagStage.ts); this file adds the contact shadow, camera and controls.
  *
@@ -17,7 +17,14 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { TagArtworkOptions } from './tagArtwork';
 import { drawShadow, loadArtworkFonts, loadTagImages } from './tagArtwork';
-import { H, STRAP_TOP, addStudioLighting, createTagModel } from './tagModel';
+import {
+    H,
+    STRAP_TOP,
+    addStudioLighting,
+    configureRenderer,
+    createTagModel,
+    textureQuality,
+} from './tagModel';
 
 export type TagFace = 'front' | 'back';
 
@@ -60,9 +67,7 @@ export async function createTagScene(
         powerPreference: 'high-performance',
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    configureRenderer(renderer);
     renderer.setClearColor(0x000000, 0);
 
     const canvas = renderer.domElement;
@@ -80,7 +85,12 @@ export async function createTagScene(
     camera.position.set(0, TARGET.y + 0.4, 11.8);
 
     // ---- The tag ---------------------------------------------------------
-    const model = createTagModel(renderer, options, () => requestRender());
+    const model = createTagModel(
+        renderer,
+        options,
+        () => requestRender(),
+        textureQuality(),
+    );
     const tag = model.group;
     scene.add(tag);
 
@@ -94,10 +104,10 @@ export async function createTagScene(
         depthWrite: false,
         opacity: 0.55,
     });
-    const shadowGeometry = new THREE.PlaneGeometry(3.4, 1.1);
+    const shadowGeometry = new THREE.PlaneGeometry(3.2, 1.0);
     const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
     shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = -H / 2 - 0.42;
+    shadow.position.y = -H / 2 - 0.38;
     scene.add(shadow);
 
     // ---- Controls --------------------------------------------------------

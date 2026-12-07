@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * LegacyTag3D — interactive, procedural 3D model of the Finisher Legacy
- * Tag (three.js; there is no .glb yet). Reusable by the Home and the store:
+ * Tag (three.js; there is no .glb): chamfered PVC card, metal bezel,
+ * raised FL monogram and flat webbing strap (three/tagModel.ts). Reusable by the Home and the store:
  * colors and artwork come from props (a collection's name/year/accent).
  *
  * Loading: three.js is imported dynamically (./tagScene) only once the
@@ -43,6 +44,10 @@ const props = withDefaults(
         nameLine?: string | null;
         disciplineLine?: string | null;
         backLine?: string | null;
+        /** Approved design preset (carmesi, rose, grafito-oro, carbono-forjado). */
+        preset?: string | null;
+        /** Front phrase; null → the "TAP NFC" variant. */
+        phrase?: string | null;
         /** Color preset for the body/back/strap; explicit colors win. */
         variant?: Variant;
         bodyColor?: string | null;
@@ -65,6 +70,8 @@ const props = withDefaults(
         nameLine: null,
         disciplineLine: null,
         backLine: null,
+        preset: null,
+        phrase: null,
         variant: 'graphite',
         bodyColor: null,
         backColor: null,
@@ -128,9 +135,12 @@ const yearText = computed(() =>
 const ariaLabel = computed(
     () =>
         props.label ??
-        t('Modelo 3D ilustrativo del Finisher Legacy Tag, colección {name}. Arrástralo para girarlo o usa los botones Frente y Reverso.', {
-            name: `${props.name}${yearText.value ? ` ${yearText.value}` : ''}`,
-        }),
+        t(
+            'Modelo 3D ilustrativo del Finisher Legacy Tag, colección {name}. Arrástralo para girarlo o usa los botones Frente y Reverso.',
+            {
+                name: `${props.name}${yearText.value ? ` ${yearText.value}` : ''}`,
+            },
+        ),
 );
 
 const reducedMotion = useReducedMotion();
@@ -171,6 +181,8 @@ async function boot() {
             nameLine: props.nameLine,
             disciplineLine: props.disciplineLine,
             backLine: props.backLine,
+            preset: props.preset,
+            phrase: props.phrase,
             reducedMotion: reducedMotion.value,
             autoRotate: props.autoRotate,
             initialFace: face.value,
@@ -244,6 +256,8 @@ watch(
             props.nameLine,
             props.disciplineLine,
             props.backLine,
+            props.preset,
+            props.phrase,
         ] as const,
     () => {
         if (status.value !== 'ready') {
@@ -304,6 +318,8 @@ defineExpose({ show });
                         :name-line="nameLine"
                         :discipline-line="disciplineLine"
                         :back-line="backLine"
+                        :preset="preset"
+                        :phrase="phrase"
                         :face="face"
                         :tilt="false"
                     />

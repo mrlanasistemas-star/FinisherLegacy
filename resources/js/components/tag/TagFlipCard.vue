@@ -50,6 +50,8 @@ function toggle(event: Event) {
                     :name-line="art.nameLine"
                     :discipline-line="art.disciplineLine"
                     :back-line="art.backLine"
+                    :preset="art.preset"
+                    :phrase="art.phrase"
                     face="front"
                     :tilt="false"
                 />
@@ -64,6 +66,7 @@ function toggle(event: Event) {
                     :year="art.year"
                     :accent="art.accent"
                     :back-line="art.backLine"
+                    :preset="art.preset"
                     face="back"
                     :tilt="false"
                 />

@@ -58,9 +58,12 @@ const shownFace = ref<'front' | 'back'>(props.pose.face ?? 'front');
 const ariaLabel = computed(
     () =>
         props.label ??
-        t('Finisher Legacy Tag en 3D, colección {name}. Arrástralo o usa las flechas para girarlo. Render ilustrativo.', {
-            name: `${props.art.name}${props.art.year ? ` ${props.art.year}` : ''}`,
-        }),
+        t(
+            'Finisher Legacy Tag en 3D, colección {name}. Arrástralo o usa las flechas para girarlo. Render ilustrativo.',
+            {
+                name: `${props.art.name}${props.art.year ? ` ${props.art.year}` : ''}`,
+            },
+        ),
 );
 
 let handle: TagStageHandle | null = null;
@@ -89,6 +92,8 @@ const artKey = (art: TagArt) =>
         art.nameLine,
         art.disciplineLine,
         art.backLine,
+        art.preset,
+        art.phrase,
     ]
         .map((part) => part ?? '')
         .join('|');
@@ -173,7 +178,7 @@ function setArt(art: TagArt) {
     const key = artKey(art);
 
     // Warm the HTTP cache: the texture swaps half a spin from now.
-    if (art.frontArt) {
+    if (art.frontArt && !art.preset) {
         new Image().src = art.frontArt;
     }
 
@@ -406,6 +411,8 @@ onBeforeUnmount(() => {
                     :name-line="art.nameLine"
                     :discipline-line="art.disciplineLine"
                     :back-line="art.backLine"
+                    :preset="art.preset"
+                    :phrase="art.phrase"
                     :face="pose.face ?? 'front'"
                     :tilt="false"
                 />

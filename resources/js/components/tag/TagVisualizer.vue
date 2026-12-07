@@ -1,63 +1,62 @@
 <script setup lang="ts">
 /**
- * TagVisualizer — illustrative SVG render of the Finisher Legacy Tag, drawn
- * like the collection designs of the strategy deck (pp. 7–8) with the
- * shared layout in ./tagLayout.ts (the 3D textures use the same one):
+ * TagVisualizer — illustrative SVG render of the Finisher Legacy Tag
+ * (approved design 2026-12, docs/cambios/image*.png):
  *
- * - a vertical rounded card ≈ 1 : 2 with a horizontal slot near the top
- *   and a black silicone loop threaded through it;
- * - FRONT: the collection's destination artwork (`tag_design.front_art_url`,
- *   cover-fit below the slot, fading into carbon under the header) + the
- *   official FL monogram IMAGE, a thin gold rule, the name in spaced caps
- *   and the discipline line. No artwork → procedural fallback (carbon +
- *   gold contour lines + outlined year);
- * - BACK: carbon black, palm accents, monogram, "TU HISTORIA SIGUE VIVA"
- *   and the NFC mark. The tag carries no QR.
+ * - a vertical PVC card ≈ 1 : 2.1 with CHAMFERED corners, a polished metal
+ *   bezel (rose gold / champagne / silver) and a horizontal slot with a
+ *   flat black woven webbing strap threaded through it;
+ * - FRONT: the design preset (tagPresets.ts) drawn from the shared layer
+ *   list of tagFace.ts — carbon pattern, swooshes, the metallic FL
+ *   monogram IMAGE, the phrase in bold condensed italic caps (or "TAP
+ *   NFC"), a faint embossed FL, FINISHER LEGACY and the NFC mark.
+ *   Collections that still carry destination art (and no preset) show
+ *   that art under a monogram header;
+ * - BACK: the same palette, monogram, "TU HISTORIA SIGUE VIVA" and NFC.
+ *   The tag carries no QR.
  *
- * Nothing here is product data beyond the design fields it is given.
- * Pointer tilt is mouse-only and disabled under prefers-reduced-motion.
+ * The 3D model (three/tagModel.ts) paints the very same layers into its
+ * textures. Pointer tilt is mouse-only and disabled under reduced motion.
  */
 import { computed, onMounted, ref, useId, watch } from 'vue';
 import { useReducedMotion } from '@/composables/useReducedMotion';
 import { useI18n } from '@/i18n';
+import type { Layer, Paint } from './tagFace';
+import { backFace, bezelPaint, frontFace, usesArt } from './tagFace';
 import {
-    BACK,
-    BACK_PALMS,
-    BACK_SPACING,
-    CONTOUR_PATHS,
-    DISCIPLINE_SPACING,
     FACE_H,
     FACE_W,
-    FRONT,
     MONOGRAM_RATIO,
     MONOGRAM_SRC,
-    NAME_SPACING,
     NFC_ARCS,
-    TAG_COLORS,
-    TAG_TEXT_W,
-    artPlacement,
-    disciplineSize,
-    estimateSans,
+    SLOT,
+    STRAP_W,
+    cmdsToSvg,
     facePath,
-    fitLine,
-    nameSize,
+    printPath,
+    slotCmds,
     tagText,
 } from './tagLayout';
+import { TAG_METALS, presetOf } from './tagPresets';
 
 const props = withDefaults(
     defineProps<{
-        /** Collection name, e.g. "Cozumel". */
+        /** Collection name, e.g. "Signature". */
         name?: string;
-        /** Discipline · destination (fallback for the discipline line). */
+        /** Discipline · destination (legacy art header). */
         subtitle?: string | null;
         year?: string | number | null;
-        /** Collection accent (validated hex) — fallback glow only. */
+        /** Collection accent (validated hex) — unused by the presets. */
         accent?: string | null;
-        /** `tag_design` fields (deck pp. 7–8). */
+        /** Legacy destination art (only drawn without a preset). */
         frontArt?: string | null;
         nameLine?: string | null;
         disciplineLine?: string | null;
         backLine?: string | null;
+        /** Approved design preset (carmesi, rose, grafito-oro, carbono-forjado). */
+        preset?: string | null;
+        /** Front phrase; null/empty → the "TAP NFC" variant. */
+        phrase?: string | null;
         face?: 'front' | 'back';
         tilt?: boolean;
         /** Accessible description; defaults to a sentence built from the props. */
@@ -72,6 +71,8 @@ const props = withDefaults(
         nameLine: null,
         disciplineLine: null,
         backLine: null,
+        preset: null,
+        phrase: null,
         face: 'front',
         tilt: true,
         label: null,
@@ -79,8 +80,8 @@ const props = withDefaults(
 );
 
 const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-const id = (key: string) => `tv-${uid}-${key}`;
-const url = (key: string) => `url(#${id(key)})`;
+const id = (key: string | number) => `tv-${uid}-${key}`;
+const url = (key: string | number) => `url(#${id(key)})`;
 
 const { t } = useI18n();
 const reducedMotion = useReducedMotion();
@@ -107,48 +108,18 @@ function onLeave() {
 const tiltStyle = computed(() => ({
     transform: `rotateX(${rx.value.toFixed(2)}deg) rotateY(${ry.value.toFixed(2)}deg)`,
 }));
+const edgeShift = computed(() => -ry.value * 0.3);
 
-const sheenShift = computed(() => ry.value * 6);
-const edgeShift = computed(() => -ry.value * 0.35);
-
-const yearText = computed(() =>
-    props.year === null || props.year === '' ? null : String(props.year),
-);
-
-const text = computed(() => tagText(props));
-const nameFont = computed(() => nameSize(text.value.name, estimateSans));
-const disciplineFont = computed(() =>
-    text.value.discipline
-        ? disciplineSize(text.value.discipline, estimateSans)
-        : 0,
-);
-const backFont = computed(() =>
-    Math.min(
-        ...text.value.back.map((line) =>
-            fitLine(line, estimateSans, {
-                max: 9.5,
-                min: 6,
-                spacing: BACK_SPACING,
-                width: 150,
-            }),
-        ),
-    ),
-);
-const yearFont = computed(() =>
-    yearText.value
-        ? Math.min(76, TAG_TEXT_W / (estimateSans(yearText.value) * 0.92))
-        : 0,
-);
-
-// ---- Artwork: natural size → cover placement ---------------------------
-/** Until the image reports its size, assume the deck crops' ≈ 0.69 ratio. */
-const artSize = ref({ w: 900, h: 1310 });
+// ---- Legacy art: natural size → placement ---------------------------------------
+const artSize = ref<{ w: number; h: number } | null>(null);
 const artFailed = ref(false);
+const legacyArt = computed(() => usesArt(props) && !artFailed.value);
 
 function measureArt(src: string | null) {
     artFailed.value = false;
+    artSize.value = null;
 
-    if (!src || typeof window === 'undefined') {
+    if (!src || typeof window === 'undefined' || props.preset) {
         return;
     }
 
@@ -168,32 +139,130 @@ function measureArt(src: string | null) {
 
 onMounted(() => measureArt(props.frontArt));
 watch(
-    () => props.frontArt,
-    (src) => measureArt(src),
+    () => [props.frontArt, props.preset],
+    () => measureArt(props.frontArt),
 );
 
-const hasArt = computed(() => !!props.frontArt && !artFailed.value);
-const art = computed(() => artPlacement(artSize.value.w, artSize.value.h));
-const fadeTop = computed(() => Math.max(FRONT.artTop, art.value.y));
+const spec = computed(() => {
+    if (props.face === 'back') {
+        return backFace(props);
+    }
+
+    return frontFace(
+        legacyArt.value ? props : { ...props, frontArt: null },
+        artSize.value,
+    );
+});
+
+const preset = computed(() => presetOf(props.preset));
+const metal = computed(() => TAG_METALS[spec.value.metal]);
+const bezelStops = computed(() => {
+    const paint = bezelPaint(spec.value.metal);
+
+    return typeof paint === 'string' ? [] : paint.stops;
+});
+
+// ---- Layers → SVG items (gradients registered as defs) ---------------------------
+type Gradient = { id: string; paint: Exclude<Paint, string> };
+
+const view = computed(() => {
+    const gradients: Gradient[] = [];
+    const paintRef = (paint: Paint | undefined, key: string): string => {
+        if (paint === undefined) {
+            return 'none';
+        }
+
+        if (typeof paint === 'string') {
+            return paint;
+        }
+
+        const gid = id(key);
+        gradients.push({ id: gid, paint });
+
+        return `url(#${gid})`;
+    };
+
+    const items = spec.value.layers.map((layer: Layer, i: number) => {
+        switch (layer.type) {
+            case 'shape':
+                return {
+                    ...layer,
+                    key: i,
+                    fillRef: paintRef(layer.fill, `f${i}`),
+                    strokeRef: paintRef(layer.stroke, `s${i}`),
+                };
+            case 'text':
+                return {
+                    ...layer,
+                    key: i,
+                    fillRef: paintRef(layer.fill, `t${i}`),
+                };
+            case 'nfc':
+                return {
+                    ...layer,
+                    key: i,
+                    fillRef: paintRef(layer.color, `n${i}`),
+                };
+            default:
+                return { ...layer, key: i, fillRef: 'none' };
+        }
+    });
+
+    return { gradients, items };
+});
 
 const monogramH = (width: number) => width * MONOGRAM_RATIO;
-const accentColor = computed(() => props.accent || TAG_COLORS.gold);
+const tint = (hex: string) => {
+    const v = Number.parseInt(hex.slice(1), 16);
+
+    return [(v >> 16) & 255, (v >> 8) & 255, v & 255]
+        .map((c) => (c / 255).toFixed(3))
+        .join(' ');
+};
+const tintMatrix = (hex: string) => {
+    const [r, g, b] = tint(hex).split(' ');
+
+    return `${r} 0 0 0 0  0 ${g} 0 0 0  0 0 ${b} 0 0  0 0 0 1 0`;
+};
+
+const slotLiner = `${cmdsToSvg(slotCmds(1.6))} ${cmdsToSvg(slotCmds(0))}`;
+const strapX = SLOT.cx - STRAP_W / 2;
+const STRAP_TOP_Y = -104;
 
 const ariaLabel = computed(() => {
     if (props.label !== null && props.label !== undefined) {
         return props.label;
     }
 
+    const text = tagText(props);
+
     if (props.face === 'back') {
-        return t('Reverso ilustrativo del Finisher Legacy Tag: negro carbono con el monograma FL, «{phrase}» y el símbolo NFC.', { phrase: text.value.back.join(' ') });
+        return t(
+            'Reverso ilustrativo del Finisher Legacy Tag: monograma FL, «{phrase}» y el símbolo NFC.',
+            { phrase: text.back.join(' ') },
+        );
     }
 
-    // What is printed on the tag (name · discipline) is never translated.
-    const name = `${text.value.name}${text.value.discipline ? ` · ${text.value.discipline}` : ''}`;
+    if (legacyArt.value) {
+        const name = `${text.name}${text.discipline ? ` · ${text.discipline}` : ''}`;
 
-    return hasArt.value
-        ? t('Frente ilustrativo del Finisher Legacy Tag {name}, con el arte del destino, con correa de silicón negra.', { name })
-        : t('Frente ilustrativo del Finisher Legacy Tag {name}, con correa de silicón negra.', { name });
+        return t(
+            'Frente ilustrativo del Finisher Legacy Tag {name}, con el arte del destino y correa de nylon negra.',
+            { name },
+        );
+    }
+
+    const phrase = (props.phrase ?? '').trim();
+
+    return phrase
+        ? t(
+              'Frente ilustrativo del Finisher Legacy Tag {name}: PVC rígido con marco metálico, monograma FL y la frase «{phrase}».',
+              { name: preset.value.name, phrase },
+          )
+        : t(
+              'Frente ilustrativo del Finisher Legacy Tag {name}: PVC rígido con marco metálico, monograma FL y «TAP NFC».',
+              { name: preset.value.name },
+          );
 });
 </script>
 
@@ -210,104 +279,101 @@ const ariaLabel = computed(() => {
             :style="tiltStyle"
         >
             <svg
-                viewBox="-20 -128 240 548"
+                viewBox="-20 -116 240 548"
                 class="block h-auto w-full overflow-visible"
                 role="img"
                 :aria-label="ariaLabel"
             >
                 <defs>
+                    <template v-for="g in view.gradients" :key="g.id">
+                        <linearGradient
+                            v-if="g.paint.kind === 'linear'"
+                            :id="g.id"
+                            gradientUnits="userSpaceOnUse"
+                            :x1="g.paint.x1"
+                            :y1="g.paint.y1"
+                            :x2="g.paint.x2"
+                            :y2="g.paint.y2"
+                        >
+                            <stop
+                                v-for="(stop, si) in g.paint.stops"
+                                :key="si"
+                                :offset="stop[0]"
+                                :stop-color="stop[1]"
+                                :stop-opacity="stop[2] ?? 1"
+                            />
+                        </linearGradient>
+                        <radialGradient
+                            v-else
+                            :id="g.id"
+                            gradientUnits="userSpaceOnUse"
+                            :cx="g.paint.cx"
+                            :cy="g.paint.cy"
+                            :r="g.paint.r"
+                        >
+                            <stop
+                                v-for="(stop, si) in g.paint.stops"
+                                :key="si"
+                                :offset="stop[0]"
+                                :stop-color="stop[1]"
+                                :stop-opacity="stop[2] ?? 1"
+                            />
+                        </radialGradient>
+                    </template>
                     <linearGradient
-                        :id="id('carbon')"
-                        x1="0"
-                        y1="0"
-                        x2="1"
-                        y2="1"
+                        :id="id('bezel')"
+                        gradientUnits="userSpaceOnUse"
+                        :x1="0"
+                        :y1="0"
+                        :x2="FACE_W"
+                        :y2="FACE_H * 0.62"
                     >
-                        <stop offset="0" :stop-color="TAG_COLORS.carbonLight" />
-                        <stop offset="0.55" :stop-color="TAG_COLORS.carbon" />
-                        <stop offset="1" stop-color="#050506" />
+                        <stop
+                            v-for="(stop, si) in bezelStops"
+                            :key="si"
+                            :offset="stop[0]"
+                            :stop-color="stop[1]"
+                        />
                     </linearGradient>
                     <linearGradient
-                        :id="id('fade')"
+                        :id="id('strap')"
                         x1="0"
                         y1="0"
                         x2="0"
                         y2="1"
                     >
-                        <stop offset="0" :stop-color="TAG_COLORS.carbon" />
-                        <stop
-                            offset="0.55"
-                            :stop-color="TAG_COLORS.carbon"
-                            stop-opacity="0.45"
-                        />
-                        <stop
-                            offset="1"
-                            :stop-color="TAG_COLORS.carbon"
-                            stop-opacity="0"
-                        />
+                        <stop offset="0" stop-color="#2a2a2e" />
+                        <stop offset="0.55" stop-color="#151517" />
+                        <stop offset="0.9" stop-color="#0c0c0d" />
+                        <stop offset="1" stop-color="#050505" />
                     </linearGradient>
-                    <radialGradient
-                        :id="id('vignette')"
-                        cx="100"
-                        cy="250"
-                        r="240"
-                        gradientUnits="userSpaceOnUse"
+                    <pattern
+                        :id="id('web')"
+                        patternUnits="userSpaceOnUse"
+                        width="6"
+                        height="2.6"
                     >
-                        <stop
-                            offset="0.33"
-                            stop-color="#000"
-                            stop-opacity="0"
+                        <rect
+                            width="6"
+                            height="2.6"
+                            fill="#000"
+                            fill-opacity="0.35"
                         />
-                        <stop
-                            offset="1"
-                            stop-color="#000"
-                            stop-opacity="0.38"
+                        <rect
+                            width="2.8"
+                            height="1.6"
+                            fill="#fff"
+                            fill-opacity="0.07"
                         />
-                    </radialGradient>
-                    <radialGradient
-                        :id="id('glow')"
-                        cx="100"
-                        cy="300"
-                        r="190"
-                        gradientUnits="userSpaceOnUse"
-                    >
-                        <stop
-                            offset="0"
-                            :stop-color="accentColor"
-                            stop-opacity="0.19"
+                        <rect
+                            x="3"
+                            y="1.3"
+                            width="2.8"
+                            height="1.2"
+                            fill="#fff"
+                            fill-opacity="0.05"
                         />
-                        <stop
-                            offset="1"
-                            :stop-color="accentColor"
-                            stop-opacity="0"
-                        />
-                    </radialGradient>
-                    <linearGradient :id="id('rim')" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0" stop-color="#fff" stop-opacity="0.4" />
-                        <stop
-                            offset="0.35"
-                            stop-color="#fff"
-                            stop-opacity="0.06"
-                        />
-                        <stop offset="1" stop-color="#fff" stop-opacity="0" />
-                    </linearGradient>
-                    <linearGradient
-                        :id="id('sheen')"
-                        x1="0"
-                        y1="0"
-                        x2="1"
-                        y2="0.4"
-                        gradientUnits="objectBoundingBox"
-                        :gradientTransform="`translate(${(sheenShift / 240).toFixed(3)} 0)`"
-                    >
-                        <stop offset="0.3" stop-color="#fff" stop-opacity="0" />
-                        <stop
-                            offset="0.5"
-                            stop-color="#fff"
-                            stop-opacity="0.08"
-                        />
-                        <stop offset="0.7" stop-color="#fff" stop-opacity="0" />
-                    </linearGradient>
+                    </pattern>
                     <filter
                         :id="id('grain')"
                         x="0"
@@ -330,241 +396,228 @@ const ariaLabel = computed(() => {
                         width="160%"
                         height="160%"
                     >
-                        <feGaussianBlur stdDeviation="8" />
+                        <feGaussianBlur stdDeviation="7" />
                     </filter>
+                    <filter
+                        :id="id('soft')"
+                        x="-20%"
+                        y="-20%"
+                        width="140%"
+                        height="140%"
+                    >
+                        <feGaussianBlur stdDeviation="1.6" />
+                    </filter>
+                    <filter
+                        :id="id('ink')"
+                        x="-10%"
+                        y="-30%"
+                        width="120%"
+                        height="160%"
+                    >
+                        <feDropShadow
+                            dx="0"
+                            dy="0.8"
+                            stdDeviation="1"
+                            flood-color="#000"
+                            flood-opacity="0.6"
+                        />
+                    </filter>
+                    <template v-for="item in view.items" :key="`mf${item.key}`">
+                        <template v-if="item.type === 'monogram'">
+                            <filter
+                                v-if="item.style === 'metal'"
+                                :id="id(`m${item.key}`)"
+                                x="-10%"
+                                y="-20%"
+                                width="120%"
+                                height="150%"
+                            >
+                                <feColorMatrix
+                                    type="matrix"
+                                    :values="tintMatrix(item.tint)"
+                                />
+                                <feDropShadow
+                                    dx="0.4"
+                                    dy="1.6"
+                                    stdDeviation="1.2"
+                                    flood-color="#000"
+                                    flood-opacity="0.7"
+                                />
+                            </filter>
+                            <template v-else>
+                                <filter
+                                    v-for="tone in ['l', 'd', 'b']"
+                                    :id="id(`m${item.key}${tone}`)"
+                                    :key="tone"
+                                >
+                                    <feFlood
+                                        :flood-color="
+                                            tone === 'l'
+                                                ? '#ffffff'
+                                                : tone === 'd'
+                                                  ? '#000000'
+                                                  : item.tint
+                                        "
+                                    />
+                                    <feComposite
+                                        in2="SourceAlpha"
+                                        operator="in"
+                                    />
+                                </filter>
+                            </template>
+                        </template>
+                    </template>
                     <clipPath :id="id('clip')">
-                        <path :d="facePath(true)" clip-rule="evenodd" />
+                        <path :d="printPath(true)" clip-rule="evenodd" />
                     </clipPath>
                 </defs>
 
                 <!-- Contact shadow -->
                 <ellipse
                     cx="104"
-                    cy="418"
-                    rx="88"
-                    ry="9"
+                    cy="428"
+                    rx="86"
+                    ry="7"
                     fill="#000"
                     opacity="0.34"
                     :filter="url('shadow')"
                 />
 
-                <!-- Silicone loop (oval above the pinch) -->
-                <g class="tag-visualizer__loop">
-                    <path
-                        d="M100 -10 C 62 -28, 64 -120, 100 -120 C 136 -120, 138 -28, 100 -10"
-                        fill="none"
-                        stroke="#121214"
-                        stroke-width="9"
-                        stroke-linecap="round"
-                    />
-                    <path
-                        d="M93 -26 C 72 -44, 74 -112, 100 -114"
-                        fill="none"
-                        stroke="#fff"
-                        stroke-opacity="0.14"
-                        stroke-width="1.6"
-                        stroke-linecap="round"
-                    />
-                    <rect
-                        x="91"
-                        y="-18"
-                        width="18"
-                        height="16"
-                        rx="5"
-                        fill="#18181a"
-                    />
-                </g>
+                <!-- Back strand of the strap, seen through the slot -->
+                <rect
+                    :x="strapX"
+                    :y="SLOT.cy - SLOT.halfH"
+                    :width="STRAP_W"
+                    :height="SLOT.halfH * 2"
+                    fill="#0a0a0b"
+                />
 
-                <!-- Thickness: the edge layer under the face -->
+                <!-- Thickness: the metal edge under the face -->
                 <path
                     :d="facePath(true)"
                     fill-rule="evenodd"
-                    fill="#030303"
-                    :transform="`translate(${edgeShift.toFixed(2)} 6)`"
+                    :fill="metal.dark"
+                    :transform="`translate(${edgeShift.toFixed(2)} 3)`"
                 />
 
+                <!-- Polished bezel -->
+                <path
+                    :d="facePath(true)"
+                    fill-rule="evenodd"
+                    :fill="url('bezel')"
+                />
+
+                <!-- The print -->
                 <g :clip-path="url('clip')">
-                    <rect
-                        x="0"
-                        y="0"
-                        :width="FACE_W"
-                        :height="FACE_H"
-                        :fill="url('carbon')"
-                    />
-
-                    <!-- FRONT -->
-                    <g v-if="face === 'front'">
-                        <template v-if="hasArt">
-                            <image
-                                :href="frontArt ?? undefined"
-                                :x="art.x"
-                                :y="art.y"
-                                :width="art.w"
-                                :height="art.h"
-                                preserveAspectRatio="none"
-                            />
-                            <rect
-                                x="0"
-                                y="0"
-                                :width="FACE_W"
-                                :height="fadeTop"
-                                :fill="TAG_COLORS.carbon"
-                            />
-                            <rect
-                                x="0"
-                                :y="fadeTop - 0.5"
-                                :width="FACE_W"
-                                :height="FRONT.artFade + 1"
-                                :fill="url('fade')"
-                            />
-                            <rect
-                                x="0"
-                                y="0"
-                                :width="FACE_W"
-                                :height="FACE_H"
-                                :fill="url('vignette')"
-                            />
-                        </template>
-                        <template v-else>
-                            <rect
-                                x="0"
-                                y="0"
-                                :width="FACE_W"
-                                :height="FACE_H"
-                                :fill="url('glow')"
-                            />
-                            <g
-                                fill="none"
-                                :stroke="TAG_COLORS.gold"
-                                stroke-width="0.8"
-                                opacity="0.42"
-                            >
-                                <path
-                                    v-for="d in CONTOUR_PATHS"
-                                    :key="d"
-                                    :d="d"
-                                />
-                            </g>
-                            <text
-                                v-if="yearText"
-                                x="100"
-                                y="236"
-                                text-anchor="middle"
-                                class="tag-visualizer__year"
-                                :font-size="yearFont"
-                                fill="none"
-                                :stroke="TAG_COLORS.gold"
-                                stroke-width="0.9"
-                                stroke-opacity="0.85"
-                            >
-                                {{ yearText }}
-                            </text>
-                        </template>
-
-                        <!-- Header: monogram, gold rule, name, discipline -->
-                        <image
-                            :href="MONOGRAM_SRC"
-                            :x="100 - FRONT.monogramW / 2"
-                            :y="
-                                FRONT.monogramY - monogramH(FRONT.monogramW) / 2
-                            "
-                            :width="FRONT.monogramW"
-                            :height="monogramH(FRONT.monogramW)"
-                        />
-                        <rect
-                            :x="100 - FRONT.ruleW / 2"
-                            :y="FRONT.ruleY"
-                            :width="FRONT.ruleW"
-                            height="0.8"
-                            :fill="TAG_COLORS.gold"
-                        />
-                        <text
-                            :x="100 + (nameFont * NAME_SPACING) / 2"
-                            :y="FRONT.nameY"
-                            text-anchor="middle"
-                            class="tag-visualizer__caps"
-                            font-weight="600"
-                            :font-size="nameFont"
-                            :letter-spacing="nameFont * NAME_SPACING"
-                            fill="#f1e6d4"
-                        >
-                            {{ text.name }}
-                        </text>
-                        <text
-                            v-if="text.discipline"
-                            :x="100 + (disciplineFont * DISCIPLINE_SPACING) / 2"
-                            :y="FRONT.disciplineY"
-                            text-anchor="middle"
-                            class="tag-visualizer__caps"
-                            font-weight="500"
-                            :font-size="disciplineFont"
-                            :letter-spacing="
-                                disciplineFont * DISCIPLINE_SPACING
-                            "
-                            :fill="TAG_COLORS.goldSoft"
-                        >
-                            {{ text.discipline }}
-                        </text>
-                    </g>
-
-                    <!-- BACK: carbon, palms, monogram, phrase, NFC (no QR) -->
-                    <g v-else>
+                    <template v-for="item in view.items" :key="item.key">
                         <path
-                            v-for="(palm, index) in BACK_PALMS"
-                            :key="index"
-                            :d="palm.d"
+                            v-if="item.type === 'shape'"
+                            :d="item.d"
                             :fill="
-                                palm.light
-                                    ? TAG_COLORS.palmLight
-                                    : TAG_COLORS.palm
+                                item.fill !== undefined ? item.fillRef : 'none'
                             "
-                            :fill-opacity="palm.light ? 0.38 : 0.62"
+                            :stroke="
+                                item.stroke !== undefined
+                                    ? item.strokeRef
+                                    : 'none'
+                            "
+                            :stroke-width="item.width ?? 1"
+                            :opacity="item.opacity ?? 1"
+                            stroke-linejoin="round"
                         />
                         <image
+                            v-else-if="item.type === 'art'"
+                            :href="item.src"
+                            :x="item.x"
+                            :y="item.y"
+                            :width="item.w"
+                            :height="item.h"
+                            preserveAspectRatio="none"
+                        />
+                        <image
+                            v-else-if="
+                                item.type === 'monogram' &&
+                                item.style === 'metal'
+                            "
                             :href="MONOGRAM_SRC"
-                            :x="100 - BACK.monogramW / 2"
-                            :y="BACK.monogramY - monogramH(BACK.monogramW) / 2"
-                            :width="BACK.monogramW"
-                            :height="monogramH(BACK.monogramW)"
+                            :x="item.cx - item.w / 2"
+                            :y="item.cy - monogramH(item.w) / 2"
+                            :width="item.w"
+                            :height="monogramH(item.w)"
+                            :filter="url(`m${item.key}`)"
                         />
-                        <rect
-                            :x="100 - BACK.ruleW / 2"
-                            :y="BACK.ruleY"
-                            :width="BACK.ruleW"
-                            height="0.8"
-                            :fill="TAG_COLORS.gold"
-                        />
-                        <text
-                            v-for="(line, index) in text.back"
-                            :key="line"
-                            :x="100 + (backFont * BACK_SPACING) / 2"
-                            :y="BACK.lineY + index * BACK.lineGap"
-                            text-anchor="middle"
-                            class="tag-visualizer__caps"
-                            font-weight="500"
-                            :font-size="backFont"
-                            :letter-spacing="backFont * BACK_SPACING"
-                            :fill="TAG_COLORS.goldSoft"
-                        >
-                            {{ line }}
-                        </text>
                         <g
-                            :transform="`translate(102 ${BACK.nfcY}) scale(0.9)`"
+                            v-else-if="item.type === 'monogram'"
+                            :opacity="item.opacity ?? 0.75"
+                        >
+                            <image
+                                :href="MONOGRAM_SRC"
+                                :x="item.cx - item.w / 2 - 0.7"
+                                :y="item.cy - monogramH(item.w) / 2 - 0.7"
+                                :width="item.w"
+                                :height="monogramH(item.w)"
+                                :filter="url(`m${item.key}l`)"
+                                opacity="0.16"
+                            />
+                            <image
+                                :href="MONOGRAM_SRC"
+                                :x="item.cx - item.w / 2 + 0.8"
+                                :y="item.cy - monogramH(item.w) / 2 + 0.9"
+                                :width="item.w"
+                                :height="monogramH(item.w)"
+                                :filter="url(`m${item.key}d`)"
+                                opacity="0.7"
+                            />
+                            <image
+                                :href="MONOGRAM_SRC"
+                                :x="item.cx - item.w / 2"
+                                :y="item.cy - monogramH(item.w) / 2"
+                                :width="item.w"
+                                :height="monogramH(item.w)"
+                                :filter="url(`m${item.key}b`)"
+                            />
+                        </g>
+                        <g
+                            v-else-if="item.type === 'text'"
+                            :filter="item.shadow ? url('ink') : undefined"
+                        >
+                            <g
+                                v-for="(textLine, li) in item.lines"
+                                :key="li"
+                                :transform="`translate(${item.x} ${item.y + li * item.size * item.lineHeight}) matrix(${item.condense} 0 ${-item.skew} 1 0 0)`"
+                            >
+                                <text
+                                    :x="(item.size * item.spacing) / 2"
+                                    y="0"
+                                    text-anchor="middle"
+                                    class="tag-visualizer__caps"
+                                    :font-weight="item.weight"
+                                    :font-size="item.size"
+                                    :letter-spacing="item.size * item.spacing"
+                                    :fill="item.fillRef"
+                                >
+                                    {{ textLine }}
+                                </text>
+                            </g>
+                        </g>
+                        <g
+                            v-else-if="item.type === 'nfc'"
+                            :transform="`translate(${item.x} ${item.y}) scale(${item.scale})`"
                             fill="none"
-                            :stroke="TAG_COLORS.gold"
-                            stroke-width="2.2"
+                            :stroke="item.fillRef"
+                            stroke-width="2.4"
                             stroke-linecap="round"
                         >
                             <path v-for="d in NFC_ARCS" :key="d" :d="d" />
                             <circle
                                 cx="-8"
                                 cy="0"
-                                r="2"
-                                :fill="TAG_COLORS.gold"
+                                r="2.2"
+                                :fill="item.fillRef"
                                 stroke="none"
                             />
                         </g>
-                    </g>
+                    </template>
 
                     <rect
                         x="0"
@@ -572,45 +625,72 @@ const ariaLabel = computed(() => {
                         :width="FACE_W"
                         :height="FACE_H"
                         :filter="url('grain')"
-                        opacity="0.06"
+                        opacity="0.05"
                         style="mix-blend-mode: overlay"
                     />
-                    <rect
-                        x="0"
-                        y="0"
-                        :width="FACE_W"
-                        :height="FACE_H"
-                        :fill="url('sheen')"
-                    />
                 </g>
 
-                <!-- Rim highlight -->
+                <!-- Inner groove + bevel highlight -->
                 <path
-                    :d="facePath(true)"
+                    :d="printPath(false)"
                     fill="none"
-                    :stroke="url('rim')"
-                    stroke-width="1.1"
+                    stroke="#000"
+                    stroke-opacity="0.55"
+                    stroke-width="0.7"
+                />
+                <path
+                    :d="facePath(false, 0.9)"
+                    fill="none"
+                    :stroke="metal.light"
+                    stroke-opacity="0.55"
+                    stroke-width="0.6"
                 />
 
-                <!-- Loop strands through the slot, over the top edge -->
-                <g stroke-linecap="round">
-                    <path
-                        d="M96 -4 L96 22"
-                        stroke="#121214"
-                        stroke-width="6.5"
-                    />
-                    <path
-                        d="M104 -4 L104 22"
-                        stroke="#1a1a1c"
-                        stroke-width="6.5"
-                    />
-                    <path
-                        d="M94.6 -2 L94.6 18"
-                        stroke="#fff"
-                        stroke-opacity="0.12"
-                        stroke-width="1"
-                    />
-                </g>
+                <!-- Metal liner of the slot -->
+                <path :d="slotLiner" fill-rule="evenodd" :fill="url('bezel')" />
+
+                <!-- Flat webbing strap: shadow, band, weave, fold -->
+                <rect
+                    :x="strapX + 1.5"
+                    y="-6"
+                    :width="STRAP_W"
+                    :height="SLOT.cy + 6"
+                    fill="#000"
+                    opacity="0.5"
+                    :filter="url('soft')"
+                />
+                <path
+                    :d="`M${strapX} ${SLOT.cy} V${STRAP_TOP_Y + 4} Q${strapX} ${STRAP_TOP_Y} ${strapX + 4} ${STRAP_TOP_Y} H${strapX + STRAP_W - 4} Q${strapX + STRAP_W} ${STRAP_TOP_Y} ${strapX + STRAP_W} ${STRAP_TOP_Y + 4} V${SLOT.cy} Z`"
+                    :fill="url('strap')"
+                />
+                <path
+                    :d="`M${strapX} ${SLOT.cy} V${STRAP_TOP_Y + 4} Q${strapX} ${STRAP_TOP_Y} ${strapX + 4} ${STRAP_TOP_Y} H${strapX + STRAP_W - 4} Q${strapX + STRAP_W} ${STRAP_TOP_Y} ${strapX + STRAP_W} ${STRAP_TOP_Y + 4} V${SLOT.cy} Z`"
+                    :fill="url('web')"
+                />
+                <rect
+                    :x="strapX"
+                    :y="STRAP_TOP_Y + 2"
+                    width="2.2"
+                    :height="SLOT.cy - STRAP_TOP_Y - 2"
+                    fill="#000"
+                    opacity="0.45"
+                />
+                <rect
+                    :x="strapX + STRAP_W - 2.2"
+                    :y="STRAP_TOP_Y + 2"
+                    width="2.2"
+                    :height="SLOT.cy - STRAP_TOP_Y - 2"
+                    fill="#000"
+                    opacity="0.45"
+                />
+                <rect
+                    :x="strapX + 3"
+                    :y="STRAP_TOP_Y + 1"
+                    :width="STRAP_W - 6"
+                    height="1.2"
+                    fill="#fff"
+                    opacity="0.12"
+                />
             </svg>
         </div>
     </div>
@@ -632,13 +712,8 @@ const ariaLabel = computed(() => {
     transition: none;
 }
 
-.tag-visualizer__caps,
-.tag-visualizer__year {
+.tag-visualizer__caps {
     font-family: Montserrat, var(--font-sans);
-}
-
-.tag-visualizer__year {
-    font-weight: 300;
 }
 
 @media (prefers-reduced-motion: reduce) {
