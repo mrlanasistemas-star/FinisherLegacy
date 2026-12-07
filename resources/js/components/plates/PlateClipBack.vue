@@ -6,6 +6,7 @@
  * with the layout's physical spec, so a supplier adjustment shows here.
  */
 import { computed, useId } from 'vue';
+import { useI18n } from '@/i18n';
 import { DEFAULT_SPEC, plateProfileSvg, plateSvg } from '@/lib/plate-art';
 import type { LegacyPlateModelData } from '@/types/plates';
 
@@ -18,6 +19,7 @@ const props = withDefaults(
     { model: null, withProfile: false },
 );
 
+const { t } = useI18n();
 const uid = useId().replace(/[^a-zA-Z0-9-]/g, '');
 
 const spec = computed(() => ({
@@ -35,7 +37,9 @@ const back = computed(() =>
         {},
         spec.value,
         '',
-        'class="block h-auto w-full" role="img" aria-label="Reverso de la Legacy Plate: metal limpio y clip de acero inoxidable tipo money clip"',
+        `class="block h-auto w-full" role="img" aria-label="${t(
+            'Reverso de la Legacy Plate: metal limpio y clip de acero inoxidable tipo money clip',
+        ).replace(/"/g, '&quot;')}"`,
     ),
 );
 const profile = computed(() =>

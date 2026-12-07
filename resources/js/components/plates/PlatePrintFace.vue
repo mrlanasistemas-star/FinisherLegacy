@@ -15,6 +15,7 @@
  * 'v2', 90 × 34 mm), which really had a printed back.
  */
 import { computed } from 'vue';
+import { useI18n } from '@/i18n';
 import type {
     LegacyPlateFace,
     LegacyPlateModelData,
@@ -62,22 +63,39 @@ const sampleValues: Record<string, string> = {
     bib_number: '#482',
 };
 
-const v3Labels: Record<string, string> = {
-    distance: 'DISTANCE',
-    pace: 'PACE',
+/**
+ * Printed labels, all in the page's language (never mixed): the plate is
+ * printed in the language the visitor configures it in.
+ */
+const LABELS: Record<'es' | 'en', Record<string, string>> = {
+    es: {
+        athlete_name: 'ATLETA',
+        race_label: 'PRUEBA',
+        official_time: 'TIEMPO',
+        pace: 'RITMO',
+        event_name: 'EVENTO',
+        event_date: 'FECHA',
+        distance: 'DISTANCIA',
+        overall_position: 'POSICIÓN',
+        bib_number: 'DORSAL',
+    },
+    en: {
+        athlete_name: 'ATHLETE',
+        race_label: 'RACE',
+        official_time: 'TIME',
+        pace: 'PACE',
+        event_name: 'EVENT',
+        event_date: 'DATE',
+        distance: 'DISTANCE',
+        overall_position: 'POSITION',
+        bib_number: 'BIB',
+    },
 };
 
-const labels: Record<string, string> = {
-    athlete_name: 'ATLETA',
-    race_label: 'PRUEBA',
-    official_time: 'TIEMPO',
-    pace: 'RITMO',
-    event_name: 'EVENTO',
-    event_date: 'FECHA',
-    distance: 'DISTANCIA',
-    overall_position: 'POSICIÓN',
-    bib_number: 'DORSAL',
-};
+const { locale } = useI18n();
+const labels = computed(
+    () => LABELS[locale.value.startsWith('en') ? 'en' : 'es'],
+);
 
 const FL_PATH =
     'M52 618 L205 268 C252 160 300 66 452 52 L915 52 L863 167 L532 168 C470 172 442 196 418 244 L397 294 L752 294 C722 372 676 410 620 411 L348 412 L258 618 Z M956 52 L1157 52 L971 482 L1347 482 C1312 576 1270 612 1190 618 L707 618 Z';
@@ -171,7 +189,9 @@ function valueFor(field: LegacyPlateModelField): string {
     const real = props.personalization[field.field_key];
     const value =
         (real as string | null | undefined) ||
-        sampleValues[field.field_key] ||
+        (field.field_key === 'event_name' && locale.value.startsWith('en')
+            ? 'HALF MARATHON'
+            : sampleValues[field.field_key]) ||
         '';
 
     return !legacy.value && field.field_key === 'distance'
@@ -307,12 +327,7 @@ function showLabel(field: LegacyPlateModelField) {
 }
 
 function labelFor(field: LegacyPlateModelField) {
-    return (
-        (!legacy.value &&
-            style.value !== 'trayecto' &&
-            v3Labels[field.field_key]) ||
-        labels[field.field_key]
-    );
+    return labels.value[field.field_key];
 }
 
 function fontFamily(field: LegacyPlateModelField) {

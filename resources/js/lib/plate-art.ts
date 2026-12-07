@@ -28,7 +28,19 @@ export type PlateFrontData = {
     time?: string;
     distance?: string;
     pace?: string;
+    /** Language of the printed labels ('es' default, 'en'). Never mixed. */
+    locale?: string;
 };
+
+/** Printed labels of the front, per language (Spanish is the source). */
+export const PLATE_LABELS = {
+    es: { distance: 'DISTANCIA', pace: 'RITMO' },
+    en: { distance: 'DISTANCE', pace: 'PACE' },
+} as const;
+
+export function plateLabels(locale = 'es'): (typeof PLATE_LABELS)['es' | 'en'] {
+    return locale.startsWith('en') ? PLATE_LABELS.en : PLATE_LABELS.es;
+}
 
 export const DEFAULT_SPEC: PlateSpec = {
     width_mm: 70,
@@ -39,7 +51,7 @@ export const DEFAULT_SPEC: PlateSpec = {
     total_depth_mm: 6,
 };
 
-export const SAMPLE_FRONT: Required<PlateFrontData> = {
+export const SAMPLE_FRONT: Required<Omit<PlateFrontData, 'locale'>> = {
     name: 'JOSÉ ALBERTO CARLOS BUENO',
     event: 'MEDIO MARATÓN',
     date: '22 MAY 2026',
@@ -215,6 +227,7 @@ export function plateFront(
 ): string {
     const { w, h, r } = dims(spec);
     const d = { ...SAMPLE_FRONT, ...data };
+    const label = plateLabels(data.locale);
     const m = 30;
     const panelW = Math.round(w * 0.2);
     const winW = w - m * 2 - panelW - 18;
@@ -243,9 +256,9 @@ export function plateFront(
         <line x1="${x}" y1="${nameBottom + 26}" x2="${x + 58}" y2="${nameBottom + 26}" stroke="#c9a45c" stroke-width="3"/>
         <text x="${x}" y="${nameBottom + 62}" font-family="${sans}" font-size="19" font-weight="600" letter-spacing="3" fill="#85662b">${esc(d.date.toUpperCase())}</text>
         <text x="${x - 3}" y="${nameBottom + 128}" font-family="${sans}" font-size="62" font-weight="600" letter-spacing="1" fill="#171714">${esc(d.time)}</text>
-        <text x="${x}" y="${h - m - 64}" font-family="${sans}" font-size="12" font-weight="600" letter-spacing="2.6" fill="#8b867c">DISTANCE</text>
+        <text x="${x}" y="${h - m - 64}" font-family="${sans}" font-size="12" font-weight="600" letter-spacing="2.6" fill="#8b867c">${label.distance}</text>
         <text x="${x}" y="${h - m - 34}" font-family="${sans}" font-size="24" font-weight="600" letter-spacing=".6" fill="#171714">${esc(d.distance.toUpperCase())}</text>
-        <text x="${x + winW * 0.46}" y="${h - m - 64}" font-family="${sans}" font-size="12" font-weight="600" letter-spacing="2.6" fill="#8b867c">PACE</text>
+        <text x="${x + winW * 0.46}" y="${h - m - 64}" font-family="${sans}" font-size="12" font-weight="600" letter-spacing="2.6" fill="#8b867c">${label.pace}</text>
         <text x="${x + winW * 0.46}" y="${h - m - 34}" font-family="${sans}" font-size="24" font-weight="600" letter-spacing=".6" fill="#171714">${esc(d.pace)}</text>
         <rect x="${m}" y="${m}" width="${winW}" height="${innerH}" rx="20" fill="url(#${id}-gloss)" opacity=".7"/>
 
