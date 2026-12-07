@@ -134,10 +134,6 @@ function makeSdf(lib) {
 }
 
 const GLSL = `
-float flHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-float flVnoise(vec3 x) { vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(flHash(i), flHash(i + vec3(1,0,0)), f.x), mix(flHash(i + vec3(0,1,0)), flHash(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(flHash(i + vec3(0,0,1)), flHash(i + vec3(1,0,1)), f.x), mix(flHash(i + vec3(0,1,1)), flHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float flEll(vec3 p, vec3 c, vec3 r) { return (length((p - c) / r) - 1.0) * min(r.x, min(r.y, r.z)); }
 // side panel: signed distance (negative inside) to the gold side stripe
 float flPanel(vec3 p) {
@@ -166,14 +162,14 @@ export async function build(lib, angle) {
 
     const geo = lib.sdfMesh(makeSdf(lib), [-0.22, -0.01, -0.13], [0.22, 0.9, 0.13], 0.0021);
     const jer = lib.jersey(512);
-    const accent = colorway === 'gold' ? 'vec3(0.36, 0.205, 0.045)' : 'vec3(0.20, 0.21, 0.22)';
+    const accent = colorway === 'gold' ? 'vec3(0.33, 0.235, 0.13)' : 'vec3(0.20, 0.21, 0.22)';
     const mat = lib.patch(new THREE.MeshPhysicalMaterial({
         color: '#0f0f10', roughness: 0.6, sheen: 0.7, sheenColor: new THREE.Color('#4d4a46'), sheenRoughness: 0.4, side: THREE.DoubleSide,
     }), {
         normalTex: jer.normal,
         scale: 15,
         strength: 0.26,
-        extra: GLSL,
+        extra: lib.NOISE_GLSL + GLSL,
         colorFn: `vec3 flColor(vec3 p, vec3 base) {
             vec3 accent = ${accent};
             float panel = 1.0 - smoothstep(-0.0006, 0.0006, flPanel(p));
@@ -184,7 +180,11 @@ export async function build(lib, angle) {
             float gripper = smoothstep(0.034, 0.032, p.y - 0.03 * max(0.0, 0.09 - abs(p.x)));
             float hemLine = 1.0 - smoothstep(0.0012, 0.0018, abs(p.y - 0.03 * max(0.0, 0.09 - abs(p.x)) - 0.036));
             c = mix(c, vec3(0.006), gripper);
-            c = mix(c, vec3(0.47, 0.30, 0.085), max(max(neckEdge, armEdge), hemLine));
+            c = mix(c, vec3(0.45, 0.33, 0.19), max(max(neckEdge, armEdge), hemLine));
+            // flatlock coverstitch on both sides of the panel seam
+            float e = flPanel(p);
+            float thread = max(flStitch(e - 0.0026, p.y, 0.0032, 0.0007), flStitch(e + 0.0026, p.y + 0.0016, 0.0032, 0.0007));
+            c = mix(c, mix(vec3(0.02), vec3(0.42, 0.31, 0.18), step(0.0, e)), thread * 0.9);
             c *= 0.94 + 0.12 * flVnoise(p * 80.0);
             return c * mix(1.0, 0.35, flInside(p));
         }`,
@@ -198,7 +198,8 @@ export async function build(lib, angle) {
             float seam = 0.00035 * exp(-pow(e / 0.0014, 2.0)) - 0.0002 * exp(-pow((e - 0.0028) / 0.0008, 2.0));
             float gy = p.y - 0.03 * max(0.0, 0.09 - abs(p.x));
             float dots = gy < 0.033 ? 0.00025 * smoothstep(0.42, 0.3, length(fract(vec2(atan(p.z, p.x - sign(p.x) * 0.085) * 14.0, gy * 260.0)) - 0.5)) : 0.0;
-            return seam + dots;
+            float thread = max(flStitch(e - 0.0026, p.y, 0.0032, 0.0007), flStitch(e + 0.0026, p.y + 0.0016, 0.0032, 0.0007));
+            return seam + dots + thread * 0.00022;
         }`,
         sheenFn: `vec3 flSheen(vec3 p) {
             float panel = 1.0 - smoothstep(-0.0006, 0.0006, flPanel(p));
@@ -258,7 +259,7 @@ export async function build(lib, angle) {
         mesh.userData.noFrame = true;
         group.add(mesh);
     };
-    const logo = await lib.logoCanvas({ tone: 'gold', pad: 0.02, height: 512, color: colorway === 'gold' ? '#D2AE62' : '#C9C9C9' });
+    const logo = await lib.logoCanvas({ pad: 0.02, height: 512, twoTone: colorway === 'gold' ? ['#D4BA8C', '#141414'] : ['#C9C9C9', '#141414'] });
     await decal(0.068, 0.672, 'z', 1, 0.062, logo);
     // wordmark across the upper back
     {
@@ -266,7 +267,7 @@ export async function build(lib, angle) {
         c.width = 2048;
         c.height = 256;
         const g = c.getContext('2d');
-        g.fillStyle = '#D2AE62';
+        g.fillStyle = '#D0B78C';
         g.font = 'italic 900 150px "Arial Black", Arial, sans-serif';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
@@ -275,7 +276,7 @@ export async function build(lib, angle) {
         await decal(0, 0.735, 'z', -1, 0.2, c, 0.6);
     }
     // small FL on the left thigh, inside the gold panel's neighbourhood
-    await decal(0.1, 0.075, 'z', 1, 0.042, await lib.logoCanvas({ tone: 'gold', pad: 0.02, height: 256, color: '#D2AE62' }));
+    await decal(0.1, 0.075, 'z', 1, 0.042, await lib.logoCanvas({ pad: 0.02, height: 256, twoTone: ['#D4BA8C', '#141414'] }));
 
     const views = {
         hero: { azimuth: 0.42, elevation: 0.1, fov: 22, fill: 0.84 },

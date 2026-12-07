@@ -1,8 +1,12 @@
 /**
  * Shared studio for the product renders: renderer, softbox environment,
- * shadows, auto-framing, procedural fabric textures, a triplanar/bump
- * material patcher and an SDF mesher (surface nets). Each product module
- * exports `build(lib, angle)` returning { object, view } — see racepack.js.
+ * area-light shadows accumulated over several passes (+ sub-pixel jitter),
+ * screen-space AO, auto-framing, procedural fabric textures (ripstop, knit,
+ * jersey, hex mesh, twill, piqué, terry), stitching (shader + thread
+ * geometry), satin-stitch embroidery, a triplanar/bump material patcher and
+ * an SDF mesher (surface nets). Each product module exports
+ * `build(lib, angle)` returning { object, view, studio? } — see racepack.js.
+ * The exported API only grows: other render folders import this file.
  */
 import * as THREE from 'three';
 import { HorizontalBlurShader } from 'three/addons/shaders/HorizontalBlurShader.js';
@@ -226,6 +230,244 @@ export function hexMesh(N = 512, cells = 16) {
     }, 1.2);
 }
 
+/** Cotton / poly twill: diagonal wales (caps, sweatbands). */
+export function twill(N = 512, wales = 48) {
+    const r = rng(17);
+    const jitter = new Float32Array(N * N).map(() => r());
+
+    return heightTextures(N, (x, y) => {
+        const d = ((x + y) / N) * wales;
+        const wale = Math.sin(Math.PI * 2 * d) * 0.5 + 0.5;
+        const yarn = Math.sin((Math.PI * 2 * (x - y) * wales * 1.5) / N) * 0.15;
+
+        return wale ** 1.4 + yarn + jitter[y * N + x] * 0.12;
+    }, 1.4);
+}
+
+/** Piqué / bird's-eye knit of technical jerseys: tiny raised cells. */
+export function pique(N = 512, cells = 64) {
+    const r = rng(23);
+    const jitter = new Float32Array(N * N).map(() => r());
+    const s = N / cells;
+
+    return heightTextures(N, (x, y) => {
+        const row = Math.floor(y / s);
+        const ox = row & 1 ? s / 2 : 0;
+        const lx = (((x + ox) % s) / s) - 0.5;
+        const ly = ((y % s) / s) - 0.5;
+        const cell = Math.max(0, 1 - Math.hypot(lx * 1.15, ly) * 2.2);
+
+        return Math.sqrt(cell) * 0.8 + jitter[y * N + x] * 0.1;
+    }, 1.5);
+}
+
+/** Terry loops (sweatbands): dense random bumps. */
+export function terry(N = 256) {
+    const r = rng(29);
+    const h = new Float32Array(N * N);
+
+    for (let k = 0; k < N * N * 0.06; k++) {
+        const cx = r() * N;
+        const cy = r() * N;
+        const rad = 1.4 + r() * 1.6;
+
+        for (let y = Math.floor(cy - rad); y <= cy + rad; y++) {
+            for (let x = Math.floor(cx - rad); x <= cx + rad; x++) {
+                const d = Math.hypot(x - cx, y - cy) / rad;
+
+                if (d < 1) {
+                    const i = ((y + N) % N) * N + ((x + N) % N);
+                    h[i] = Math.max(h[i], Math.sqrt(1 - d * d));
+                }
+            }
+        }
+    }
+
+    return heightTextures(N, (x, y) => h[y * N + x], 2.2);
+}
+
+/** Shared GLSL: value noise + stitch helpers for patch() hooks. */
+export const NOISE_GLSL = `
+float flHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float flVnoise(vec3 x) { vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(flHash(i), flHash(i + vec3(1,0,0)), f.x), mix(flHash(i + vec3(0,1,0)), flHash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(flHash(i + vec3(0,0,1)), flHash(i + vec3(1,0,1)), f.x), mix(flHash(i + vec3(0,1,1)), flHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
+// dashed thread: across = signed distance (m) from the stitch line, along =
+// arc position (m); pitch = stitch length; returns 0..1 thread coverage
+float flStitch(float across, float along, float pitch, float width) {
+    float f = fract(along / pitch);
+    float dash = smoothstep(0.0, 0.12, f) * smoothstep(0.78, 0.62, f);
+    float body = 1.0 - smoothstep(width * 0.5, width * 0.5 + 0.00012, abs(across));
+    return dash * body;
+}
+// a raised seam ridge with a soft groove on each side (height in metres)
+float flSeam(float across, float width) {
+    return 0.00025 * exp(-pow(across / width, 2.0)) - 0.00018 * exp(-pow((abs(across) - width * 1.6) / (width * 0.6), 2.0));
+}
+`;
+
+/**
+ * Real thread geometry along a curve: one small capsule per stitch, lying on
+ * the surface. normalAt(t) → outward surface normal (Vector3) at curve
+ * parameter t (or a constant Vector3). Returns an InstancedMesh.
+ */
+export function stitchLine(curve, { normalAt = new THREE.Vector3(0, 0, 1), pitch = 0.0032, length = 0.0021, radius = 0.00042, lift = 0.0002, color = '#C9A45C', material = null } = {}) {
+    const count = Math.max(1, Math.floor(curve.getLength() / pitch));
+    const geo = new THREE.CapsuleGeometry(radius, Math.max(0.0001, length - radius * 2), 3, 8);
+    geo.scale(1, 1, 0.6);
+    const mat = material ?? new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, sheen: 1, sheenColor: new THREE.Color(color), sheenRoughness: 0.3 });
+    const mesh = new THREE.InstancedMesh(geo, mat, count);
+    const m = new THREE.Matrix4();
+    const y = new THREE.Vector3();
+    const z = new THREE.Vector3();
+    const x = new THREE.Vector3();
+
+    for (let i = 0; i < count; i++) {
+        const t = (i + 0.5) / count;
+        const p = curve.getPointAt(t);
+        const n = typeof normalAt === 'function' ? normalAt(t, p) : normalAt;
+        y.copy(curve.getTangentAt(t));
+        z.copy(n).addScaledVector(y, -n.dot(y)).normalize();
+        x.crossVectors(y, z).normalize();
+        m.makeBasis(x, y, z).setPosition(p.x + z.x * (radius * 0.6 + lift), p.y + z.y * (radius * 0.6 + lift), p.z + z.z * (radius * 0.6 + lift));
+        mesh.setMatrixAt(i, m);
+    }
+
+    mesh.userData.noFrame = true;
+    mesh.userData.castShadow = false;
+
+    return mesh;
+}
+
+/**
+ * Satin-stitch embroidery from a logo canvas: { map, bump, alpha } canvases.
+ * Threads run diagonally; the edges get a raised purl border.
+ */
+export function embroidery(src, { angle = 0.7, density = 0.012, border = 0.035 } = {}) {
+    const w = src.width;
+    const h = src.height;
+    const mk = () => {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+
+        return c;
+    };
+    const sd = src.getContext('2d').getImageData(0, 0, w, h).data;
+    // distance-to-edge (cheap chamfer) for the raised border
+    const inside = new Float32Array(w * h);
+
+    for (let i = 0; i < w * h; i++) {
+        inside[i] = sd[i * 4 + 3] > 127 ? 1e6 : 0;
+    }
+
+    for (let pass = 0; pass < 2; pass++) {
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                const yy = pass ? h - 1 - y : y;
+                const xx = pass ? w - 1 - x : x;
+                const i = yy * w + xx;
+
+                if (inside[i] === 0) {
+                    continue;
+                }
+
+                const dx = pass ? 1 : -1;
+                const a = xx - dx >= 0 && xx - dx < w ? inside[i - dx] + 1 : 1;
+                const b = yy - dx >= 0 && yy - dx < h ? inside[i - dx * w] + 1 : 1;
+                inside[i] = Math.min(inside[i], a, b);
+            }
+        }
+    }
+
+    const bump = mk();
+    const bd = bump.getContext('2d').createImageData(w, h);
+    const ca = Math.cos(angle);
+    const sa = Math.sin(angle);
+    const pitch = Math.max(2, w * density);
+    const bw = Math.max(2, w * border);
+    const r = rng(31);
+
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            const i = y * w + x;
+            const d = inside[i];
+            let v = 0;
+
+            if (d > 0) {
+                const across = (x * ca + y * sa) / pitch;
+                const thread = 0.55 + 0.45 * Math.sin(Math.PI * (across % 1));
+                const dome = Math.min(1, d / bw);
+                const rim = d < bw ? 0.25 * Math.sin((Math.PI * d) / bw) : 0;
+                v = (0.45 + 0.4 * Math.sqrt(dome)) * thread + rim + r() * 0.05;
+            }
+
+            const g = Math.max(0, Math.min(255, v * 255));
+            bd.data[i * 4] = bd.data[i * 4 + 1] = bd.data[i * 4 + 2] = g;
+            bd.data[i * 4 + 3] = 255;
+        }
+    }
+
+    bump.getContext('2d').putImageData(bd, 0, 0);
+
+    return { map: src, bump };
+}
+
+/**
+ * Projects a decal (DecalGeometry) onto `mesh` at `point`, facing `normal`.
+ * size = [width, height]; spin rotates it around the normal. The mesh must
+ * not be transformed yet (its local space is used as world space).
+ */
+export async function decal(mesh, point, normal, size, material, { up = new THREE.Vector3(0, 1, 0), spin = 0, depth = 0.04 } = {}) {
+    const { DecalGeometry } = await import('three/addons/geometries/DecalGeometry.js');
+    mesh.updateMatrixWorld(true);
+    const m = new THREE.Matrix4().lookAt(normal.clone(), new THREE.Vector3(), up);
+    const orient = new THREE.Euler().setFromRotationMatrix(m.multiply(new THREE.Matrix4().makeRotationZ(spin)));
+    const out = new THREE.Mesh(new DecalGeometry(mesh, point, orient, new THREE.Vector3(size[0], size[1], depth)), material);
+    out.userData.noFrame = true;
+
+    return out;
+}
+
+/** Embroidered-thread material from embroidery() canvases. */
+export function embroideryMaterial({ map, bump }, { bumpScale = 1.2, roughness = 0.36, sheenColor = '#e9d3a3', metalness = 0.05 } = {}) {
+    return new THREE.MeshPhysicalMaterial({
+        map: textureFrom(map), bumpMap: textureFrom(bump, false), bumpScale, roughness, metalness,
+        sheen: 1, sheenColor: new THREE.Color(sheenColor), sheenRoughness: 0.28,
+        transparent: true, alphaTest: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4,
+    });
+}
+
+/** Flip the triangle winding of a geometry (and recompute normals). */
+export function flipFaces(g) {
+    const ix = g.index.array;
+
+    for (let t = 0; t < ix.length; t += 3) {
+        [ix[t + 1], ix[t + 2]] = [ix[t + 2], ix[t + 1]];
+    }
+
+    g.index.needsUpdate = true;
+    g.computeVertexNormals();
+
+    return g;
+}
+
+export const CHAMPAGNE = '#C9AE8B';
+
+/**
+ * An invisible box parented to `parent` (so it follows the object's own
+ * transforms and the drop to the floor) to use as view.focus.
+ */
+export function focusBox(parent, size, position) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial({ visible: false }));
+    m.position.set(...position);
+    m.userData.castShadow = false;
+    m.userData.noAO = true;
+    parent.add(m);
+
+    return m;
+}
+
 export function textureFrom(canvas, srgb = true) {
     const t = new THREE.CanvasTexture(canvas);
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
@@ -242,9 +484,22 @@ export async function loadImage(url) {
     return img;
 }
 
-/** The gold FL monogram (from public/images) as a padded canvas. */
-export async function logoCanvas({ tone = 'gold', pad = 0.08, height = 512, color = null } = {}) {
-    const img = await loadImage(`/public/images/brand/logo/logo-mark-${tone}.png`);
+const LOGOS = {
+    gold: '/public/images/brand/logo/fl-monograma.png',
+    monogram: '/public/images/brand/logo/fl-monograma.png',
+};
+
+/**
+ * The FL monogram (public/images/brand/logo/fl-monograma.png: champagne
+ * outline around carbon-black fills) as a padded canvas.
+ *   color:    flat tint of the whole silhouette (print / embroidery colour)
+ *   knockout: drop the dark carbon fills so only the champagne outline is
+ *             left (reads as a gold outline mark on black fabric)
+ *   twoTone:  [light, dark] flat colours for the outline and the fills
+ *             (embroidery thread / screen print instead of the metal art)
+ */
+export async function logoCanvas({ tone = 'gold', pad = 0.08, height = 512, color = null, knockout = false, twoTone = null } = {}) {
+    const img = await loadImage(LOGOS[tone] ?? LOGOS.gold);
     const ratio = img.width / img.height;
     const c = document.createElement('canvas');
     c.height = height;
@@ -253,10 +508,39 @@ export async function logoCanvas({ tone = 'gold', pad = 0.08, height = 512, colo
     const p = height * pad;
     g.drawImage(img, p * ratio, p, c.width - 2 * p * ratio, c.height - 2 * p);
 
+    if (knockout) {
+        const d = g.getImageData(0, 0, c.width, c.height);
+
+        for (let i = 0; i < d.data.length; i += 4) {
+            const l = (d.data[i] * 0.3 + d.data[i + 1] * 0.59 + d.data[i + 2] * 0.11) / 255;
+            d.data[i + 3] *= Math.min(1, Math.max(0, (l - 0.22) / 0.18));
+        }
+
+        g.putImageData(d, 0, 0);
+    }
+
+    if (twoTone) {
+        // flat thread / print colours: champagne outline + dark fill
+        const [light, dark] = twoTone.map((c) => new THREE.Color(c));
+        const d = g.getImageData(0, 0, c.width, c.height);
+
+        for (let i = 0; i < d.data.length; i += 4) {
+            const l = (d.data[i] * 0.3 + d.data[i + 1] * 0.59 + d.data[i + 2] * 0.11) / 255;
+            const t = Math.min(1, Math.max(0, (l - 0.22) / 0.16));
+            const col = dark.clone().lerp(light, t);
+            d.data[i] = col.r * 255;
+            d.data[i + 1] = col.g * 255;
+            d.data[i + 2] = col.b * 255;
+        }
+
+        g.putImageData(d, 0, 0);
+    }
+
     if (color) {
         g.globalCompositeOperation = 'source-in';
         g.fillStyle = color;
         g.fillRect(0, 0, c.width, c.height);
+        g.globalCompositeOperation = 'source-over';
     }
 
     return c;
@@ -681,22 +965,41 @@ export const smin = (a, b, k) => {
 export const smax = (a, b, k) => -smin(-a, -b, k);
 
 // --- studio -------------------------------------------------------------------
-function studioEnvironment(renderer, { key = 7, rim = 9, fill = 1.6, top = 3 } = {}) {
+function studioEnvironment(renderer, { key = 7, rim = 9, fill = 1.6, top = 3, kicker = 0, floorBounce = 0.5 } = {}) {
     const env = new THREE.Scene();
-    const room = new THREE.SphereGeometry(20, 64, 32);
+    const room = new THREE.SphereGeometry(20, 96, 48);
     const col = [];
     const p = room.attributes.position;
 
     for (let i = 0; i < p.count; i++) {
         const y = p.getY(i) / 20;
-        const v = y > 0 ? 0.42 + y * 0.25 : 0.42 + y * 0.3;
-        col.push(v * 1.0, v * 0.98, v * 0.94);
+        // warm paper cyclorama: brighter ceiling, a soft bounce from the floor
+        const v = y > 0 ? 0.42 + y * 0.25 : 0.42 + y * 0.3 + Math.max(0, -y - 0.6) * floorBounce * 0.2;
+        col.push(v * 1.0, v * 0.975, v * 0.93);
     }
 
     room.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     env.add(new THREE.Mesh(room, new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true })));
+
+    // softboxes with a gentle falloff toward their edges (reads as diffusion
+    // fabric in reflections instead of hard white rectangles)
+    const boxTex = (() => {
+        const c = document.createElement('canvas');
+        c.width = c.height = 128;
+        const g = c.getContext('2d');
+        const r = g.createRadialGradient(64, 64, 10, 64, 64, 92);
+        r.addColorStop(0, '#fff');
+        r.addColorStop(0.6, '#f2f2f2');
+        r.addColorStop(1, '#3a3a3a');
+        g.fillStyle = r;
+        g.fillRect(0, 0, 128, 128);
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.NoColorSpace;
+
+        return t;
+    })();
     const box = (w, h, pos, intensity, tint = [1, 1, 1]) => {
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(tint[0] * intensity, tint[1] * intensity, tint[2] * intensity), side: THREE.DoubleSide }));
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: boxTex, color: new THREE.Color(tint[0] * intensity, tint[1] * intensity, tint[2] * intensity), side: THREE.DoubleSide }));
         m.position.set(...pos);
         m.lookAt(0, 0.5, 0);
         env.add(m);
@@ -706,6 +1009,11 @@ function studioEnvironment(renderer, { key = 7, rim = 9, fill = 1.6, top = 3 } =
     box(3, 12, [-11, 4, -7], rim * 0.7, [0.95, 0.97, 1]); // left rim strip
     box(6, 10, [10, 3, 8], fill, [1, 1, 1]); // fill card
     box(10, 10, [0, 16, 0], top, [1, 1, 1]); // overhead
+
+    if (kicker) {
+        box(2.2, 7, [2, 1.5, -12], kicker, [1, 0.95, 0.86]); // low warm kicker behind
+    }
+
     const pmrem = new THREE.PMREMGenerator(renderer);
     const tex = pmrem.fromScene(env, 0.035).texture;
     pmrem.dispose();
@@ -721,7 +1029,12 @@ class ContactShadow {
         this.rtBlur = new THREE.WebGLRenderTarget(res, res);
         this.rt.texture.generateMipmaps = this.rtBlur.texture.generateMipmaps = false;
         const geo = new THREE.PlaneGeometry(size, size).rotateX(Math.PI / 2);
-        this.plane = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: this.rt.texture, opacity, transparent: true, depthWrite: false, toneMapped: false }));
+        const mat = new THREE.MeshBasicMaterial({ map: this.rt.texture, opacity, transparent: true, depthWrite: false, toneMapped: false });
+        // fade out toward the plane's border so the blur never shows a square edge
+        mat.onBeforeCompile = (shader) => {
+            shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= smoothstep(0.5, 0.36, length(vMapUv - 0.5));');
+        };
+        this.plane = new THREE.Mesh(geo, mat);
         this.plane.renderOrder = 1;
         this.plane.scale.y = -1;
         this.blurPlane = new THREE.Mesh(geo);
@@ -842,9 +1155,89 @@ function frame(camera, object, { azimuth, elevation, fov, fill = 0.8, offsetY = 
 
     camera.position.copy(target).addScaledVector(dir, dist);
     camera.lookAt(target);
+
+    return { target, dist };
 }
 
-export async function renderProduct(mod, angle, width, height) {
+/** Low-discrepancy point in the unit disc (Halton 2/3 + concentric map). */
+function discSample(i) {
+    const halton = (n, b) => {
+        let f = 1;
+        let r = 0;
+
+        for (let k = n; k > 0; k = Math.floor(k / b)) {
+            f /= b;
+            r += f * (k % b);
+        }
+
+        return r;
+    };
+    const a = 2 * halton(i + 1, 2) - 1;
+    const b = 2 * halton(i + 1, 3) - 1;
+
+    if (a === 0 && b === 0) {
+        return [0, 0];
+    }
+
+    const [r, phi] = Math.abs(a) > Math.abs(b) ? [a, (Math.PI / 4) * (b / a)] : [b, Math.PI / 2 - (Math.PI / 4) * (a / b)];
+
+    return [r * Math.cos(phi), r * Math.sin(phi)];
+}
+
+/**
+ * Screen-space ambient occlusion (three's GTAO) of the finished scene, read
+ * back as a Float32Array (1 = open, 0 = fully occluded), bottom-up rows.
+ */
+async function ambientOcclusion(renderer, scene, camera, width, height, { radius, intensity = 1 } = {}) {
+    const { GTAOPass } = await import('three/addons/postprocessing/GTAOPass.js');
+    const w = Math.round(width / 2);
+    const h = Math.round(height / 2);
+    const pass = new GTAOPass(scene, camera, w, h);
+    pass.output = GTAOPass.OUTPUT.Denoise;
+    pass.renderToScreen = true;
+    pass.updateGtaoMaterial({ radius, distanceExponent: 1.6, thickness: radius * 0.6, scale: 1, samples: 24, distanceFallOff: 1, screenSpaceRadius: false });
+    pass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 3, samples: 16 });
+    // only the product itself: the floor plane would occlude itself at grazing angles
+    const hidden = [];
+    scene.traverse((o) => {
+        if ((o.userData.noAO || o.material?.isShadowMaterial) && o.visible) {
+            o.visible = false;
+            hidden.push(o);
+        }
+    });
+    const tm = renderer.toneMapping;
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.setClearColor(0xffffff, 1);
+    renderer.clear();
+    pass.render(renderer, null, null);
+    renderer.toneMapping = tm;
+    renderer.setClearColor(0x000000, 0);
+    const gl = renderer.getContext();
+    const buf = new Uint8Array(width * height * 4);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+    pass.dispose();
+    hidden.forEach((o) => (o.visible = true));
+    const ao = new Float32Array(width * height);
+
+    for (let i = 0; i < ao.length; i++) {
+        ao[i] = Math.pow(buf[i * 4] / 255, intensity);
+    }
+
+    return ao;
+}
+
+/**
+ * Renders a product module to a PNG data URL on the paper backdrop.
+ *
+ *   samples: accumulation passes. Each pass moves the key light inside a
+ *            disc (a real area light → soft, contact-hardening shadows) and
+ *            jitters the camera by a sub-pixel (supersampled edges, fabric
+ *            micro-detail without shimmer). 1 = the old single-pass render.
+ *   ao:      screen-space ambient occlusion multiplied into the result
+ *            (studio.ao = false disables it, studio.aoRadius in metres).
+ */
+export async function renderProduct(mod, angle, width, height, { samples = 1, ao = true } = {}) {
+    const studio0 = mod.studio ?? {};
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(1);
     renderer.setSize(width, height, false);
@@ -853,11 +1246,12 @@ export async function renderProduct(mod, angle, width, height) {
     renderer.toneMappingExposure = 1.0;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.VSMShadowMap;
+    renderer.shadowMap.type = studio0.shadowType === "vsm" ? THREE.VSMShadowMap : THREE.PCFShadowMap;
     document.body.appendChild(renderer.domElement);
 
     const lib = await import('./lib.js');
     const { object, view, studio = {} } = await mod.build(lib, angle);
+    renderer.toneMappingExposure = studio.exposure ?? 1.0;
     const scene = new THREE.Scene();
     scene.environment = studioEnvironment(renderer, studio.env);
     scene.environmentIntensity = studio.envIntensity ?? 1;
@@ -868,7 +1262,9 @@ export async function renderProduct(mod, angle, width, height) {
     const bb = new THREE.Box3().setFromObject(object, true);
     object.position.y -= bb.min.y - (studio.float ?? 0);
     object.updateMatrixWorld(true);
-    const size = new THREE.Box3().setFromObject(object, true).getSize(new THREE.Vector3());
+    const objBox = new THREE.Box3().setFromObject(object, true);
+    const size = objBox.getSize(new THREE.Vector3());
+    const centre = objBox.getCenter(new THREE.Vector3());
     const span = Math.max(size.x, size.z, size.y * 0.6);
 
     object.traverse((o) => {
@@ -878,25 +1274,37 @@ export async function renderProduct(mod, angle, width, height) {
         }
     });
 
-    // key light (soft VSM shadows) + rim
+    // key light (soft VSM shadows, jittered over an area per sample) + rim
     const key = new THREE.DirectionalLight(0xfff6ea, studio.key ?? 1.6);
     const keyDir = new THREE.Vector3(...(studio.keyDir ?? [-0.8, 1.6, 1.1])).normalize();
-    key.position.copy(keyDir.multiplyScalar(span * 4));
+    const keyDist = span * 4;
+    const keyPos = centre.clone().setY(0).addScaledVector(keyDir, keyDist);
+    key.position.copy(keyPos);
+    key.target.position.copy(centre).setY(0);
+    scene.add(key.target);
     key.castShadow = true;
     key.shadow.mapSize.set(4096, 4096);
-    key.shadow.radius = studio.shadowRadius ?? 18;
+    key.shadow.radius = studio.shadowRadius ?? (studio0.shadowType === "vsm" ? 18 : 4);
     key.shadow.blurSamples = 25;
     key.shadow.bias = -0.0004;
     key.shadow.normalBias = 0.002;
     const sc = key.shadow.camera;
-    sc.left = sc.bottom = -span * 1.6;
-    sc.right = sc.top = span * 1.6;
-    sc.near = span;
-    sc.far = span * 9;
+    // the frustum must hold the object AND its whole cast shadow on the floor
+    const reach = Math.max(size.length() * 0.75, span * 1.6);
+    sc.left = sc.bottom = -reach;
+    sc.right = sc.top = reach;
+    sc.near = Math.max(0.01, keyDist - reach * 2);
+    sc.far = keyDist + reach * 3;
     scene.add(key);
     const rim = new THREE.DirectionalLight(0xf2ecff, studio.rim ?? 1.2);
     rim.position.set(...(studio.rimDir ?? [1.2, 1.0, -1.4]).map((v) => v * span * 4));
     scene.add(rim);
+
+    if (studio.fillLight) {
+        const fill = new THREE.DirectionalLight(0xffffff, studio.fillLight);
+        fill.position.set(...(studio.fillDir ?? [1.4, 0.6, 1.2]).map((v) => v * span * 4));
+        scene.add(fill);
+    }
 
     // floor: soft cast shadow + tight contact shadow, both transparent
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(span * 12, span * 12).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: studio.floorShadow ?? 0.16, color: 0x3a2f20 }));
@@ -905,21 +1313,55 @@ export async function renderProduct(mod, angle, width, height) {
     floor.userData.noFrame = true;
     floor.userData.noContactShadow = true;
     scene.add(floor);
-    const contact = new ContactShadow(renderer, span * 2.6, { height: Math.max(size.y * 0.35, 0.05) + (studio.float ?? 0), blur: studio.contactBlur ?? 2.4, opacity: studio.contactOpacity ?? 0.75, darkness: 1.5 });
-    contact.group.position.y = 0.0005;
+    const contact = new ContactShadow(renderer, span * 3.2, { height: Math.max(size.y * 0.35, 0.05) + (studio.float ?? 0), blur: studio.contactBlur ?? 2.4, opacity: studio.contactOpacity ?? 0.75, darkness: 1.5 });
+    contact.group.position.set(centre.x, 0.0005, centre.z);
+    contact.plane.userData.noAO = true;
     scene.add(contact.group);
     contact.update(scene);
 
     const camera = new THREE.PerspectiveCamera(view.fov ?? 24, width / height, 0.01, 100);
-    frame(camera, object, { aspect: width / height, ...view });
+    const { dist } = frame(camera, object, { aspect: width / height, ...view });
+    // tight clip range → precise depth for the AO pass
+    const radius = size.length() / 2 + camera.position.distanceTo(centre) - dist;
+    camera.near = Math.max(0.005, camera.position.distanceTo(centre) - Math.max(radius, size.length()) * 1.5);
+    camera.far = camera.position.distanceTo(centre) + span * 8;
+    camera.updateProjectionMatrix();
 
     if (mod.afterFrame) {
         mod.afterFrame(lib, { scene, camera, object, angle });
     }
 
-    renderer.render(scene, camera);
+    // --- accumulate ------------------------------------------------------------
+    const gl = renderer.getContext();
+    const n = width * height * 4;
+    const acc = new Float32Array(n);
+    const buf = new Uint8Array(n);
+    const passes = Math.max(1, Math.round(samples));
+    const t1 = new THREE.Vector3().crossVectors(keyDir, new THREE.Vector3(0, 1, 0)).normalize();
+    const t2 = new THREE.Vector3().crossVectors(t1, keyDir).normalize();
+    const area = (studio.keySize ?? 0.22) * keyDist; // softbox radius at the light's distance
 
-    // composite over the paper backdrop
+    for (let s = 0; s < passes; s++) {
+        if (passes > 1) {
+            const [u, v] = discSample(s);
+            key.position.copy(keyPos).addScaledVector(t1, u * area).addScaledVector(t2, v * area);
+            const [jx, jy] = discSample(s + 17);
+            camera.setViewOffset(width, height, jx * 0.5, jy * 0.5, width, height);
+        }
+
+        renderer.render(scene, camera);
+        gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+
+        for (let i = 0; i < n; i++) {
+            acc[i] += buf[i];
+        }
+    }
+
+    camera.clearViewOffset();
+    key.position.copy(keyPos);
+    const occl = ao && studio.ao !== false ? await ambientOcclusion(renderer, scene, camera, width, height, { radius: studio.aoRadius ?? span * 0.06, intensity: studio.aoIntensity ?? 1 }) : null;
+
+    // --- composite over the paper backdrop --------------------------------------
     const out = document.createElement('canvas');
     out.width = width;
     out.height = height;
@@ -939,17 +1381,28 @@ export async function renderProduct(mod, angle, width, height) {
     vig.addColorStop(1, 'rgba(120,100,70,0.07)');
     g.fillStyle = vig;
     g.fillRect(0, 0, width, height);
-    g.drawImage(renderer.domElement, 0, 0);
 
-    // fine grain so gradients don't band after WebP encoding
     const img = g.getImageData(0, 0, width, height);
+    const d = img.data;
     const r = rng(99);
+    const aoMix = studio.aoStrength ?? 0.85;
 
-    for (let i = 0; i < img.data.length; i += 4) {
-        const n = (r() - 0.5) * 3;
-        img.data[i] += n;
-        img.data[i + 1] += n;
-        img.data[i + 2] += n;
+    for (let y = 0; y < height; y++) {
+        const src = (height - 1 - y) * width; // GL rows are bottom-up
+
+        for (let x = 0; x < width; x++) {
+            const i = (y * width + x) * 4;
+            const j = (src + x) * 4;
+            const a = acc[j + 3] / passes / 255;
+            // premultiplied render over the paper, then AO (object creases and
+            // the object-to-floor contact) and a fine grain against banding
+            const k = occl ? 1 - aoMix * (1 - occl[src + x]) * a ** 4 : 1;
+            const grain = (r() - 0.5) * 3;
+
+            for (let c = 0; c < 3; c++) {
+                d[i + c] = (d[i + c] * (1 - a) + acc[j + c] / passes) * k + grain;
+            }
+        }
     }
 
     g.putImageData(img, 0, 0);

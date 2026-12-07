@@ -1,11 +1,16 @@
 /**
  * Studio product renders made with three.js, rasterized offline by headless
- * Chrome (WebGL via SwiftShader) and encoded to WebP with PHP GD.
+ * Edge/Chrome (WebGL via SwiftShader) and encoded to WebP with PHP GD.
  *
  *   node tools/renders/products3d/render.mjs                 # every product, every angle
  *   node tools/renders/products3d/render.mjs racepack        # one product
  *   node tools/renders/products3d/render.mjs trisuit:back    # one angle
- *   node tools/renders/products3d/render.mjs --preview ...   # also keep PNGs in --out-png dir
+ *   node tools/renders/products3d/render.mjs --out-png <dir> # also keep 1200px PNGs there
+ *   node tools/renders/products3d/render.mjs --no-webp ...   # preview only (needs --out-png)
+ *
+ * Env: FL_BROWSER=<path to msedge/chrome exe> (else the first one found in
+ * BROWSERS), FL_FAST=1 half size + fewer samples, FL_SAMPLES=n accumulation
+ * passes (soft area shadows + supersampling), FL_VERSION=v2 output suffix.
  *
  * How it works: a tiny static server exposes the repo root (so the scene
  * modules can import `three` straight from node_modules and the FL logo from
@@ -14,8 +19,11 @@
  * backdrop and hands back a PNG data URL over CDP. towebp.php then
  * downsamples it (supersampling) to every size in SIZES.
  *
- * Output: public/media/products/concepts/{key}-{w}.webp for the hero angle
- * and {key}-{angle}-{w}.webp for the rest (see app/Models/Product.php).
+ * Output: public/media/products/concepts/{product}-{version}-{w}.webp for the
+ * hero angle and {product}-{version}-{angle}-{w}.webp for the rest, where
+ * version defaults to v2 (config/finisher.php product_concepts.*.key points
+ * at `{product}-v2`; see app/Models/Product.php). Older renders are never
+ * overwritten: bump FL_VERSION for a new generation.
  */
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -28,16 +36,40 @@ const root = path.resolve(here, '../../..');
 const SIZES = [480, 800, 1200];
 // FL_FAST=1 renders at half size (quick look while iterating; output is softer)
 const RENDER = process.env.FL_FAST ? { width: 1200, height: 1500 } : { width: 2400, height: 3000 };
+const SAMPLES = Number(process.env.FL_SAMPLES ?? (process.env.FL_FAST ? 4 : 12));
+const VERSION = process.env.FL_VERSION ?? 'v2';
+
+if (!VERSION && !process.env.FL_OVERWRITE) {
+    // the unversioned names are the first-generation renders the store kept
+    throw new Error('FL_VERSION is empty: that would overwrite the original renders (set FL_OVERWRITE=1 if you really mean it).');
+}
 
 const PRODUCTS = {
     racepack: ['hero', 'front', 'back', 'detail'],
     trisuit: ['hero', 'back', 'side', 'detail'],
     'chill-band': ['hero', 'top', 'detail'],
+    visor: ['hero', 'front', 'back', 'detail'],
+    cap: ['hero', 'front', 'side', 'back', 'detail'],
+    jersey: ['hero', 'back', 'side', 'detail'],
 };
+
+const BROWSERS = [
+    process.env.FL_BROWSER,
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/microsoft-edge',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+].filter(Boolean);
 
 const args = process.argv.slice(2);
 const pngDirArg = args.indexOf('--out-png');
 const pngDir = pngDirArg >= 0 ? args.splice(pngDirArg, 2)[1] : null;
+const noWebpArg = args.indexOf('--no-webp');
+const noWebp = noWebpArg >= 0 && args.splice(noWebpArg, 1).length > 0;
 const jobs = (args.length ? args : Object.keys(PRODUCTS)).flatMap((a) => {
     const [product, angle] = a.split(':');
 
@@ -65,8 +97,14 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
 
-// --- chrome over CDP ---------------------------------------------------------
-const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+// --- edge / chrome over CDP -----------------------------------------------------
+const chrome = BROWSERS.find((b) => fs.existsSync(b));
+
+if (!chrome) {
+    throw new Error(`No Chromium browser found (set FL_BROWSER). Tried: ${BROWSERS.join(', ')}`);
+}
+
+console.log(`Browser: ${chrome} · ${RENDER.width}×${RENDER.height} · ${SAMPLES} samples`);
 const port = 9800 + Math.floor(Math.random() * 150);
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'fl-3d-'));
 const proc = spawn(chrome, [
@@ -121,7 +159,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fl-3d-png-'));
 try {
     for (const { product, angle } of jobs) {
         const t0 = Date.now();
-        await send('Page.navigate', { url: `${base}/tools/renders/products3d/stage.html?product=${product}&angle=${angle}&w=${RENDER.width}&h=${RENDER.height}` });
+        await send('Page.navigate', { url: `${base}/tools/renders/products3d/stage.html?product=${product}&angle=${angle}&w=${RENDER.width}&h=${RENDER.height}&samples=${SAMPLES}&ao=${process.env.FL_AO ?? 1}` });
         let data = null;
 
         for (let i = 0; i < 600 && !data; i++) {
@@ -142,9 +180,10 @@ try {
             execFileSync('php', ['-r', `$s=imagecreatefrompng($argv[1]);$d=imagescale($s,1200,1500,IMG_BICUBIC);imagepng($d,$argv[2]);`, png, path.join(pngDir, `${product}-${angle}.png`)]);
         }
 
-        const name = angle === 'hero' ? product : `${product}-${angle}`;
+        const key = VERSION ? `${product}-${VERSION}` : product;
+        const name = angle === 'hero' ? key : `${key}-${angle}`;
 
-        for (const w of SIZES) {
+        for (const w of noWebp ? [] : SIZES) {
             execFileSync('php', [path.join(root, 'tools/renders/towebp.php'), png, path.join(root, `public/media/products/concepts/${name}-${w}.webp`), String(w), '86'], { stdio: 'inherit' });
         }
 

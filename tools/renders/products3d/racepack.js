@@ -205,6 +205,8 @@ float flVnoise(vec3 x) { vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 
     // --- body --------------------------------------------------------------
     const body = new THREE.Mesh(lib.parametric((u, v) => bodyPoint(lib, u, v), 320, 280, { wrapU: true }), shell);
     group.add(body);
+    body.updateMatrixWorld(true);
+    const stitchMat = new THREE.MeshPhysicalMaterial({ color: '#2b2b2b', roughness: 0.5, sheen: 1, sheenColor: new THREE.Color('#77726a'), sheenRoughness: 0.35 });
     const proxy = new THREE.Mesh(lib.parametric((u, v) => bodyPoint(lib, u, v, false), 120, 110, { wrapU: true }), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
     proxy.updateMatrixWorld(true);
 
@@ -234,6 +236,20 @@ float flVnoise(vec3 x) { vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 
             return [x + (-ty / l) * 0.0095 * side, y + (tx / l) * 0.0095 * side];
         });
         group.add(new THREE.Mesh(lib.sweep(lib.projectCurve(proxy, pts, 'z', 1, 0.0016), lib.roundedRect(0.004, 0.0034, 0.0016, 4), { segments: 500, up: [0, 0, 1] }), shell));
+
+        // topstitch just outside the piping
+        const sp = zipPts.map(([x, y], i) => {
+            const prev = zipPts[Math.max(0, i - 1)];
+            const next = zipPts[Math.min(zipPts.length - 1, i + 1)];
+            const tx = next[0] - prev[0];
+            const ty = next[1] - prev[1];
+            const l = Math.hypot(tx, ty) || 1;
+
+            return [x + (-ty / l) * 0.0145 * side, y + (tx / l) * 0.0145 * side];
+        });
+        const hits = lib.projectPoints(body, sp, 'z', 1);
+        const sc = new THREE.CatmullRomCurve3(hits.map(({ p }) => p.clone()), false, 'centripetal');
+        group.add(lib.stitchLine(sc, { normalAt: (t) => hits[Math.min(hits.length - 1, Math.round(t * (hits.length - 1)))].n, material: stitchMat, pitch: 0.0034, length: 0.0024, radius: 0.0004, lift: 0.0001 }));
     }
 
     // sliders + pullers at the top right

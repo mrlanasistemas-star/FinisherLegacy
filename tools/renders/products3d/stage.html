@@ -24,7 +24,7 @@
 
     try {
         const mod = await import(`./${product}.js`);
-        window.__result = await renderProduct(mod, q.get('angle') ?? 'hero', Number(q.get('w') ?? 1200), Number(q.get('h') ?? 1500));
+        window.__result = await renderProduct(mod, q.get('angle') ?? 'hero', Number(q.get('w') ?? 1200), Number(q.get('h') ?? 1500), { samples: Number(q.get('samples') ?? 1), ao: q.get('ao') !== '0' });
     } catch (e) {
         console.error(e?.stack ?? String(e));
         window.__result = 'error: ' + (e?.stack ?? String(e));

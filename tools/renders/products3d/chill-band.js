@@ -71,7 +71,7 @@ export async function build(lib, angle) {
         const f = u - j;
         const sy = section[j % ns][1] * (1 - f) + section[(j + 1) % ns][1] * f;
         const rim = Math.abs(sy) > W / 2 - 0.0016;
-        g.fillStyle = rim ? '#A9823E' : '#121212';
+        g.fillStyle = rim ? '#B39467' : '#121212';
         g.fillRect(x, 0, 1, 8);
     }
 
@@ -125,7 +125,7 @@ float flWet(vec3 p) { return smoothstep(0.45, 0.62, flVnoise(p * 28.0) * 0.7 + f
         group.add(mesh);
     };
     // rotate the logo canvas so it reads along the band
-    const logo = await lib.logoCanvas({ tone: 'gold', pad: 0.04, height: 512, color: '#D2AE62' });
+    const logo = await lib.logoCanvas({ pad: 0.04, height: 512, twoTone: ['#D4BA8C', '#141414'] });
     const word = document.createElement('canvas');
     word.width = 2048;
     word.height = 200;
