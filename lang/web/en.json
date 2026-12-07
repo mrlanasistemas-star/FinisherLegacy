@@ -3130,5 +3130,7 @@
     "{name} ya recibió todos los mensajes permitidos aquí. ¡Gracias por tu apoyo!": "{name} has already received all the messages allowed here. Thanks for your support!",
     "{name} ya tiene tu mensaje. Lo escuchará durante su entrenamiento.": "{name} has your message. They'll hear it during their training.",
     "¡Pago confirmado!": "Payment confirmed!",
-    "¿Cuántos mensajes?": "How many messages?"
+    "¿Cuántos mensajes?": "How many messages?",
+    "Actualizando productos…": "Updating products…",
+    "{count} productos": "{count} products"
 }

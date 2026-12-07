@@ -7,7 +7,7 @@
  */
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { ArrowLeft, Nfc, SlidersHorizontal, X } from '@lucide/vue';
-import { computed, reactive, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import I18nT from '@/components/i18n/I18nT.vue';
 import Pagination from '@/components/public/Pagination.vue';
 import type { PaginationLink } from '@/components/public/Pagination.vue';
@@ -67,6 +67,9 @@ watch(
     (next) => Object.assign(state, next),
 );
 
+/** A filter/sort request is in flight: the grid dims instead of jumping. */
+const loading = ref(false);
+
 const baseUrl = computed(() =>
     props.category ? categoryShow(props.category.slug).url : catalog().url,
 );
@@ -99,6 +102,8 @@ function apply() {
         preserveState: true,
         replace: true,
         only: ['products', 'filters'],
+        onStart: () => (loading.value = true),
+        onFinish: () => (loading.value = false),
     });
 }
 
@@ -515,10 +520,18 @@ const lede = computed(
         </div>
     </div>
 
-    <section class="fl-container py-10 sm:py-14">
+    <section class="fl-container py-10 sm:py-14" :aria-busy="loading">
+        <p class="sr-only" aria-live="polite">
+            {{
+                loading
+                    ? $t('Actualizando productos…')
+                    : $t('{count} productos', { count: products.total })
+            }}
+        </p>
         <div
             v-if="products.data.length"
-            class="grid grid-cols-2 gap-x-4 gap-y-12 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4"
+            class="grid grid-cols-2 gap-x-4 gap-y-12 transition-opacity duration-300 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4"
+            :class="loading ? 'pointer-events-none opacity-50' : ''"
         >
             <ProductCard
                 v-for="(product, index) in products.data"
