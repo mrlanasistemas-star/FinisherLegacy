@@ -24,7 +24,9 @@ use Illuminate\Support\Str;
  * collection_designs row). Preset designs (Signature: Carmesí, Rosé,
  * Grafito Oro, Carbono Forjado) get their static 3D renders as images
  * (hero primary + front, back, detail — public/images/collections/
- * tag-art-v2, tools/renders/tags3d); legacy designs their destination art.
+ * tag-art-v2/es, tools/renders/tags3d); legacy designs their destination
+ * art. The store serves those images in the visitor's language
+ * (ProductMedia::url → TagPresets::renderForProductImage).
  *
  * `--archive-legacy` sets the old destination collections (Veracruz,
  * Cozumel, Valle de Bravo) and their tag products to draft; nothing is
@@ -188,8 +190,9 @@ class PublishTagCollections extends Command
             return;
         }
 
-        foreach (['hero', 'front', 'back', 'detail'] as $i => $view) {
-            $source = public_path(ltrim(TagPresets::render($preset, $view, 1200), '/'));
+        // Spanish (default) renders; ProductMedia::url() swaps the language.
+        foreach (TagPresets::VIEWS as $i => $view) {
+            $source = public_path(ltrim(TagPresets::render($preset, $view, 1200, 'es'), '/'));
 
             if (! is_file($source)) {
                 $this->warn("Falta el render {$source}");

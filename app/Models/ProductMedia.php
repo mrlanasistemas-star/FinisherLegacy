@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ProductMediaType;
+use App\Support\Collections\TagPresets;
 use Database\Factories\ProductMediaFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -54,8 +55,18 @@ class ProductMedia extends Model
         return $this->belongsTo(ProductVariant::class, 'product_variant_id');
     }
 
+    /**
+     * The Signature tag renders copied by `catalog:publish-tag-collections`
+     * are served as the static render in the visitor's language (the
+     * phrase printed on the tag is never in another language than the
+     * page); any other image (admin uploads) as stored.
+     */
     public function url(): string
     {
+        if ($this->disk === 'public' && ($render = TagPresets::renderForProductImage((string) $this->path)) !== null) {
+            return asset($render);
+        }
+
         return Storage::disk($this->disk)->url($this->path);
     }
 

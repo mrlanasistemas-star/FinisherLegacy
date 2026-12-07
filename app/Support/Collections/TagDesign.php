@@ -25,9 +25,12 @@ final class TagDesign
 
     /**
      * `preset` / `phrase` (2026-12): the approved design preset
-     * (TagPresets) and the front phrase (null → "TAP NFC"). A design
-     * without its own preset or art inherits the collection's preset.
-     * `render_url` is the static 3D render of the preset (null otherwise).
+     * (TagPresets) and the front phrase (null → "ACERCA TU CELULAR" /
+     * "TAP NFC"). A design without its own preset or art inherits the
+     * collection's preset. A default phrase comes in the request's
+     * language (web locale, /api/v1 X-Locale); a custom one as typed.
+     * `render_url` is the static 3D render of the preset in that language
+     * (null otherwise).
      *
      * @return array{front_art_url: string|null, accent: string|null, name_line: string, discipline_line: string|null, back_line: string, monogram_url: string, preset: string|null, phrase: string|null, render_url: string|null}
      */
@@ -67,7 +70,7 @@ final class TagDesign
     {
         $phrase = $design !== null && TagPresets::exists($design->preset) ? $design->phrase : $collection->tag_phrase;
 
-        return filled($phrase) ? self::upper((string) $phrase) : null;
+        return filled($phrase) ? self::upper((string) TagPresets::localizePhrase((string) $phrase)) : null;
     }
 
     /**
