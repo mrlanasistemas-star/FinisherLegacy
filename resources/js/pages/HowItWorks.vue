@@ -355,7 +355,7 @@ onBeforeUnmount(() => {
                             src="/images/app/coleccion.webp"
                             :alt="
                                 $t(
-                                    'Pantalla de la app Finisher Legacy con la colección Cozumel',
+                                    'Pantalla de la app Finisher Legacy con la colección Signature',
                                 )
                             "
                             float
