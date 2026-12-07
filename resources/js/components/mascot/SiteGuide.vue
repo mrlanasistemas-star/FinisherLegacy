@@ -125,10 +125,13 @@ function prefersLightweight(): boolean {
 }
 
 function whenIdleAfterLoad(callback: () => void): void {
-    const idle = () =>
-        'requestIdleCallback' in window
-            ? window.requestIdleCallback(callback, { timeout: 4000 })
-            : window.setTimeout(callback, 200);
+    const idle = () => {
+        if (typeof window.requestIdleCallback === 'function') {
+            window.requestIdleCallback(callback, { timeout: 4000 });
+        } else {
+            setTimeout(callback, 200);
+        }
+    };
 
     if (document.readyState === 'complete') {
         idle();
