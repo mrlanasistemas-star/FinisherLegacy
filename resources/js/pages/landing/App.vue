@@ -54,7 +54,7 @@ const screens = computed(
                 text: t(
                     'Acerca tu tag a la parte de atrás del teléfono y la app lo reconoce. Si tu teléfono no lee NFC, escribes el código.',
                 ),
-                src: '/images/app/activar.webp',
+                src: '/images/app/activar-signature.webp',
                 alt: t(
                     'Pantalla de la app que pide acercar el Finisher Legacy al teléfono para activarlo',
                 ),
@@ -93,7 +93,7 @@ const screens = computed(
                 text: t(
                     'Consulta los próximos eventos con sus distancias y sigue lo que comparte la comunidad.',
                 ),
-                src: '/images/app/eventos.webp',
+                src: '/images/app/eventos-signature.webp',
                 alt: t(
                     'Pantalla de Eventos de la app con las próximas carreras y sus distancias',
                 ),
@@ -106,7 +106,7 @@ const screens = computed(
                 text: t(
                     'Gira cada tag para ver su frente y su reverso, elige tu diseño y cómpralo desde el teléfono.',
                 ),
-                src: '/images/app/coleccion.webp',
+                src: '/images/app/coleccion-signature.webp',
                 alt: t(
                     'Pantalla de una colección en la app con el tag en primer plano y sus diseños',
                 ),
@@ -238,7 +238,7 @@ const faqs = computed(() => [
                 </div>
                 <div class="ap-fan__side ap-fan__side--r">
                     <PhoneFrame
-                        src="/images/app/coleccion.webp"
+                        src="/images/app/coleccion-signature.webp"
                         :alt="$t('Pantalla de una colección de tags en la app')"
                         tilt="right"
                         eager

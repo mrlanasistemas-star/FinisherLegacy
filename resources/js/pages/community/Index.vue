@@ -232,7 +232,7 @@ const myProfileUrl = computed(() =>
             <template #visual>
                 <div class="relative flex items-end justify-center gap-5">
                     <PhoneFrame
-                        src="/images/app/eventos.webp"
+                        src="/images/app/eventos-signature.webp"
                         :alt="
                             $t('Pantalla de eventos en la app Finisher Legacy')
                         "

@@ -352,7 +352,7 @@ onBeforeUnmount(() => {
                     </div>
                     <div class="w-[52%] shrink-0">
                         <PhoneFrame
-                            src="/images/app/coleccion.webp"
+                            src="/images/app/coleccion-signature.webp"
                             :alt="
                                 $t(
                                     'Pantalla de la app Finisher Legacy con la colección Signature',
@@ -540,7 +540,7 @@ onBeforeUnmount(() => {
                                         class="absolute top-[8%] right-[7%] w-[36%] sm:top-[6%] sm:w-[31%]"
                                     >
                                         <PhoneFrame
-                                            src="/images/app/activar.webp"
+                                            src="/images/app/activar-signature.webp"
                                             :alt="
                                                 $t(
                                                     'Pantalla de activación en la app: acerca el tag a tu teléfono',
