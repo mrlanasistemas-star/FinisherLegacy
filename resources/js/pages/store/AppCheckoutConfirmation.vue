@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Confirmation of the in-app OpenPay checkout (3D Secure lands here too —
+ * Confirmation of the in-app checkout (Stripe/OpenPay 3D Secure lands here too —
  * AppCheckoutController::confirmationInApp). Same page as the web
  * confirmation (server state only, polling), without site chrome; a
  * confirmed payment sends the shopper back to the app by itself, and the

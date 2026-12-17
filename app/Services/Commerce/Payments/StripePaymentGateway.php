@@ -6,6 +6,7 @@ use App\Contracts\Commerce\ResumablePaymentGateway;
 use App\Enums\PaymentStatus;
 use App\Exceptions\InvalidPaymentWebhookSignatureException;
 use App\Exceptions\PaymentGatewayNotConfiguredException;
+use App\Exceptions\PaymentRefundException;
 use App\Exceptions\UnhandledPaymentWebhookEventException;
 use App\Models\Order;
 use App\Models\Payment;
@@ -14,6 +15,7 @@ use App\Support\Commerce\PaymentWebhookOutcome;
 use Illuminate\Http\Request;
 use Stripe\Charge;
 use Stripe\Event;
+use Stripe\Exception\ApiErrorException;
 use Stripe\Exception\SignatureVerificationException;
 use Stripe\PaymentIntent;
 use Stripe\StripeClient;
@@ -29,11 +31,18 @@ use UnexpectedValueException;
  * expected path in dev/test/CI without real keys; the SDK calls themselves
  * are real and ready the moment keys are set via env.
  *
- * This is the gateway the mobile app uses: the returned `client_secret` is
- * consumed by `@stripe/stripe-react-native`'s PaymentSheet, card data goes
- * straight from the device to Stripe and never touches Laravel. The Order
- * is only ever marked paid by the signed webhook or by fetchOutcome()'s
- * server-to-server read — never by the client's own claim.
+ * Primary gateway of every web purchase (Payment Element on /checkout,
+ * /pago/app/{token}, photos, cheer messages, space expansions); the
+ * returned `client_secret` can also feed a native PaymentSheet. Card data
+ * goes straight from the browser/device to Stripe and never touches
+ * Laravel. The Order is only ever marked paid by the signed webhook or by
+ * fetchOutcome()'s server-to-server read — never by the client's own claim.
+ *
+ * NO "meses sin intereses": card installments are explicitly disabled on
+ * every PaymentIntent (`payment_method_options.card.installments.enabled =
+ * false`) — the business charges in a single payment only. Only `card` is
+ * offered (Apple Pay / Google Pay ride on it): asynchronous methods like
+ * OXXO would settle days after the order's stock reservation expires.
  */
 class StripePaymentGateway implements ResumablePaymentGateway
 {
@@ -51,15 +60,33 @@ class StripePaymentGateway implements ResumablePaymentGateway
 
     public function createPayment(Order $order, array $paymentData = []): OnlinePaymentIntent
     {
-        $intent = $this->client()->paymentIntents->create([
+        $email = $order->customer_snapshot['email'] ?? $order->user?->email;
+
+        $intent = $this->client()->paymentIntents->create(array_filter([
+            // Always the Order's own server-computed total — never a value
+            // from the browser.
             'amount' => $order->total_minor,
             'currency' => strtolower($order->currency),
+            'description' => mb_substr(config('finisher.payments.merchant_display_name', 'Finisher Legacy')." · Pedido {$order->order_number}", 0, 250),
             'metadata' => [
                 'order_uuid' => $order->uuid,
                 'order_number' => $order->order_number,
+                'payment_uuid' => (string) ($paymentData['payment_uuid'] ?? ''),
             ],
-            'automatic_payment_methods' => ['enabled' => true],
-        ], [
+            // Card only (wallets included). See the class doc: no OXXO /
+            // delayed methods while orders hold a short stock reservation.
+            'payment_method_types' => ['card'],
+            'payment_method_options' => [
+                'card' => [
+                    // Sin meses sin intereses: single payment only.
+                    'installments' => ['enabled' => false],
+                    // 3D Secure is requested by Stripe/the bank when needed.
+                    'request_three_d_secure' => 'automatic',
+                ],
+            ],
+            // Stripe emails its own receipt when enabled in the dashboard.
+            'receipt_email' => is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : null,
+        ], fn ($value) => $value !== null), [
             // Stripe-side idempotency on top of our own Payment reservation:
             // a retried create for the same local Payment row never makes a
             // second intent.
@@ -112,6 +139,69 @@ class StripePaymentGateway implements ResumablePaymentGateway
     }
 
     /**
+     * Full refund of a paid Stripe payment (admin "Reembolsar"). Stripe is
+     * asked to refund (idempotent per Payment), then the charge is re-read
+     * and THAT state is returned — RefundOnlinePayment applies it through
+     * ProcessPaymentWebhook, the same path as the `charge.refunded` webhook.
+     */
+    public function refundPayment(Payment $payment, string $reason): PaymentWebhookOutcome
+    {
+        $client = $this->client();
+        $intent = $client->paymentIntents->retrieve((string) $payment->provider_reference, ['expand' => ['latest_charge']]);
+        $charge = $intent->latest_charge;
+
+        if (! $charge instanceof Charge) {
+            throw new PaymentRefundException(__('Stripe no tiene un cargo cobrado para este pago.'));
+        }
+
+        if (! $charge->refunded) {
+            try {
+                $client->refunds->create([
+                    'payment_intent' => $intent->id,
+                    'reason' => 'requested_by_customer',
+                    'metadata' => [
+                        'order_uuid' => (string) $payment->order?->uuid,
+                        'reason' => mb_substr($reason, 0, 450),
+                    ],
+                ], ['idempotency_key' => 'refund-'.$payment->uuid]);
+            } catch (ApiErrorException $e) {
+                throw new PaymentRefundException(__('Stripe rechazó el reembolso: :reason', ['reason' => $e->getMessage()]));
+            }
+
+            $charge = $client->charges->retrieve($charge->id);
+        }
+
+        return new PaymentWebhookOutcome(
+            provider: 'stripe',
+            eventId: "refund:{$charge->id}:{$charge->amount_refunded}",
+            providerReference: $intent->id,
+            status: $charge->refunded ? PaymentStatus::Refunded : ($charge->amount_refunded > 0 ? PaymentStatus::PartiallyRefunded : PaymentStatus::Paid),
+            amountMinor: (int) $charge->amount,
+            currency: strtoupper($charge->currency),
+            rawPayload: ['provider_status' => $charge->refunded ? 'refunded' : 'refund_pending'],
+            providerStatus: $charge->refunded ? 'refunded' : 'refund_pending',
+            orderUuid: $this->orderUuidFrom($intent),
+            refundedMinor: (int) $charge->amount_refunded,
+        );
+    }
+
+    /**
+     * Stripe's own receipt page for a paid payment (`charge.receipt_url`),
+     * null when Stripe has none yet.
+     */
+    public function receiptUrl(Payment $payment): ?string
+    {
+        if (blank($payment->provider_reference)) {
+            return null;
+        }
+
+        $intent = $this->client()->paymentIntents->retrieve((string) $payment->provider_reference, ['expand' => ['latest_charge']]);
+        $charge = $intent->latest_charge;
+
+        return $charge instanceof Charge && is_string($charge->receipt_url) ? $charge->receipt_url : null;
+    }
+
+    /**
      * Maps a PaymentIntent's live status (not a webhook event type) —
      * `processing` stays Pending with `provider_status` recorded so the app
      * can say "tu pago se está procesando" instead of "pendiente".
@@ -138,12 +228,23 @@ class StripePaymentGateway implements ResumablePaymentGateway
     }
 
     /**
-     * Web Payment Element needs the publishable key and a secret key; the
-     * webhook secret is what makes "paid" possible at all.
+     * Web Payment Element needs the publishable key and a secret key. The
+     * webhook secret is strongly recommended (dashboard refunds, late 3DS
+     * results) but no longer blocks checkout: the confirmation page re-reads
+     * the PaymentIntent server to server (SyncOnlinePayment).
      */
     public function isReadyForCheckout(): bool
     {
-        return filled(config('finisher.payments.stripe.key')) && $this->isConfigured();
+        return filled(config('finisher.payments.stripe.key')) && filled(config('finisher.payments.stripe.secret'));
+    }
+
+    /**
+     * Protected so a test double can override it without real keys or
+     * network access; public callers (invoices) use stripe().
+     */
+    public function stripe(): StripeClient
+    {
+        return $this->client();
     }
 
     private function intentPayload(PaymentIntent $intent): OnlinePaymentIntent

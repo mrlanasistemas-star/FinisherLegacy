@@ -187,9 +187,9 @@ class CheckoutController extends Controller
     {
         Gate::authorize('view', $order);
 
-        // OpenPay has no client-side confirmation: while the attempt is
-        // still pending, re-read the charge at most every few seconds so
-        // the page doesn't depend on the webhook being configured.
+        // While the attempt is still pending, re-read it from the provider
+        // at most every few seconds so the page doesn't depend on the
+        // webhook being configured (or delayed).
         if (Cache::add("checkout.openpay-sync.{$order->id}", true, now()->addSeconds(8))) {
             $this->syncOpenPay($order, $sync);
         }
@@ -246,16 +246,17 @@ class CheckoutController extends Controller
     }
 
     /**
-     * Re-reads the latest pending OpenPay attempt from OpenPay's API and
-     * applies it through the same path a webhook takes. Never throws: the
-     * webhook (or the next poll) settles it if OpenPay is unreachable.
+     * Re-reads the latest pending Stripe/OpenPay attempt from the provider's
+     * API and applies it through the same path a webhook takes. Never
+     * throws: the webhook (or the next poll) settles it if the provider is
+     * unreachable. (Name kept: subclasses and tests call it.)
      */
     protected function syncOpenPay(Order $order, SyncOnlinePayment $sync): void
     {
         $latest = $order->latestPayment()->first();
 
         if ($latest === null
-            || $latest->provider->value !== 'openpay'
+            || ! in_array($latest->provider->value, ['openpay', 'stripe'], true)
             || blank($latest->provider_reference)
             || ! in_array($latest->status, [PaymentStatus::Pending, PaymentStatus::Authorized], true)) {
             return;

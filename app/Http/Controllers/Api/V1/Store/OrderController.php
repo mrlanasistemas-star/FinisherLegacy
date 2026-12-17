@@ -42,9 +42,9 @@ class OrderController extends Controller
     }
 
     /**
-     * What the app polls after the in-app OpenPay checkout closes. While the
-     * latest OpenPay attempt is still pending, the charge is re-read from
-     * OpenPay (server to server, at most every few seconds per Order) and
+     * What the app polls after the in-app web checkout closes. While the
+     * latest Stripe/OpenPay attempt is still pending, it is re-read from the
+     * provider (server to server, at most every few seconds per Order) and
      * applied through the webhook path — so the answer never depends on the
      * browser redirect, nor on the webhook being configured yet.
      */
@@ -55,7 +55,7 @@ class OrderController extends Controller
         $latest = $order->latestPayment()->first();
 
         if ($latest !== null
-            && $latest->provider->value === 'openpay'
+            && in_array($latest->provider->value, ['openpay', 'stripe'], true)
             && filled($latest->provider_reference)
             && in_array($latest->status, [PaymentStatus::Pending, PaymentStatus::Authorized], true)
             && Cache::add("api.orders.openpay-sync.{$order->id}", true, now()->addSeconds(4))) {

@@ -164,14 +164,16 @@ return [
     | secret (brief §71: "no inventar credenciales"), so both stay
     | NotConfigured stubs in dev/test/CI until real keys are set via env.
     | `default_gateway` is which one the web checkout / CreateOnlinePayment
-    | use when the caller doesn't pick one — OpenPay (Openpay.js card form)
-    | is the primary web gateway; Stripe stays available. Admins can
-    | override the gateway and the OpenPay keys in /admin/configuracion/pagos
+    | use when the caller doesn't pick one — Stripe (Payment Element) is the
+    | primary gateway for every web purchase (tienda, pago desde la app,
+    | fotos, mensajes de ánimo, ampliaciones de espacio); OpenPay stays
+    | selectable as a secondary option. Admins can override the gateway and
+    | both providers' keys in /admin/configuracion/pagos
     | (App\Services\Commerce\Payments\PaymentSettings merges those DB values
-    | over these at boot; the private key is stored encrypted).
+    | over these at boot; secret keys are stored encrypted). See docs/STRIPE.md.
     */
     'payments' => [
-        'default_gateway' => env('FINISHER_PAYMENT_GATEWAY', 'openpay'),
+        'default_gateway' => env('FINISHER_PAYMENT_GATEWAY', 'stripe'),
 
         // Gateway for `POST /api/v1/orders/{uuid}/payments/online` when the
         // client doesn't name one. OpenPay is the only live gateway (the app
@@ -182,10 +184,25 @@ return [
 
         'merchant_display_name' => env('FINISHER_MERCHANT_DISPLAY_NAME', 'Finisher Legacy'),
 
+        // pk_… (publishable, goes to the browser), sk_… / rk_… (secret,
+        // server only) and whsec_… (webhook signing secret). Test vs live is
+        // read from the key prefix (pk_test_ / pk_live_).
         'stripe' => [
             'key' => env('STRIPE_KEY'),
             'secret' => env('STRIPE_SECRET'),
             'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+        ],
+
+        // Comprobantes / facturas (docs/STRIPE.md §Facturas):
+        // - stripe_enabled: every paid Stripe order gets a Stripe Invoice
+        //   marked paid (hosted page + PDF) — the customer's receipt.
+        // - requests_enabled: checkout shows "Necesito factura" to capture
+        //   the CFDI data (RFC, razón social, régimen, uso, CP). The CFDI
+        //   itself is stamped by a PAC (App\Contracts\Commerce\CfdiIssuer)
+        //   or uploaded by staff from the admin order page.
+        'invoices' => [
+            'stripe_enabled' => (bool) env('FINISHER_STRIPE_INVOICES', true),
+            'requests_enabled' => (bool) env('FINISHER_INVOICE_REQUESTS', true),
         ],
 
         // Country codes match what Openpay\Data\Openpay::getInstance()

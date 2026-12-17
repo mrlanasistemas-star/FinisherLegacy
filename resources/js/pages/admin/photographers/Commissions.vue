@@ -246,8 +246,8 @@ const sourceLabel: Record<string, string> = {
                 <p
                     class="flex items-center gap-1.5 text-xs text-muted-foreground"
                 >
-                    <CreditCard class="size-3.5" /> Comisión de pasarela
-                    (OpenPay)
+                    <CreditCard class="size-3.5" /> Comisión de pasarela (Stripe
+                    / OpenPay)
                 </p>
                 <p
                     v-if="current.gateway_fee_configured"
@@ -343,7 +343,7 @@ const sourceLabel: Record<string, string> = {
                         />
                     </div>
                     <div class="grid gap-1.5">
-                        <Label for="g-gw-pct">Pasarela OpenPay (%)</Label>
+                        <Label for="g-gw-pct">Pasarela de pago (%)</Label>
                         <Input
                             id="g-gw-pct"
                             v-model="globalForm.gateway_fee_percent"
@@ -359,7 +359,7 @@ const sourceLabel: Record<string, string> = {
                     </div>
                     <div class="grid gap-1.5">
                         <Label for="g-gw-fix"
-                            >Pasarela OpenPay, cargo fijo por pago (MXN)</Label
+                            >Pasarela de pago, cargo fijo por pago (MXN)</Label
                         >
                         <Input
                             id="g-gw-fix"
@@ -400,8 +400,9 @@ const sourceLabel: Record<string, string> = {
                 </div>
                 <p class="text-xs text-muted-foreground">
                     Deja la pasarela vacía si aún no conoces la tarifa
-                    contratada con OpenPay. Los fotógrafos afectados reciben un
-                    aviso en la app y por correo con la fecha de vigencia.
+                    contratada con la pasarela (Stripe). Los fotógrafos
+                    afectados reciben un aviso en la app y por correo con la
+                    fecha de vigencia.
                 </p>
                 <Button
                     type="submit"

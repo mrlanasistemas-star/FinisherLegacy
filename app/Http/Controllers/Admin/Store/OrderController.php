@@ -194,14 +194,13 @@ class OrderController extends Controller
                 'amount_minor' => $payment->amount_minor,
                 'reference' => $payment->provider_reference,
                 'paid_at' => $payment->paid_at?->toDateTimeString(),
-                // Only a confirmed OpenPay card charge is refunded from here;
-                // historical Stripe charges are refunded in Stripe's dashboard.
-                'refundable' => $payment->provider === PaymentProvider::OpenPay
+                // A confirmed Stripe/OpenPay card charge is refunded from here
+                // (full amount); partial refunds from the provider's dashboard.
+                'refundable' => in_array($payment->provider, [PaymentProvider::Stripe, PaymentProvider::OpenPay], true)
                     && $payment->status === PaymentStatus::Paid
                     && filled($payment->provider_reference),
                 'refund_hint' => match (true) {
                     $payment->status !== PaymentStatus::Paid => null,
-                    $payment->provider === PaymentProvider::Stripe => 'Reembolsar desde el panel de Stripe.',
                     $payment->provider === PaymentProvider::Manual => 'Pago manual: devuelve el dinero por el mismo medio.',
                     in_array($payment->provider, [PaymentProvider::AppStore, PaymentProvider::GooglePlay], true) => 'Compra dentro de la app: el reembolso lo hace la tienda.',
                     default => null,

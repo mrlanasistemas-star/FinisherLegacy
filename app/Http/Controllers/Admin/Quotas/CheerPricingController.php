@@ -67,7 +67,7 @@ class CheerPricingController extends Controller
                 'free_messages' => (int) config('training.cheers.max_messages_per_link', 200),
                 'link_cap' => (int) config('training.cheers.max_messages_per_link', 200),
             ],
-            'payment_ready' => $payments->openpayOnly()['provider'] !== null,
+            'payment_ready' => $payments->hosted()['provider'] !== null,
             'card_product' => [
                 'published' => $cardProduct !== null,
                 'active_cards' => LegacyTag::query()->where('purpose', LegacyTagPurpose::Cheer->value)->where('status', LegacyTagStatus::Activated->value)->whereNotNull('cheer_link_id')->count(),

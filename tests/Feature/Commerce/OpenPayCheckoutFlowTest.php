@@ -113,11 +113,11 @@ test('OpenPay is the default web gateway and only public keys reach the checkout
         ->and(json_encode($options))->not->toContain('sk_test');
 });
 
-test('the config default for the web gateway is openpay; the mobile API keeps Stripe', function () {
+test('the config default for the web gateway is stripe; the mobile API default is unchanged', function () {
     $file = file_get_contents(config_path('finisher.php'));
 
-    expect($file)->toContain("env('FINISHER_PAYMENT_GATEWAY', 'openpay')")
-        ->and($file)->toContain("env('FINISHER_API_PAYMENT_GATEWAY', 'stripe')");
+    expect($file)->toContain("env('FINISHER_PAYMENT_GATEWAY', 'stripe')")
+        ->and($file)->toContain("env('FINISHER_API_PAYMENT_GATEWAY', 'openpay')");
 });
 
 test('a card charge without 3DS is confirmed right away by re-reading the charge from OpenPay', function () {

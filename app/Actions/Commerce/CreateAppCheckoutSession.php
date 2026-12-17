@@ -18,9 +18,10 @@ use Illuminate\Support\Str;
 
 /**
  * `POST /api/v1/orders/{uuid}/checkout-session` — mints the one-time URL
- * the mobile app opens in an in-app browser to pay an Order with the
- * OpenPay web checkout (Openpay.js tokenization + device_session_id +
- * 3D Secure). Card data never touches the app or Laravel.
+ * the mobile app opens in an in-app browser to pay an Order with the web
+ * checkout of the active gateway — Stripe Payment Element by default
+ * (3D Secure handled by Stripe), OpenPay card form as fallback. Card data
+ * never touches the app or Laravel.
  *
  * The token is 64 random characters; only its SHA-256 is stored. It
  * expires after `finisher.payments.app_checkout.token_ttl_minutes`, is
@@ -30,7 +31,7 @@ use Illuminate\Support\Str;
  *
  * Refuses up front what the checkout would refuse anyway, so the app can
  * show the right state without opening a browser: paid, expired, not
- * payable, digital goods (store policies) and "OpenPay not configured".
+ * payable, digital goods (store policies) and "no gateway configured".
  */
 class CreateAppCheckoutSession
 {
@@ -62,8 +63,12 @@ class CreateAppCheckoutSession
             throw new OrderNotAppPayableException;
         }
 
-        if ($this->payments->openpayOnly()['provider'] !== 'openpay') {
-            throw new PaymentGatewayNotConfiguredException('openpay');
+        // Whichever web gateway is active (Stripe by default, OpenPay as
+        // fallback) — the in-app browser page renders the matching form.
+        $provider = $this->payments->hosted()['provider'];
+
+        if ($provider === null) {
+            throw new PaymentGatewayNotConfiguredException((string) config('finisher.payments.default_gateway', 'stripe'));
         }
 
         $token = Str::random(64);

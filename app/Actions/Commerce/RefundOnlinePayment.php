@@ -11,30 +11,34 @@ use App\Exceptions\PaymentRefundException;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\Commerce\Payments\OpenPayPaymentGateway;
+use App\Services\Commerce\Payments\StripePaymentGateway;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Admin "Reembolsar" for an OpenPay card payment (full amount only).
+ * Admin "Reembolsar" for a Stripe or OpenPay card payment (full amount
+ * only; partial refunds are done in the provider's dashboard and arrive by
+ * webhook).
  *
  * - The Payment row is locked for the whole operation, so a double click
  *   or two operators at once can never refund twice: the second request
  *   waits, then sees the payment already `refunded` and stops.
- * - Nothing is marked refunded locally on our own word: OpenPay is asked
- *   to refund, the charge is re-read, and THAT state goes through
+ * - Nothing is marked refunded locally on our own word: the provider is
+ *   asked to refund, the charge is re-read, and THAT state goes through
  *   ProcessPaymentWebhook — the same path as the `charge.refunded`
  *   webhook — so the order status, stock release, photo-space revocation
  *   and the customer email behave exactly as for a dashboard refund.
- * - If OpenPay already shows the charge refunded (a previous attempt that
- *   died before saving), no second refund is requested; its state is
- *   just applied.
+ * - If the provider already shows the charge refunded (a previous attempt
+ *   that died before saving), no second refund is requested; its state is
+ *   just applied. Stripe refunds also carry an idempotency key per Payment.
  *
- * Stripe payments (historical only) and manual payments are refunded
- * outside the app — this action refuses them.
+ * Manual and in-app-store payments are refunded outside the app — this
+ * action refuses them.
  */
 class RefundOnlinePayment
 {
     public function __construct(
         private readonly OpenPayPaymentGateway $openpay,
+        private readonly StripePaymentGateway $stripe,
         private readonly ProcessPaymentWebhook $process,
     ) {}
 
@@ -43,9 +47,11 @@ class RefundOnlinePayment
         return DB::transaction(function () use ($payment, $actor, $reason) {
             $payment = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
 
-            if ($payment->provider !== PaymentProvider::OpenPay || blank($payment->provider_reference)) {
-                throw new PaymentRefundException(__('Solo los pagos con tarjeta por OpenPay se reembolsan desde aquí.'));
+            if (! in_array($payment->provider, [PaymentProvider::Stripe, PaymentProvider::OpenPay], true) || blank($payment->provider_reference)) {
+                throw new PaymentRefundException(__('Solo los pagos con tarjeta (Stripe u OpenPay) se reembolsan desde aquí.'));
             }
+
+            $name = $payment->provider === PaymentProvider::Stripe ? 'Stripe' : 'OpenPay';
 
             if ($payment->status === PaymentStatus::Refunded) {
                 throw new PaymentRefundException(__('Este pago ya fue reembolsado.'));
@@ -55,28 +61,29 @@ class RefundOnlinePayment
                 throw new PaymentRefundException(__('Solo se puede reembolsar un pago confirmado.'));
             }
 
+            $description = $reason !== null && $reason !== '' ? $reason : "Reembolso {$payment->order?->order_number}";
+
             try {
-                $outcome = $this->openpay->refundCharge(
-                    $payment,
-                    $reason !== null && $reason !== '' ? $reason : "Reembolso {$payment->order?->order_number}",
-                );
+                $outcome = $payment->provider === PaymentProvider::Stripe
+                    ? $this->stripe->refundPayment($payment, $description)
+                    : $this->openpay->refundCharge($payment, $description);
 
                 $this->process->handle($outcome);
             } catch (PaymentGatewayNotConfiguredException) {
-                throw new PaymentRefundException(__('OpenPay no está configurado. Revisa Configuración → Pagos.'));
+                throw new PaymentRefundException(__(':provider no está configurado. Revisa Configuración → Pagos.', ['provider' => $name]));
             } catch (PaymentAmountMismatchException) {
-                throw new PaymentRefundException(__('OpenPay reporta un monto distinto al del pago. Revisa el cargo en el panel de OpenPay.'));
+                throw new PaymentRefundException(__(':provider reporta un monto distinto al del pago. Revisa el cargo en su panel.', ['provider' => $name]));
             } catch (ApiException $e) {
                 throw new PaymentRefundException($e->getMessage());
             }
 
             $payment->refresh();
 
-            // OpenPay accepted the request but does not (yet) show the
+            // The provider accepted the request but does not (yet) show the
             // charge refunded: nothing changes here; the webhook will
-            // apply it when OpenPay reports it.
+            // apply it when the provider reports it.
             if ($payment->status !== PaymentStatus::Refunded) {
-                throw new PaymentRefundException(__('OpenPay todavía no confirma el reembolso. El pedido se actualizará en cuanto OpenPay lo notifique.'));
+                throw new PaymentRefundException(__(':provider todavía no confirma el reembolso. El pedido se actualizará en cuanto lo notifique.', ['provider' => $name]));
             }
 
             activity('payments')
@@ -90,7 +97,7 @@ class RefundOnlinePayment
                     'provider_reference' => $payment->provider_reference,
                     'reason' => $reason,
                 ])
-                ->log('Reembolsó un pago con OpenPay');
+                ->log("Reembolsó un pago con {$name}");
 
             return $payment;
         });

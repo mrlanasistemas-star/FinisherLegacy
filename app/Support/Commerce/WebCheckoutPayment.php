@@ -5,18 +5,21 @@ namespace App\Support\Commerce;
 use App\Services\Commerce\Payments\StripePaymentGateway;
 
 /**
- * Which online method the web checkout shows (spec §24-§26): the
- * configured `default_gateway` (OpenPay by default) when it has keys,
- * otherwise whichever of Stripe / OpenPay is ready. The mobile app's
- * in-app checkout uses openpayOnly(). Only public, client-side values
- * ever leave this class — never a secret key.
+ * Which online method a web payment page shows (spec §24-§26): the
+ * configured `default_gateway` (Stripe by default) when it has keys,
+ * otherwise whichever of Stripe / OpenPay is ready. Every web payment
+ * page uses it — the store checkout, the mobile app's one-time checkout
+ * (`/pago/app/{token}`), cheer messages, photos and space expansions —
+ * so switching the gateway in /admin/configuracion/pagos moves all of
+ * them at once. Only public, client-side values ever leave this class —
+ * never a secret key.
  */
 final class WebCheckoutPayment
 {
     public function __construct(private readonly StripePaymentGateway $stripe) {}
 
     /**
-     * @return array{provider: 'stripe'|'openpay'|null, publishable_key: string|null, openpay: array{merchant_id: string, public_key: string, sandbox: bool}|null}
+     * @return array{provider: 'stripe'|'openpay'|null, publishable_key: string|null, openpay: array{merchant_id: string, public_key: string, sandbox: bool}|null, test_mode: bool}
      */
     public function options(): array
     {
@@ -25,35 +28,38 @@ final class WebCheckoutPayment
         $preferred = (string) config('finisher.payments.default_gateway', 'stripe');
 
         $provider = match (true) {
+            $preferred === 'stripe' && $stripeReady => 'stripe',
             $preferred === 'openpay' && $openpay !== null => 'openpay',
             $stripeReady => 'stripe',
             $openpay !== null => 'openpay',
             default => null,
         };
 
+        $publishable = (string) config('finisher.payments.stripe.key');
+
         return [
             'provider' => $provider,
-            'publishable_key' => $provider === 'stripe' ? (string) config('finisher.payments.stripe.key') : null,
+            'publishable_key' => $provider === 'stripe' ? $publishable : null,
             'openpay' => $provider === 'openpay' ? $openpay : null,
+            // "Modo de prueba" ribbon on the payment pages.
+            'test_mode' => match ($provider) {
+                'stripe' => ! str_starts_with($publishable, 'pk_live_'),
+                'openpay' => (bool) ($openpay['sandbox'] ?? true),
+                default => false,
+            },
         ];
     }
 
     /**
-     * The mobile app's in-app checkout (store/AppCheckout) always charges
-     * with OpenPay — the one gateway the app uses — whatever the web's
-     * `default_gateway` is. Same shape as options().
+     * Hosted payment pages outside the store checkout (the app's one-time
+     * checkout, cheer messages). Same choice as the web checkout — kept as
+     * its own name so callers read clearly.
      *
-     * @return array{provider: 'openpay'|null, publishable_key: null, openpay: array{merchant_id: string, public_key: string, sandbox: bool}|null}
+     * @return array{provider: 'stripe'|'openpay'|null, publishable_key: string|null, openpay: array{merchant_id: string, public_key: string, sandbox: bool}|null, test_mode: bool}
      */
-    public function openpayOnly(): array
+    public function hosted(): array
     {
-        $openpay = $this->openpayConfig();
-
-        return [
-            'provider' => $openpay !== null ? 'openpay' : null,
-            'publishable_key' => null,
-            'openpay' => $openpay,
-        ];
+        return $this->options();
     }
 
     /**

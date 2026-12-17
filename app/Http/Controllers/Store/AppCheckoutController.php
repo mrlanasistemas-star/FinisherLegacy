@@ -17,18 +17,21 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The OpenPay web checkout as the mobile app opens it, inside an in-app
- * browser (expo-web-browser `openAuthSessionAsync`) — docs/renovacion/pagos.md.
+ * The web checkout as the mobile app opens it, inside an in-app browser
+ * (expo-web-browser `openAuthSessionAsync`) — docs/renovacion/pagos.md,
+ * docs/STRIPE.md.
  *
  *   GET  /pago/app/{token}                       burns the one-time token, scoped session
- *   GET  /pago/app/pedido/{order}                payment step (OpenPay card form, no site chrome)
- *   POST /pago/app/pedido/{order}/cargo          Openpay.js token + device_session_id, charge
+ *   GET  /pago/app/pedido/{order}                payment step (Stripe Payment Element by
+ *                                                default, OpenPay card form as fallback; no site chrome)
+ *   POST /pago/app/pedido/{order}/cargo          Stripe: creates/resumes the PaymentIntent
+ *                                                (client_secret); OpenPay: token + device_session_id, charge
  *   GET  /pago/app/pedido/{order}/confirmacion   3D Secure return + server-state confirmation
  *   GET  /pago/app/pedido/{order}/estado         confirmation poll
  *
  * Same pages, Actions and rules as the web checkout (amount from the
- * Order, charge re-read from OpenPay, nothing marked paid from a
- * redirect). The differences: OpenPay always, no navbar/footer, and every
+ * Order, attempt re-read from the provider, nothing marked paid from a
+ * redirect). The differences: no navbar/footer, and every
  * exit goes to the app's deep link `finisherlegacy://checkout/return?order={uuid}`
  * — which the app never trusts either: it re-reads GET /api/v1/orders/{uuid}.
  */
@@ -70,7 +73,7 @@ class AppCheckoutController extends CheckoutController
 
         return Inertia::render('store/AppCheckout', [
             ...$this->paymentPageProps($request, $order, [
-                ...$payments->openpayOnly(),
+                ...$payments->hosted(),
                 'expiry_minutes' => (int) config('finisher.commerce.order_payment_expiry_minutes', 60),
             ]),
             'app' => $this->appProps($order),
@@ -90,7 +93,7 @@ class AppCheckoutController extends CheckoutController
             $order,
             $createPayment,
             $sync,
-            $payments->openpayOnly()['provider'],
+            $payments->hosted()['provider'],
             route('store.app-checkout.confirmation', $order->uuid),
         );
     }

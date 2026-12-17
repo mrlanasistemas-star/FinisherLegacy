@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin\Store;
 use App\Actions\Commerce\RefundOnlinePayment;
 use App\Actions\Commerce\RegisterManualPayment;
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentProvider;
 use App\Exceptions\Api\ApiException;
 use App\Exceptions\PaymentRefundException;
 use App\Http\Controllers\Controller;
@@ -84,8 +85,8 @@ class PaymentController extends Controller
     }
 
     /**
-     * Full OpenPay refund (`payments.refund`). The order changes only when
-     * OpenPay confirms it — see App\Actions\Commerce\RefundOnlinePayment.
+     * Full Stripe/OpenPay refund (`payments.refund`). The order changes only
+     * when the provider confirms it — see App\Actions\Commerce\RefundOnlinePayment.
      */
     public function refund(Request $request, Order $order, Payment $payment, RefundOnlinePayment $refund): RedirectResponse
     {
@@ -96,9 +97,10 @@ class PaymentController extends Controller
         ]);
 
         try {
-            $refund->handle($payment, $request->user(), $data['reason'] ?? null);
+            $refunded = $refund->handle($payment, $request->user(), $data['reason'] ?? null);
+            $provider = $refunded->provider === PaymentProvider::Stripe ? 'Stripe' : 'OpenPay';
 
-            Inertia::flash('toast', ['type' => 'success', 'message' => 'Reembolso confirmado por OpenPay.']);
+            Inertia::flash('toast', ['type' => 'success', 'message' => "Reembolso confirmado por {$provider}."]);
         } catch (PaymentRefundException $e) {
             Inertia::flash('toast', ['type' => 'error', 'message' => $e->getMessage()]);
         }

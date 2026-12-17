@@ -69,7 +69,7 @@ class CheerPublicController extends Controller
             'via' => $channel->value,
             'pricing' => [
                 ...$decision->toPublic(),
-                'payment_available' => $payments->openpayOnly()['provider'] !== null,
+                'payment_available' => $payments->hosted()['provider'] !== null,
             ],
         ])->toResponse($request);
 

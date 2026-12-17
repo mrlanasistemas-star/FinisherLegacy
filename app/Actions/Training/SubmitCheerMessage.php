@@ -225,7 +225,7 @@ class SubmitCheerMessage
         }
 
         // Fail before storing anything when the site cannot charge (no OpenPay keys).
-        if ($decision->requiresPayment() && $this->payments->openpayOnly()['provider'] === null) {
+        if ($decision->requiresPayment() && $this->payments->hosted()['provider'] === null) {
             throw ValidationException::withMessages(['form' => __('Por ahora no podemos cobrar mensajes adicionales. Intenta más tarde.')]);
         }
     }

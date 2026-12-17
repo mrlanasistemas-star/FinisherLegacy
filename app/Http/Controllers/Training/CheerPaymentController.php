@@ -64,7 +64,7 @@ class CheerPaymentController extends CheckoutController
             return redirect()->route('cheer.payment.confirmation', ['token' => $token, 'order' => $order->uuid]);
         }
 
-        return Inertia::render('training/CheerPayment', $this->pageProps($link, $message, $order, $presenter, 'pay', $payments->openpayOnly()));
+        return Inertia::render('training/CheerPayment', $this->pageProps($link, $message, $order, $presenter, 'pay', $payments->hosted()));
     }
 
     public function charge(Request $request, string $token, Order $order, CreateOnlinePayment $createPayment, WebCheckoutPayment $payments, SyncOnlinePayment $sync): JsonResponse
@@ -76,7 +76,7 @@ class CheerPaymentController extends CheckoutController
             $order,
             $createPayment,
             $sync,
-            $payments->openpayOnly()['provider'],
+            $payments->hosted()['provider'],
             route('cheer.payment.confirmation', ['token' => $token, 'order' => $order->uuid]),
         );
     }

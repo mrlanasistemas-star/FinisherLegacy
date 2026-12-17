@@ -78,6 +78,8 @@ const props = defineProps<{
             sandbox: boolean;
         } | null;
         expiry_minutes: number;
+        /** pk_test_/sandbox keys: payment pages show a test-mode hint. */
+        test_mode?: boolean;
     };
     order: CheckoutOrderState | null;
     /** Set when rendered inside the mobile app (store/AppCheckout). */
@@ -147,10 +149,15 @@ function placeOrder() {
 const paymentState = ref<
     'loading' | 'ready' | 'processing' | 'error' | 'unavailable'
 >('loading');
+// Where Stripe sends the shopper back after a bank (3DS) page: the
+// confirmation of THIS checkout (web or in-app browser).
 const returnUrl = computed(() =>
     typeof window === 'undefined' || !props.order
         ? ''
-        : `${window.location.origin}/checkout/${props.order.uuid}/confirmacion`,
+        : `${window.location.origin}${
+              props.app?.urls.confirmation ??
+              `/checkout/${props.order.uuid}/confirmacion`
+          }`,
 );
 
 function goToConfirmation() {
@@ -509,8 +516,7 @@ const lineDetails = (line: Line) =>
                                             ><Money
                                                 :minor="shipping_fee_minor ?? 0"
                                                 :currency="currency"
-                                        /></span
-                                        >
+                                        /></span>
                                     </span>
                                 </button>
                             </div>
@@ -680,6 +686,8 @@ const lineDetails = (line: Line) =>
                                 :amount-label="amountLabel"
                                 :email="contact.email"
                                 :name="contact.name"
+                                :payment-url="app?.urls.online_payment"
+                                :test-mode="payment.test_mode"
                                 @state="(s) => (paymentState = s)"
                                 @succeeded="goToConfirmation"
                             />

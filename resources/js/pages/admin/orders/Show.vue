@@ -169,7 +169,7 @@ const providerLabel: Record<string, string> = {
     google_play: 'Google Play',
 };
 
-// Full OpenPay refund. The order only changes when OpenPay confirms it
+// Full Stripe/OpenPay refund. The order only changes when the gateway confirms it
 // (the server re-reads the charge); the dialog is the explicit confirmation.
 const refunding = ref<PaymentRow | null>(null);
 const refundForm = useForm({ reason: '' });
@@ -759,10 +759,16 @@ const addressLine = (delivery: Delivery) =>
                             :minor="refunding.amount_minor"
                             :currency="order.currency"
                         />
-                        a la tarjeta con OpenPay. No se puede deshacer. El
-                        pedido cambia a «reembolsado» solo cuando OpenPay lo
-                        confirma; si quedan piezas sin entregar, el pedido se
-                        cancela y vuelven al inventario.
+                        a la tarjeta con
+                        {{
+                            refunding
+                                ? (providerLabel[refunding.provider] ??
+                                  refunding.provider)
+                                : ''
+                        }}. No se puede deshacer. El pedido cambia a
+                        «reembolsado» solo cuando la pasarela lo confirma; si
+                        quedan piezas sin entregar, el pedido se cancela y
+                        vuelven al inventario.
                     </p>
                     <div class="grid gap-2">
                         <Label for="refund-reason">Motivo (opcional)</Label>

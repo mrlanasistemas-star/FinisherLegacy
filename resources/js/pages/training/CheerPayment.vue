@@ -4,8 +4,9 @@
  * docs/renovacion/tarjeta-animo.md §Pagos). The sender has no account: the
  * page is scoped to the Order of the message this browser just recorded.
  *
- *   step `pay`           summary + OpenPay card form (Openpay.js tokenizes;
- *                        Laravel only receives token_id + device_session_id)
+ *   step `pay`           summary + the active gateway's form: Stripe Payment
+ *                        Element (default) or OpenPay card form — card
+ *                        data never reaches Laravel
  *   step `confirmation`  3D Secure lands here; shows the SERVER state only
  *                        and polls `estado` until it is final
  *
@@ -24,6 +25,7 @@ import {
 } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import OpenPayCardForm from '@/components/commerce/OpenPayCardForm.vue';
+import StripePaymentElement from '@/components/commerce/StripePaymentElement.vue';
 import { Spinner } from '@/components/ui/spinner';
 import { useI18n } from '@/i18n';
 import { getJson } from '@/lib/commerce';
@@ -45,7 +47,9 @@ const props = defineProps<{
     holder_name: string | null;
     order: CheckoutOrderState;
     payment: {
-        provider: 'openpay' | null;
+        provider: 'stripe' | 'openpay' | null;
+        publishable_key?: string | null;
+        test_mode?: boolean;
         openpay: {
             merchant_id: string;
             public_key: string;
@@ -105,6 +109,13 @@ onBeforeUnmount(() => {
         clearInterval(timer);
     }
 });
+
+// Stripe's return_url after a bank (3DS) page.
+const returnUrl = computed(() =>
+    typeof window === 'undefined'
+        ? ''
+        : `${window.location.origin}${props.urls.confirmation}`,
+);
 
 function onPaid() {
     router.visit(props.urls.confirmation);
@@ -208,8 +219,22 @@ function cancel() {
                 </p>
 
                 <div class="mt-6">
-                    <OpenPayCardForm
+                    <StripePaymentElement
                         v-if="
+                            payment?.provider === 'stripe' &&
+                            payment.publishable_key
+                        "
+                        :order-uuid="order.uuid"
+                        :publishable-key="payment.publishable_key"
+                        :return-url="returnUrl"
+                        :amount-label="amount"
+                        :name="holder_name"
+                        :payment-url="urls.online_payment"
+                        :test-mode="payment.test_mode"
+                        @succeeded="onPaid"
+                    />
+                    <OpenPayCardForm
+                        v-else-if="
                             payment?.provider === 'openpay' && payment.openpay
                         "
                         :order-uuid="order.uuid"

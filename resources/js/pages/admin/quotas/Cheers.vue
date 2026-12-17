@@ -224,9 +224,9 @@ const totals = computed(() =>
             class="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
         >
             <CircleAlert class="mt-0.5 size-4 shrink-0" />
-            OpenPay no está configurado (Configuración → Pagos). Mientras tanto,
-            un canal en «Cobrar a quien envía» no acepta mensajes adicionales y
-            quien envía ve un aviso claro.
+            No hay pasarela de pago configurada (Configuración → Pagos).
+            Mientras tanto, un canal en «Cobrar a quien envía» no acepta
+            mensajes adicionales y quien envía ve un aviso claro.
         </p>
 
         <div class="grid gap-6 xl:grid-cols-2">

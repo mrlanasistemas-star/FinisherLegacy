@@ -7,6 +7,9 @@ use App\Models\User;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Cache;
 use Openpay\Data\OpenpayApiError;
+use Stripe\Exception\AuthenticationException as StripeAuthenticationException;
+use Stripe\Exception\PermissionException as StripePermissionException;
+use Stripe\StripeClient;
 use Throwable;
 
 /**
@@ -32,8 +35,25 @@ class PaymentSettings
     /** When the last authenticated OpenPay webhook arrived (status only, no payload). */
     public const string LAST_WEBHOOK_CACHE_KEY = 'payment_settings.openpay_webhook_last';
 
-    /** @var list<string> */
-    public const array GATEWAYS = ['openpay', 'stripe'];
+    /** Last authenticated Stripe webhook (status only, no payload). */
+    public const string STRIPE_LAST_WEBHOOK_CACHE_KEY = 'payment_settings.stripe_webhook_last';
+
+    /** @var list<string> Stripe first: it is the primary gateway. */
+    public const array GATEWAYS = ['stripe', 'openpay'];
+
+    /**
+     * Events to subscribe in Stripe → Developers → Webhooks (anything else
+     * is acknowledged and ignored by StripeWebhookController).
+     *
+     * @var list<string>
+     */
+    public const array STRIPE_WEBHOOK_EVENTS = [
+        'payment_intent.succeeded',
+        'payment_intent.payment_failed',
+        'payment_intent.processing',
+        'payment_intent.canceled',
+        'charge.refunded',
+    ];
 
     /** @var list<string> */
     public const array OPENPAY_COUNTRIES = ['MX'];
@@ -96,7 +116,25 @@ class PaymentSettings
             $overrides['finisher.payments.openpay.use_3d_secure'] = true;
         }
 
-        config($overrides);
+        // Stripe: each key independently overrides its .env counterpart.
+        $stripe = array_filter([
+            'finisher.payments.stripe.key' => $row->stripe_publishable_key,
+            'finisher.payments.stripe.secret' => $this->decrypted($row, 'stripe_secret_key'),
+            'finisher.payments.stripe.webhook_secret' => $this->decrypted($row, 'stripe_webhook_secret'),
+        ], fn ($value) => is_string($value) && $value !== '');
+
+        // Invoicing switches (the row always holds a value for both).
+        $attributes = $row->getAttributes();
+
+        if (array_key_exists('stripe_invoices_enabled', $attributes) && $attributes['stripe_invoices_enabled'] !== null) {
+            $overrides['finisher.payments.invoices.stripe_enabled'] = (bool) $row->stripe_invoices_enabled;
+        }
+
+        if (array_key_exists('invoice_requests_enabled', $attributes) && $attributes['invoice_requests_enabled'] !== null) {
+            $overrides['finisher.payments.invoices.requests_enabled'] = (bool) $row->invoice_requests_enabled;
+        }
+
+        config([...$overrides, ...$stripe]);
     }
 
     /**
@@ -145,6 +183,44 @@ class PaymentSettings
 
         if ($row->isDirty(['openpay_merchant_id', 'openpay_private_key', 'openpay_production_mode', 'openpay_country'])) {
             $row->openpay_verified_at = null;
+        }
+
+        // Stripe: publishable key in clear (it is public); the secret key
+        // and the webhook signing secret are write-only — blank keeps the
+        // saved one, "clear" removes it (back to .env).
+        if (array_key_exists('stripe_publishable_key', $data)) {
+            $row->stripe_publishable_key = $this->clean($data['stripe_publishable_key']);
+        }
+
+        if ((bool) ($data['stripe_clear_secrets'] ?? false)) {
+            $row->stripe_secret_key = null;
+            $row->stripe_secret_key_last4 = null;
+            $row->stripe_webhook_secret = null;
+        } else {
+            $stripeSecret = $this->clean($data['stripe_secret_key'] ?? null);
+
+            if ($stripeSecret !== null) {
+                $row->stripe_secret_key = $stripeSecret;
+                $row->stripe_secret_key_last4 = substr($stripeSecret, -4);
+            }
+
+            $stripeWebhook = $this->clean($data['stripe_webhook_secret'] ?? null);
+
+            if ($stripeWebhook !== null) {
+                $row->stripe_webhook_secret = $stripeWebhook;
+            }
+        }
+
+        if (array_key_exists('stripe_invoices_enabled', $data)) {
+            $row->stripe_invoices_enabled = (bool) $data['stripe_invoices_enabled'];
+        }
+
+        if (array_key_exists('invoice_requests_enabled', $data)) {
+            $row->invoice_requests_enabled = (bool) $data['invoice_requests_enabled'];
+        }
+
+        if ($row->isDirty(['stripe_publishable_key', 'stripe_secret_key'])) {
+            $row->stripe_verified_at = null;
         }
 
         $row->save();
@@ -220,7 +296,7 @@ class PaymentSettings
         ];
 
         return [
-            'default_gateway' => (string) ($config['default_gateway'] ?? 'openpay'),
+            'default_gateway' => (string) ($config['default_gateway'] ?? 'stripe'),
             'api_gateway' => (string) ($config['api_gateway'] ?? 'openpay'),
             'openpay' => [
                 'merchant_id' => $openpay['merchant_id'] ?? null,
@@ -244,10 +320,10 @@ class PaymentSettings
                 'checklist' => $checklist,
                 'dashboard_url' => $production ? 'https://dashboard.openpay.mx' : 'https://sandbox-dashboard.openpay.mx',
             ],
-            'stripe' => [
-                'configured' => filled($stripe['key'] ?? null) && filled($stripe['secret'] ?? null),
-                'webhook_configured' => filled($stripe['webhook_secret'] ?? null),
-                'webhook_url' => route('api.webhooks.stripe'),
+            'stripe' => $this->stripeSummary($row, $stripe, (string) ($config['default_gateway'] ?? 'stripe')),
+            'invoices' => [
+                'stripe_enabled' => (bool) data_get($config, 'invoices.stripe_enabled', true),
+                'requests_enabled' => (bool) data_get($config, 'invoices.requests_enabled', true),
             ],
             'updated_at' => $row?->updated_at?->toIso8601String(),
         ];
@@ -300,6 +376,133 @@ class PaymentSettings
             'ok' => true,
             'message' => $name !== '' ? "Conexión correcta con OpenPay ({$name})." : 'Conexión correcta con OpenPay.',
         ];
+    }
+
+    /**
+     * Stripe block of the admin page — public values and masked hints only.
+     *
+     * @param  array<string, mixed>  $stripe  Merged `finisher.payments.stripe`.
+     * @return array<string, mixed>
+     */
+    private function stripeSummary(?PaymentSetting $row, array $stripe, string $defaultGateway): array
+    {
+        $publishable = (string) ($stripe['key'] ?? '');
+        $secret = (string) ($stripe['secret'] ?? '');
+        $webhookSecret = (string) ($stripe['webhook_secret'] ?? '');
+
+        $secretFromPanel = $row !== null && filled($row->stripe_secret_key_last4) && filled($row->getRawOriginal('stripe_secret_key'));
+        $webhookFromPanel = $row !== null && filled($row->getRawOriginal('stripe_webhook_secret'));
+        $publishableFromPanel = $row !== null && filled($row->stripe_publishable_key);
+
+        $publishableMode = self::stripeMode($publishable);
+        $secretMode = self::stripeMode($secret);
+        $lastWebhook = Cache::get(self::STRIPE_LAST_WEBHOOK_CACHE_KEY);
+        $verifiedAt = $row?->stripe_verified_at?->toIso8601String();
+
+        $missing = array_values(array_filter([
+            $publishable === '' ? 'Llave publicable (pk_…)' : null,
+            $secret === '' ? 'Llave secreta (sk_…)' : null,
+            $webhookSecret === '' ? 'Secreto de firma del webhook (whsec_…)' : null,
+        ]));
+
+        return [
+            'publishable_key' => $publishable !== '' ? $publishable : null,
+            'publishable_key_source' => $publishable === '' ? null : ($publishableFromPanel ? 'panel' : 'env'),
+            'secret_key_hint' => $secret !== '' ? '••••'.substr($secret, -4) : null,
+            'secret_key_source' => $secret === '' ? null : ($secretFromPanel ? 'panel' : 'env'),
+            'webhook_secret_configured' => $webhookSecret !== '',
+            'webhook_secret_source' => $webhookSecret === '' ? null : ($webhookFromPanel ? 'panel' : 'env'),
+            // Derived from the key prefix (pk_test_ / pk_live_): never a guess.
+            'mode' => $publishableMode ?? $secretMode,
+            'mode_mismatch' => $publishableMode !== null && $secretMode !== null && $publishableMode !== $secretMode,
+            'configured' => $missing === [],
+            // Kept for older UI code: keys present (webhook aside).
+            'webhook_configured' => $webhookSecret !== '',
+            'missing' => $missing,
+            'verified_at' => $verifiedAt,
+            'webhook_url' => route('api.webhooks.stripe'),
+            'webhook_events' => self::STRIPE_WEBHOOK_EVENTS,
+            'webhook_last_received_at' => is_array($lastWebhook) ? ($lastWebhook['at'] ?? null) : null,
+            'dashboard_url' => $publishableMode === 'live' ? 'https://dashboard.stripe.com' : 'https://dashboard.stripe.com/test',
+            'checklist' => [
+                ['key' => 'publishable_key', 'label' => 'Llave publicable (pk_…)', 'done' => $publishable !== ''],
+                ['key' => 'secret_key', 'label' => 'Llave secreta (sk_…), cifrada', 'done' => $secret !== ''],
+                ['key' => 'connection', 'label' => 'Probar conexión con Stripe', 'done' => $verifiedAt !== null],
+                ['key' => 'webhook_secret', 'label' => 'Webhook creado en Stripe y su secreto de firma (whsec_…)', 'done' => $webhookSecret !== ''],
+                ['key' => 'webhook', 'label' => 'Stripe ya envió un webhook firmado', 'done' => is_array($lastWebhook)],
+                ['key' => 'gateway', 'label' => 'Stripe como pasarela activa', 'done' => $defaultGateway === 'stripe'],
+            ],
+        ];
+    }
+
+    /**
+     * 'test' | 'live' from a Stripe key prefix (pk_/sk_/rk_), null if unknown.
+     */
+    public static function stripeMode(?string $key): ?string
+    {
+        $key = (string) $key;
+
+        return match (true) {
+            (bool) preg_match('/^(pk|sk|rk)_live_/', $key) => 'live',
+            (bool) preg_match('/^(pk|sk|rk)_test_/', $key) => 'test',
+            default => null,
+        };
+    }
+
+    /**
+     * Read-only call (account retrieve) with the merged Stripe secret key.
+     * Never creates anything.
+     *
+     * @return array{ok: bool, message: string}
+     */
+    public function testStripeConnection(): array
+    {
+        $secret = (string) config('finisher.payments.stripe.secret');
+
+        if ($secret === '') {
+            return ['ok' => false, 'message' => 'Falta la llave secreta de Stripe (sk_…).'];
+        }
+
+        try {
+            $account = (new StripeClient($secret))->accounts->retrieve();
+        } catch (StripeAuthenticationException|StripePermissionException) {
+            return ['ok' => false, 'message' => 'Stripe rechazó la llave secreta. Cópiala de nuevo desde Developers → API keys (modo prueba o producción, según corresponda).'];
+        } catch (Throwable $e) {
+            report($e);
+
+            return ['ok' => false, 'message' => 'No pudimos conectar con Stripe. Intenta de nuevo en unos minutos.'];
+        }
+
+        $row = PaymentSetting::query()->first();
+
+        if ($row !== null) {
+            $row->forceFill(['stripe_verified_at' => now()])->save();
+            $this->forget();
+        }
+
+        $data = $account->toArray();
+        $name = trim((string) (data_get($data, 'settings.dashboard.display_name') ?: data_get($data, 'business_profile.name') ?: ''));
+        $mode = self::stripeMode($secret) === 'live' ? 'producción' : 'prueba';
+        $charges = (bool) ($data['charges_enabled'] ?? true);
+
+        $message = $name !== ''
+            ? "Conexión correcta con Stripe ({$name}, modo {$mode})."
+            : "Conexión correcta con Stripe (modo {$mode}).";
+
+        if (! $charges && $mode === 'producción') {
+            $message .= ' Ojo: la cuenta aún no tiene cobros habilitados; termina la activación en Stripe.';
+        }
+
+        return ['ok' => true, 'message' => $message];
+    }
+
+    /** For the admin checklist: "Stripe already reached us". No payload kept. */
+    public function recordStripeWebhookReceived(string $type): void
+    {
+        Cache::forever(self::STRIPE_LAST_WEBHOOK_CACHE_KEY, [
+            'at' => now()->toIso8601String(),
+            'type' => mb_substr($type, 0, 60),
+        ]);
     }
 
     /**
@@ -368,6 +571,11 @@ class PaymentSettings
             'openpay_use_3d_secure' => $row->openpay_use_3d_secure,
             'openpay_webhook_user' => $row->openpay_webhook_user,
             'openpay_webhook_password' => filled($row->getAttributes()['openpay_webhook_password'] ?? null) ? '••••' : null,
+            'stripe_publishable_key' => $row->stripe_publishable_key,
+            'stripe_secret_key' => filled($row->stripe_secret_key_last4) ? '••••'.$row->stripe_secret_key_last4 : null,
+            'stripe_webhook_secret' => filled($row->getAttributes()['stripe_webhook_secret'] ?? null) ? '••••' : null,
+            'stripe_invoices_enabled' => $row->stripe_invoices_enabled,
+            'invoice_requests_enabled' => $row->invoice_requests_enabled,
         ];
     }
 }

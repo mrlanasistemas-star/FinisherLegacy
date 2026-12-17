@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * The OpenPay checkout as the mobile app shows it, inside an in-app
+ * The web checkout (Stripe Payment Element by default, OpenPay as
+ * fallback) as the mobile app shows it, inside an in-app
  * browser (AppCheckoutController::payInApp). Same page as the web
  * checkout's payment step (store/Checkout), without the site navbar and
  * footer: a compact header with "Cancelar" (back to the app) and the
