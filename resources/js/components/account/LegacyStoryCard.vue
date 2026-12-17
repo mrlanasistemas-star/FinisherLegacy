@@ -65,7 +65,10 @@ const meta = computed(
                     : 'bg-fl-cream text-foreground'
             "
         >
-            <div class="fl-zoom relative aspect-[4/5]">
+            <div
+                class="fl-zoom relative"
+                :class="cover ? 'aspect-[4/5]' : 'aspect-[3/4] sm:aspect-[4/5]'"
+            >
                 <img
                     v-if="cover"
                     :src="cover"
@@ -98,7 +101,7 @@ const meta = computed(
                     :class="
                         cover
                             ? 'top-3 right-3 w-10 sm:top-4 sm:right-4 sm:w-12'
-                            : 'top-[12%] left-1/2 w-20 -translate-x-1/2 sm:w-24'
+                            : 'top-2.5 right-3 w-7 sm:top-[7%] sm:right-auto sm:left-1/2 sm:w-[24%] sm:-translate-x-1/2'
                     "
                 >
                     <LegacyTagArt :tag="story.tag" :tilt="false" />
