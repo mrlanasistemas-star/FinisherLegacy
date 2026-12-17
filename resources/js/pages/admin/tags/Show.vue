@@ -27,6 +27,8 @@ import {
     UserRound,
     UserX,
     BookOpen,
+    Link2,
+    Link2Off,
     Warehouse,
 } from '@lucide/vue';
 import type { Component } from 'vue';
@@ -39,6 +41,8 @@ import {
     index,
     note,
     recover,
+    relink,
+    unlink,
     replace,
     reportMissing,
     returnTag,
@@ -99,6 +103,26 @@ type TagDetail = {
         visibility: string | null;
         url: string;
     } | null;
+    /** Tarjetas encadenadas: what this card opens instead of its own story. */
+    link?: {
+        type: 'story' | 'athlete';
+        story: {
+            public_id: string;
+            title: string | null;
+            owner: string | null;
+            url: string;
+        } | null;
+        athlete: {
+            id: number;
+            name: string | null;
+            username: string | null;
+        } | null;
+        holder_name: string | null;
+        linked_at: string | null;
+        locked: boolean;
+    } | null;
+    linked_cards_count?: number;
+    can_link?: boolean;
     replaces: Ref2;
     replacement: Ref2;
     dates: Record<string, string | null>;
@@ -317,6 +341,8 @@ type ActionKey =
     | 'report_lost'
     | 'report_stolen'
     | 'recover'
+    | 'relink'
+    | 'unlink'
     | 'note';
 
 const action = ref<ActionKey | null>(null);
@@ -334,6 +360,8 @@ const form = useForm({
     replacement: '',
     restock_location_id: null as string | number | null,
     notes: '',
+    target: '',
+    holder_name: '',
 });
 
 const ACTIONS: Record<
@@ -425,6 +453,25 @@ const ACTIONS: Record<
         visible: () => t.value.is_missing,
         url: () => recover(t.value.uuid).url,
     },
+    relink: {
+        label: 'Re-encadenar',
+        title: 'Re-encadenar tarjeta',
+        description:
+            'Esta tarjeta abrirá otro recuerdo (enlace /legacy/…) o el perfil de una persona (@usuario). El encadenamiento queda fijo y el cambio se audita.',
+        icon: Link2,
+        visible: () => !!t.value.link || !!t.value.can_link,
+        url: () => relink(t.value.uuid).url,
+    },
+    unlink: {
+        label: 'Liberar encadenamiento',
+        title: 'Liberar encadenamiento',
+        description:
+            'La tarjeta deja de abrir el recuerdo encadenado. Su dueño podrá crear su propio recuerdo o encadenarla de nuevo.',
+        icon: Link2Off,
+        destructive: true,
+        visible: () => !!t.value.link,
+        url: () => unlink(t.value.uuid).url,
+    },
     note: {
         label: 'Agregar nota',
         title: 'Agregar nota al historial',
@@ -460,6 +507,10 @@ const canConfirm = computed(() => {
         return false;
     }
 
+    if (action.value === 'relink' && !form.target.trim()) {
+        return false;
+    }
+
     return form.reason.trim().length >= 3;
 });
 
@@ -476,12 +527,18 @@ function submitAction() {
               ? { reason: d.reason, stolen: key === 'report_stolen' }
               : key === 'replace'
                 ? { reason: d.reason, replacement: d.replacement }
-                : key === 'return'
+                : key === 'relink'
                   ? {
                         reason: d.reason,
-                        restock_location_id: d.restock_location_id,
+                        target: d.target,
+                        holder_name: d.holder_name || null,
                     }
-                  : { reason: d.reason },
+                  : key === 'return'
+                    ? {
+                          reason: d.reason,
+                          restock_location_id: d.restock_location_id,
+                      }
+                    : { reason: d.reason },
     ).post(current.value.url(), {
         preserveScroll: true,
         onSuccess: () => (action.value = null),
@@ -768,6 +825,86 @@ const fullDate = (iso: string | null) =>
 
             <!-- Right column -->
             <aside class="space-y-6">
+                <section
+                    v-if="tag.link || (tag.linked_cards_count ?? 0) > 0"
+                    class="fl-card p-5"
+                    aria-labelledby="chain-title"
+                >
+                    <h2
+                        id="chain-title"
+                        class="mb-4 flex items-center gap-2 text-sm font-semibold text-muted-foreground uppercase"
+                    >
+                        <Link2 class="size-4" aria-hidden="true" />
+                        {{ tag.link ? 'Encadenada' : 'Tarjetas encadenadas' }}
+                    </h2>
+                    <dl v-if="tag.link" class="space-y-3 text-sm">
+                        <div>
+                            <dt class="text-xs text-muted-foreground">Abre</dt>
+                            <dd v-if="tag.link.story" class="min-w-0">
+                                <a
+                                    :href="tag.link.story.url"
+                                    target="_blank"
+                                    rel="noopener"
+                                    class="inline-flex max-w-full items-center gap-1 font-semibold underline-offset-4 hover:underline"
+                                >
+                                    <span class="truncate">{{
+                                        tag.link.story.title ??
+                                        `Legacy ${tag.link.story.public_id}`
+                                    }}</span>
+                                    <ExternalLink class="size-3.5 shrink-0" />
+                                </a>
+                                <p
+                                    v-if="tag.link.story.owner"
+                                    class="text-xs text-muted-foreground"
+                                >
+                                    Recuerdo de {{ tag.link.story.owner }}
+                                </p>
+                            </dd>
+                            <dd v-else-if="tag.link.athlete">
+                                Perfil de
+                                <span class="font-semibold">{{
+                                    tag.link.athlete.name ?? 'Atleta'
+                                }}</span>
+                                <span
+                                    v-if="tag.link.athlete.username"
+                                    class="text-muted-foreground"
+                                >
+                                    · @{{ tag.link.athlete.username }}</span
+                                >
+                            </dd>
+                            <dd v-else class="text-muted-foreground">
+                                El recuerdo ya no existe
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-muted-foreground">Para</dt>
+                            <dd>{{ tag.link.holder_name ?? 'Sin nombre' }}</dd>
+                        </div>
+                        <div v-if="tag.link.linked_at">
+                            <dt class="text-xs text-muted-foreground">
+                                Encadenada
+                            </dt>
+                            <dd>
+                                {{ fullDate(tag.link.linked_at) }}
+                                <span
+                                    v-if="tag.link.locked"
+                                    class="ml-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium"
+                                    >Fija</span
+                                >
+                            </dd>
+                        </div>
+                    </dl>
+                    <p v-else class="text-sm">
+                        {{ tag.linked_cards_count }}
+                        {{
+                            tag.linked_cards_count === 1
+                                ? 'tarjeta encadenada'
+                                : 'tarjetas encadenadas'
+                        }}
+                        a este recuerdo.
+                    </p>
+                </section>
+
                 <section class="fl-card p-5" aria-labelledby="links-title">
                     <h2
                         id="links-title"
@@ -960,6 +1097,30 @@ const fullDate = (iso: string | null) =>
                     </p>
                     <InputError :message="form.errors.replacement" />
                 </div>
+                <template v-if="action === 'relink'">
+                    <div class="grid gap-1.5">
+                        <Label for="act-target">Recuerdo o perfil *</Label>
+                        <Input
+                            id="act-target"
+                            v-model="form.target"
+                            placeholder="https://…/legacy/abcd1234 o @usuario"
+                            autocomplete="off"
+                        />
+                        <InputError :message="form.errors.target" />
+                    </div>
+                    <div class="grid gap-1.5">
+                        <Label for="act-holder">¿Para quién es?</Label>
+                        <Input
+                            id="act-holder"
+                            v-model="form.holder_name"
+                            maxlength="80"
+                            :placeholder="
+                                tag.link?.holder_name ?? 'Papá, Tío Juan…'
+                            "
+                        />
+                        <InputError :message="form.errors.holder_name" />
+                    </div>
+                </template>
                 <div v-if="action === 'return'" class="grid gap-1.5">
                     <Label for="act-restock">Regresar a inventario en</Label>
                     <FancySelect
