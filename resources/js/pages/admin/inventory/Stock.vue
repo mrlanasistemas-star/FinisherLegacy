@@ -147,7 +147,7 @@ const columns: { key: keyof Counts; label: string }[] = [
                 <header
                     class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
                 >
-                    <div class="min-w-0 flex-1">
+                    <div class="min-w-0 flex-1 max-sm:basis-full">
                         <Link
                             :href="`/admin/products/${row.product_id}`"
                             class="font-semibold hover:underline"
@@ -157,7 +157,9 @@ const columns: { key: keyof Counts; label: string }[] = [
                             {{ row.sku }} · {{ row.variant }}
                         </p>
                     </div>
-                    <dl class="flex gap-4 text-xs text-muted-foreground">
+                    <dl
+                        class="flex gap-4 text-xs text-muted-foreground max-sm:w-full max-sm:justify-between"
+                    >
                         <div
                             v-for="c in columns"
                             :key="c.key"
