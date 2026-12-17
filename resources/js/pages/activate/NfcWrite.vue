@@ -377,7 +377,8 @@ function retryConfirm() {
                     v-if="support === 'checking'"
                     class="mt-8 flex items-center gap-3 text-sm text-muted-foreground"
                 >
-                    <Spinner class="size-4" /> <T>Revisando tu teléfono…</T>
+                    <Spinner class="size-4" />
+                    <span><T>Revisando tu teléfono…</T></span>
                 </div>
 
                 <!-- This browser cannot write NFC: no dead buttons -->
