@@ -163,8 +163,8 @@ class TrainingWorkoutController extends Controller
         $workout->save();
 
         return $workout->isInProgress()
-            ? $this->respond(WorkoutPresenter::present($workout))
-            : $this->respond(WorkoutPresenter::present($workout), __('Cambios guardados.'));
+            ? $this->respond(WorkoutPresenter::present($workout, withRoute: true))
+            : $this->respond(WorkoutPresenter::present($workout, withRoute: true), __('Cambios guardados.'));
     }
 
     /** `POST training/workouts/{uuid}/finish` — idempotent. */
@@ -172,7 +172,7 @@ class TrainingWorkoutController extends Controller
     {
         $workout = $finish->handle($this->own($request, $uuid, 'update'), $request->validated());
 
-        return $this->respond(WorkoutPresenter::present($workout), __('Entrenamiento guardado.'));
+        return $this->respond(WorkoutPresenter::present($workout, withRoute: true), __('Entrenamiento guardado.'));
     }
 
     /** `POST training/workouts/{uuid}/discard` — only a running workout; idempotent once discarded. */
@@ -232,7 +232,7 @@ class TrainingWorkoutController extends Controller
         $moment = $share->handle($user, $workout, $request->visibility(), $request->validated('caption'));
 
         return $this->respond(
-            ['workout' => WorkoutPresenter::present($workout), 'moment' => ['uuid' => $moment->uuid, 'visibility' => $moment->visibility->value]],
+            ['workout' => WorkoutPresenter::present($workout, withRoute: true), 'moment' => ['uuid' => $moment->uuid, 'visibility' => $moment->visibility->value]],
             __('Tu momento ya es parte de tu Legacy.'),
             status: 201,
         );

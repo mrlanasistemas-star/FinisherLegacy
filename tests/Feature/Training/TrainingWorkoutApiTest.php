@@ -92,6 +92,12 @@ test('heartbeat then finish derives pace only from real gps data and keeps plaus
 
     $this->getJson("/api/v1/training/workouts/{$uuid}", apiAuthHeader($user))
         ->assertJsonPath('data.route_polyline', '_p~iF~ps|U_ulLnnqC_mqNvxq`@');
+
+    // Editing or sharing never drops the route from the app's cached copy.
+    $this->patchJson("/api/v1/training/workouts/{$uuid}", ['notes' => 'Fondo suave'], apiAuthHeader($user))
+        ->assertOk()->assertJsonPath('data.route_polyline', '_p~iF~ps|U_ulLnnqC_mqNvxq`@');
+    $this->postJson("/api/v1/training/workouts/{$uuid}/share", [], apiAuthHeader($user))
+        ->assertCreated()->assertJsonPath('data.workout.route_polyline', '_p~iF~ps|U_ulLnnqC_mqNvxq`@');
 });
 
 test('an indoor workout keeps only the timer', function () {
