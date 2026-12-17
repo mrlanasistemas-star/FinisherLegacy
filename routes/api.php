@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Api\V1\Admin\OrganizerDataSourceController;
 use App\Http\Controllers\Api\V1\Admin\ProviderConnectionController as AdminProviderConnectionController;
+use App\Http\Controllers\Api\V1\AppStoreLinksController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\EventController;
 use App\Http\Controllers\Api\V1\GearController;
@@ -53,6 +54,7 @@ use Illuminate\Support\Facades\Route;
 */
 Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('health', [HealthController::class, 'show'])->name('health');
+    Route::get('app/links', [AppStoreLinksController::class, 'show'])->middleware('throttle:60,1')->name('app.links');
 
     Route::post('auth/register', [AuthController::class, 'register'])
         ->middleware('throttle:api-register')

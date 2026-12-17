@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\LegacyTagActivationIntent;
 use App\Models\User;
 use App\Support\LegacyTags\TagCode;
+use App\Support\MobileApp\AppStoreLinks;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -36,8 +37,8 @@ class ActivationNfcController extends Controller
             'prefillTagCode' => $code,
             'officialHost' => parse_url((string) config('legacy_tags.public_base_url'), PHP_URL_HOST),
             'appLinks' => [
-                'ios' => config('legacy_tags.app.ios_url') ?: null,
-                'android' => config('legacy_tags.app.android_url') ?: null,
+                'ios' => AppStoreLinks::resolve()['app_store_url'],
+                'android' => AppStoreLinks::resolve()['play_store_url'],
             ],
         ]);
     }

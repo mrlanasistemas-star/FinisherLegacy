@@ -9,6 +9,7 @@ use App\Http\Controllers\LegacyTags\StoryPrintController;
 use App\Http\Controllers\LegacyTags\StoryShareController;
 use App\Http\Controllers\LegacyTags\TagOpenController;
 use App\Http\Middleware\EnsureContentPinUnlocked;
+use App\Http\Middleware\ShareAppDownloadBanner;
 use App\Support\LegacyTags\TagCode;
 use Illuminate\Support\Facades\Route;
 
@@ -25,7 +26,7 @@ $legacyStoryId = '[a-z0-9]{8,16}';
 
 Route::get('t/{code}', TagOpenController::class)
     ->where('code', TagCode::PATTERN)
-    ->middleware('throttle:tag-open')
+    ->middleware(['throttle:tag-open', ShareAppDownloadBanner::class])
     ->name('tag.open');
 
 // Web NFC (Android Chrome): write a blank chip with the same actions as the
@@ -37,7 +38,7 @@ Route::middleware(['auth', 'verified'])->prefix('activar/nfc')->name('activate.n
     Route::post('{intent}/fail', [ActivationNfcController::class, 'fail'])->whereUuid('intent')->middleware('throttle:api-claim')->name('fail');
 });
 
-Route::get('activar', [ActivationController::class, 'index'])->name('activate.index');
+Route::get('activar', [ActivationController::class, 'index'])->middleware(ShareAppDownloadBanner::class)->name('activate.index');
 Route::post('activar', [ActivationController::class, 'lookup'])
     ->middleware('throttle:tag-open')
     ->name('activate.lookup');
@@ -45,6 +46,7 @@ Route::post('activar', [ActivationController::class, 'lookup'])
 Route::middleware('throttle:tag-open')->group(function () {
     Route::get('activar/{code}', [ActivationController::class, 'show'])
         ->where('code', TagCode::PATTERN)
+        ->middleware(ShareAppDownloadBanner::class)
         ->name('activate.show');
     Route::get('activar/{code}/continuar/{provider}', [ActivationController::class, 'continueTo'])
         ->where('code', TagCode::PATTERN)
@@ -65,12 +67,12 @@ Route::middleware('auth')->group(function () {
 // Recipient link ("Para mamá") — no account, no app. 40-char token.
 Route::get('legacy/para/{token}', [StoryController::class, 'share'])
     ->where('token', '[A-Za-z0-9]{32,64}')
-    ->middleware('throttle:tag-open')
+    ->middleware(['throttle:tag-open', ShareAppDownloadBanner::class])
     ->name('legacy.share.show');
 
 Route::get('legacy/{story}', [StoryController::class, 'show'])
     ->where('story', $legacyStoryId)
-    ->middleware(['throttle:tag-open', EnsureContentPinUnlocked::class])
+    ->middleware(['throttle:tag-open', EnsureContentPinUnlocked::class, ShareAppDownloadBanner::class])
     ->name('legacy.story.show');
 
 Route::middleware('auth')->group(function () use ($legacyStoryId) {

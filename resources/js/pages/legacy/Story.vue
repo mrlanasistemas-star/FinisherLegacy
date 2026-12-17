@@ -27,6 +27,7 @@ import {
 } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
+import AppDownloadBanner from '@/components/legacy/AppDownloadBanner.vue';
 import LegacyTagArt from '@/components/legacy/LegacyTagArt.vue';
 import StoryRaceSheet from '@/components/legacy/story/StoryRaceSheet.vue';
 import StoryVideoPlayer from '@/components/legacy/story/StoryVideoPlayer.vue';
@@ -831,6 +832,7 @@ async function nativeShare() {
 
         <Toaster />
     </div>
+    <AppDownloadBanner />
 </template>
 
 <style scoped>

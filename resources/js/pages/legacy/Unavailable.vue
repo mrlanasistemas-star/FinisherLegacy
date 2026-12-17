@@ -2,6 +2,7 @@
 /** A recipient link that was revoked by the story's owner. */
 import { Head, Link } from '@inertiajs/vue3';
 import { Link2Off } from '@lucide/vue';
+import AppDownloadBanner from '@/components/legacy/AppDownloadBanner.vue';
 import { home } from '@/routes';
 
 defineProps<{ kind: string; title: string; message: string }>();
@@ -32,4 +33,5 @@ defineProps<{ kind: string; title: string; message: string }>();
             </Link>
         </div>
     </section>
+    <AppDownloadBanner />
 </template>

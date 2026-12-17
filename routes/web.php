@@ -338,6 +338,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::middleware('can:audit.view')->get('audit', [AdminAuditController::class, 'index'])->name('audit.index');
         Route::get('settings', [AdminSettingsController::class, 'index'])->name('settings.index');
+        Route::middleware('can:content.manage')->put('settings/app-links', [AdminSettingsController::class, 'updateAppLinks'])->name('settings.app-links.update');
 
         Route::middleware('can:products.manage')->prefix('products')->name('products.')->group(function () {
             Route::get('/', [AdminProductController::class, 'index'])->name('index');

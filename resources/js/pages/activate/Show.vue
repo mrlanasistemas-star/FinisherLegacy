@@ -17,6 +17,7 @@ import {
 import { computed, ref } from 'vue';
 import T from '@/components/i18n/T.vue';
 import InputError from '@/components/InputError.vue';
+import AppDownloadBanner from '@/components/legacy/AppDownloadBanner.vue';
 import LegacyTagArt from '@/components/legacy/LegacyTagArt.vue';
 import { Spinner } from '@/components/ui/spinner';
 import { useI18n } from '@/i18n';
@@ -511,4 +512,5 @@ const inputClass =
             </p>
         </div>
     </section>
+    <AppDownloadBanner />
 </template>

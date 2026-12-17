@@ -16,10 +16,12 @@ return [
     // Official domain written to every chip. Never a third-party host.
     'public_base_url' => rtrim((string) env('LEGACY_TAG_PUBLIC_URL', 'https://finisherlegacy.com'), '/'),
 
-    // Store links for "Usa la app Finisher Legacy" (null until the apps are published).
+    // Store links for "Descarga la app" (null until the apps are published;
+    // then the buttons point to /app). Admin › Ajustes overrides these
+    // (App\Support\MobileApp\AppStoreLinks). LEGACY_APP_* are the old names.
     'app' => [
-        'ios_url' => env('LEGACY_APP_IOS_URL'),
-        'android_url' => env('LEGACY_APP_ANDROID_URL'),
+        'ios_url' => env('FINISHER_APP_STORE_URL', env('LEGACY_APP_IOS_URL')),
+        'android_url' => env('FINISHER_PLAY_STORE_URL', env('LEGACY_APP_ANDROID_URL')),
     ],
 
     'activation' => [

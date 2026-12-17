@@ -6,6 +6,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { LifeBuoy, Lock, SearchX } from '@lucide/vue';
 import { computed } from 'vue';
+import AppDownloadBanner from '@/components/legacy/AppDownloadBanner.vue';
 import LegacyTagArt from '@/components/legacy/LegacyTagArt.vue';
 import { useI18n } from '@/i18n';
 import { contact, home } from '@/routes';
@@ -84,4 +85,5 @@ const title = computed(() => {
             </div>
         </div>
     </section>
+    <AppDownloadBanner />
 </template>

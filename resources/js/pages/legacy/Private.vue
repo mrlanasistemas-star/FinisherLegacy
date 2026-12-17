@@ -6,6 +6,7 @@
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { Lock } from '@lucide/vue';
 import { computed } from 'vue';
+import AppDownloadBanner from '@/components/legacy/AppDownloadBanner.vue';
 import LegacyTagArt from '@/components/legacy/LegacyTagArt.vue';
 import { home } from '@/routes';
 import type { TagSummary } from '@/types/legacy-tags';
@@ -59,4 +60,5 @@ const isAuthenticated = computed(() => page.props.auth?.user != null);
             </div>
         </div>
     </section>
+    <AppDownloadBanner />
 </template>

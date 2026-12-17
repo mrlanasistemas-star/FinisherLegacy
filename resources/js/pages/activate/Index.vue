@@ -17,6 +17,7 @@ import {
 import { computed, onMounted, ref } from 'vue';
 import T from '@/components/i18n/T.vue';
 import InputError from '@/components/InputError.vue';
+import AppDownloadBanner from '@/components/legacy/AppDownloadBanner.vue';
 import NfcTapVisual from '@/components/public/NfcTapVisual.vue';
 import { Spinner } from '@/components/ui/spinner';
 import { vReveal } from '@/composables/useReveal';
@@ -297,4 +298,5 @@ onMounted(() => {
             </div>
         </section>
     </div>
+    <AppDownloadBanner />
 </template>
