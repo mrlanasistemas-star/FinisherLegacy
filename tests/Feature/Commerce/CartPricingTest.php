@@ -124,3 +124,24 @@ test('a coupon minimum-order check runs against the resolved subtotal, not the r
     expect($coupon->code)->toBe('BIGORDER')
         ->and($cart->fresh()->coupon_id)->toBe($coupon->id);
 });
+
+test('the web cart shows a shipping estimate from the same rates checkout charges', function () {
+    config([
+        'finisher.commerce.shipping.fee_minor' => 15000,
+        'finisher.commerce.shipping.free_over_minor' => 100000,
+    ]);
+    $user = User::factory()->create();
+    $product = Product::factory()->create(['tracks_inventory' => false]);
+    $variant = ProductVariant::factory()->create(['product_id' => $product->id, 'base_price_minor' => 30000]);
+    $cart = app(GetOrCreateCart::class)->handle($user, null);
+    app(AddCartItem::class)->handle($cart, $variant, 1);
+
+    $this->actingAs($user)->get('/carrito')->assertInertia(fn ($page) => $page
+        ->where('shipping.fee_minor', 15000)
+        ->where('shipping.free_over_minor', 100000));
+
+    $cart->items()->first()->update(['quantity' => 4]);
+
+    $this->actingAs($user)->get('/carrito')->assertInertia(fn ($page) => $page
+        ->where('shipping.fee_minor', 0));
+});

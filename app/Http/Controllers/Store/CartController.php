@@ -8,6 +8,7 @@ use App\Actions\Commerce\GetOrCreateCart;
 use App\Actions\Commerce\RemoveCartItem;
 use App\Actions\Commerce\RemoveCouponFromCart;
 use App\Actions\Commerce\UpdateCartItem;
+use App\Enums\DeliveryMethod;
 use App\Exceptions\Api\ApiException;
 use App\Http\Controllers\Controller;
 use App\Models\CartItem;
@@ -18,6 +19,7 @@ use App\Models\ProductVariant;
 use App\Queries\Commerce\GetCartSummary;
 use App\Services\Portrait\PortraitDesigns;
 use App\Support\Commerce\CartSummaryItem;
+use App\Support\Commerce\ShippingRates;
 use App\Support\Training\CheerCards;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,6 +57,13 @@ class CartController extends Controller
                 'code' => $summary->coupon->code,
                 'name' => $summary->coupon->name,
             ] : null,
+            // Shipping estimate (same ShippingRates the checkout charges):
+            // home delivery fee for this subtotal and the free-shipping threshold.
+            'shipping' => [
+                'base_fee_minor' => max(0, (int) config('finisher.commerce.shipping.fee_minor', 0)),
+                'fee_minor' => ShippingRates::feeFor(DeliveryMethod::Shipping, max(0, $summary->subtotalMinor - $summary->discountMinor)),
+                'free_over_minor' => ShippingRates::freeOverMinor(),
+            ],
         ]);
     }
 
