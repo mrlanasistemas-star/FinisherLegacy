@@ -953,6 +953,9 @@ html.lenis {
     border-radius: 9999px;
     border: 2px solid color-mix(in srgb, currentColor 28%, transparent);
     border-top-color: currentColor;
+    /* Wins over .fl-btn-primary's shine pseudo-element. */
+    z-index: 1;
+    background: none;
     animation: fl-spin 700ms linear infinite;
 }
 

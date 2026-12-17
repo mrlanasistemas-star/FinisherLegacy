@@ -7,12 +7,14 @@
  */
 import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import NavigationLoader from '@/components/loading/NavigationLoader.vue';
 import SiteGuide from '@/components/mascot/SiteGuide.vue';
 import BackToTop from '@/components/public/BackToTop.vue';
 import PublicFooter from '@/components/public/PublicFooter.vue';
 import PublicNavbar from '@/components/public/PublicNavbar.vue';
 import SiteBottomNav from '@/components/public/SiteBottomNav.vue';
 import { Toaster } from '@/components/ui/sonner';
+import { useSiteMotion } from '@/composables/useSiteMotion';
 
 /** Pages that pin their own bottom bar (buy actions) or need focus (checkout). */
 const OWN_BOTTOM_BAR = new Set([
@@ -23,6 +25,9 @@ const OWN_BOTTOM_BAR = new Set([
 ]);
 
 const page = usePage();
+
+// Smooth scroll (desktop), magnetic CTAs and [data-parallax] — public only.
+useSiteMotion();
 const showTabBar = computed(
     () => page.props.auth?.user != null && !OWN_BOTTOM_BAR.has(page.component),
 );
@@ -57,6 +62,7 @@ const showTabBar = computed(
         <BackToTop />
         <SiteGuide />
         <SiteBottomNav v-if="showTabBar" />
+        <NavigationLoader />
         <Toaster />
     </div>
 </template>

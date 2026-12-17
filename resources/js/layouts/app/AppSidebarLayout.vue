@@ -11,6 +11,7 @@ import AppShell from '@/components/AppShell.vue';
 import AppSidebar from '@/components/AppSidebar.vue';
 import AppSidebarHeader from '@/components/AppSidebarHeader.vue';
 import CommandMenu from '@/components/CommandMenu.vue';
+import NavigationLoader from '@/components/loading/NavigationLoader.vue';
 import MobileBottomNav from '@/components/MobileBottomNav.vue';
 import { Toaster } from '@/components/ui/sonner';
 import type { BreadcrumbItem } from '@/types';
@@ -37,6 +38,7 @@ withDefaults(defineProps<Props>(), {
         </AppContent>
         <MobileBottomNav />
         <CommandMenu />
+        <NavigationLoader variant="admin" />
         <Toaster />
     </AppShell>
 </template>

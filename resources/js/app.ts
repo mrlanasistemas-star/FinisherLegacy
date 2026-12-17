@@ -6,6 +6,7 @@ import { initializeI18n, installI18n } from '@/i18n';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 import { initializeNotificationRealtime } from '@/lib/notificationRealtime';
+import { initializeSubmitLoading } from '@/lib/submitLoading';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Finisher Legacy';
 
@@ -114,8 +115,12 @@ createInertiaApp({
 
         return PublicLayout;
     },
+    // Gold bar (styled in app.css #nprogress); slow page visits also get
+    // the branded NavigationLoader.
     progress: {
         color: '#C9AE8B',
+        delay: 120,
+        showSpinner: false,
     },
 });
 
@@ -124,6 +129,9 @@ initializeTheme();
 
 // This will listen for flash toast data from the server...
 initializeFlashToast();
+
+// Spinner on the button that submitted an Inertia form...
+initializeSubmitLoading();
 
 // Live notification badge/toasts (Reverb, with polling fallback)...
 initializeNotificationRealtime();
