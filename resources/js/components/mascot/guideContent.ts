@@ -505,3 +505,10 @@ export const GUIDE_HIDDEN_COMPONENTS = new Set([
     'live/Show',
     'my-legacy/Print',
 ]);
+
+/** Pages with their own sticky pay bar on phones: no guide below lg. */
+export const GUIDE_PHONE_HIDDEN_COMPONENTS = new Set([
+    'store/Cart',
+    'store/Checkout',
+    'store/AppCheckout',
+]);

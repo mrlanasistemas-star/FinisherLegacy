@@ -38,7 +38,11 @@ import { useAuthGate } from '@/composables/useAuthGate';
 import { useReducedMotion } from '@/composables/useReducedMotion';
 import { useI18n } from '@/i18n';
 import type { GuideAction } from './guideContent';
-import { GUIDE_HIDDEN_COMPONENTS, resolveGuideTopic } from './guideContent';
+import {
+    GUIDE_HIDDEN_COMPONENTS,
+    GUIDE_PHONE_HIDDEN_COMPONENTS,
+    resolveGuideTopic,
+} from './guideContent';
 import { guideState, onMascotAction } from './guideStore';
 import Mascot3D from './Mascot3D.vue';
 import type { MascotAction } from './mascotScene';
@@ -69,6 +73,13 @@ const tourIndex = ref(-1);
 const path = computed(() => (page.url || '/').split(/[?#]/)[0]);
 const enabled = computed(() => !GUIDE_HIDDEN_COMPONENTS.has(page.component));
 const isHome = computed(() => page.component === 'Home');
+/**
+ * Cart and checkout are about paying: on phones the guide would sit over the
+ * order summary and the sticky "Pagar" bar, so it steps aside (lg+ keeps it).
+ */
+const phoneHidden = computed(() =>
+    GUIDE_PHONE_HIDDEN_COMPONENTS.has(page.component),
+);
 
 const topic = computed(() => {
     const user = page.props.auth?.user ?? null;
@@ -399,6 +410,7 @@ watch(path, () => {
     <div
         v-if="enabled && !hidden"
         ref="root"
+        :class="{ 'max-lg:hidden': phoneHidden }"
         class="fl-guide fixed right-4 bottom-[calc(1rem+var(--fl-site-tabbar,0px)+var(--fl-bottom-bar,0px)+var(--fl-guide-extra))] z-40 flex flex-col items-end gap-3 sm:right-6 sm:bottom-[calc(1.5rem+var(--fl-site-tabbar,0px)+var(--fl-bottom-bar,0px)+var(--fl-guide-extra))]"
         :style="{ '--fl-guide-extra': extraOffset }"
     >
@@ -669,6 +681,7 @@ watch(path, () => {
     <button
         v-else-if="enabled"
         type="button"
+        :class="{ 'max-lg:hidden': phoneHidden }"
         class="fl-guide-tab fl-focus-glow fixed right-4 bottom-[calc(1rem+var(--fl-site-tabbar,0px)+var(--fl-bottom-bar,0px)+var(--fl-guide-extra))] z-40 inline-flex h-10 items-center gap-2 rounded-full border border-fl-line bg-white py-1 pr-3.5 pl-1 text-xs font-semibold text-foreground transition-colors hover:border-fl-gold sm:right-6 sm:bottom-[calc(1.5rem+var(--fl-site-tabbar,0px)+var(--fl-bottom-bar,0px)+var(--fl-guide-extra))]"
         :style="{ '--fl-guide-extra': extraOffset }"
         :aria-label="$t('Mostrar guía')"
