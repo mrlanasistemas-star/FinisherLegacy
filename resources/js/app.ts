@@ -78,13 +78,23 @@ const initialLayout = layoutKeyFor(initialPageComponent());
 // Language of this page: downloads its catalog before the app mounts (no
 // flash of Spanish). Instant in Spanish — docs/renovacion/idiomas.md. The
 // first page's lazy layout downloads in parallel.
+// On the SSR server every lazy layout is loaded up front (once per process):
+// an async wrapper there adds an async boundary that prefixes useId() ids
+// (reka "v-0-15" vs "v-15" in the browser) and breaks hydration.
+const preloadLayouts: LazyLayout[] =
+    typeof document === 'undefined'
+        ? ['app', 'auth', 'settings']
+        : initialLayout
+          ? [initialLayout]
+          : [];
+
 await Promise.all([
     initializeI18n(),
-    initialLayout
-        ? layoutLoaders[initialLayout]().then(
-              (module) => (loadedLayouts[initialLayout] = module.default),
-          )
-        : null,
+    ...preloadLayouts.map((key) =>
+        layoutLoaders[key]().then(
+            (module) => (loadedLayouts[key] = module.default),
+        ),
+    ),
 ]);
 
 createInertiaApp({
