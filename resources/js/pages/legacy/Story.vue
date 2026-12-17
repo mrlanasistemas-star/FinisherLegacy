@@ -18,6 +18,8 @@ import {
     FileText,
     Images,
     Link2,
+    MessageCircle,
+    Nfc,
     PenLine,
     Printer,
     Share2,
@@ -43,6 +45,10 @@ import {
     print,
 } from '@/routes/my-legacy';
 import {
+    destroy as destroyLinkInvite,
+    store as storeLinkInvite,
+} from '@/routes/my-legacy/link-invites';
+import {
     destroy as destroyShare,
     store as storeShare,
 } from '@/routes/my-legacy/shares';
@@ -51,13 +57,43 @@ import type { StoryShare } from '@/types/legacy-tags';
 
 defineOptions({ layout: [] });
 
-const props = defineProps<{
-    story: StoryViewExtended;
-    mode: 'owner' | 'visitor' | 'recipient';
-    recipientLabel: string | null;
-    noindex: boolean;
-    shares: StoryShare[];
-}>();
+type LinkedCard = {
+    serial_masked: string;
+    holder_name: string | null;
+    linked_at: string | null;
+    last_tap_at: string | null;
+    open_count: number;
+    owner_first_name: string | null;
+    mine: boolean;
+};
+
+type LinkInvite = {
+    uuid: string;
+    token: string;
+    url: string;
+    holder_name: string | null;
+    uses: number;
+    max_uses: number;
+    expires_at: string | null;
+    state: string;
+};
+
+const props = withDefaults(
+    defineProps<{
+        story: StoryViewExtended;
+        mode: 'owner' | 'visitor' | 'recipient';
+        recipientLabel: string | null;
+        noindex: boolean;
+        shares: StoryShare[];
+        /** Opened from a chained card ("Tarjeta de Papá"). */
+        tappedHolder?: string | null;
+        /** Owner only: cards chained to this memory. */
+        linkedCards?: LinkedCard[];
+        /** Owner only: active "encadena tu tarjeta" invites. */
+        linkInvites?: LinkInvite[];
+    }>(),
+    { tappedHolder: null, linkedCards: () => [], linkInvites: () => [] },
+);
 
 const { t } = useI18n();
 
@@ -224,6 +260,74 @@ async function copy(url: string) {
     }
 }
 
+// ── Owner: chained cards ("Varias tarjetas para la misma medalla") ──────
+const inviteOpen = ref(false);
+const inviteForm = useForm({ holder_name: '', max_uses: 1 });
+const lastInviteUrl = ref<string | null>(null);
+const activeInvites = computed(() =>
+    props.linkInvites.filter((i) => i.state === 'active'),
+);
+
+function createInvite() {
+    inviteForm.post(storeLinkInvite(props.story.public_id).url, {
+        preserveScroll: true,
+        onSuccess: (response) => {
+            const url = response.flash?.link_invite_url;
+
+            inviteForm.reset();
+            inviteOpen.value = false;
+
+            if (typeof url === 'string') {
+                lastInviteUrl.value = url;
+                void copy(url);
+            }
+        },
+    });
+}
+
+function revokeInvite(invite: LinkInvite) {
+    router.delete(
+        destroyLinkInvite({
+            story: props.story.public_id,
+            invite: invite.uuid,
+        }).url,
+        { preserveScroll: true },
+    );
+}
+
+function inviteMessage(): string {
+    return t(
+        'Encadena tu tarjeta Finisher Legacy a mi medalla “{title}”. Ábrelo aquí:',
+        { title: props.story.title },
+    );
+}
+
+function whatsappUrl(url: string): string {
+    return (
+        'https://wa.me/?text=' + encodeURIComponent(`${inviteMessage()} ${url}`)
+    );
+}
+
+async function shareInvite(url: string) {
+    try {
+        await navigator.share({
+            title: props.story.title,
+            text: inviteMessage(),
+            url,
+        });
+    } catch {
+        // dismissed
+    }
+}
+
+function lastTap(card: LinkedCard): string {
+    return card.last_tap_at
+        ? t('Último toque {date}', {
+              date: formatStoryDate(card.last_tap_at.slice(0, 10)) ?? '',
+          })
+        : t('Aún sin tocar');
+}
+
 async function nativeShare() {
     try {
         await navigator.share({
@@ -340,6 +444,13 @@ async function nativeShare() {
                     class="mb-5 inline-flex rounded-full border border-fl-gold/40 bg-white px-3 py-1 text-xs font-medium text-fl-gold-ink shadow-fl-micro"
                 >
                     {{ forRecipient(greeting) }}
+                </p>
+                <p
+                    v-if="tappedHolder"
+                    class="mb-5 inline-flex items-center gap-1.5 rounded-full border border-fl-gold/40 bg-white px-3 py-1 text-xs font-medium text-fl-gold-ink shadow-fl-micro"
+                >
+                    <Nfc class="size-3.5" aria-hidden="true" />
+                    {{ $t('Tarjeta de {holder}', { holder: tappedHolder }) }}
                 </p>
                 <p
                     class="text-[11px] font-semibold tracking-[0.28em] text-fl-gold-ink uppercase"
@@ -752,9 +863,227 @@ async function nativeShare() {
                 </ul>
             </section>
 
+            <!-- Owner: chained cards -->
+            <section
+                v-if="isOwner"
+                class="rounded-[var(--fl-radius-hero)] border border-fl-gold/30 bg-white p-5 shadow-fl-soft sm:p-7"
+                aria-labelledby="linked-cards"
+            >
+                <h2 id="linked-cards" class="font-serif text-2xl">
+                    {{ $t('Tarjetas encadenadas') }}
+                </h2>
+                <p class="mt-1 text-sm text-muted-foreground">
+                    {{
+                        $t(
+                            'Varias tarjetas para la misma medalla: cada una abre este recuerdo.',
+                        )
+                    }}
+                </p>
+
+                <ul
+                    v-if="linkedCards.length"
+                    class="mt-5 divide-y divide-foreground/10"
+                >
+                    <li
+                        v-for="card in linkedCards"
+                        :key="card.serial_masked + (card.linked_at ?? '')"
+                        class="flex items-center gap-3 py-3"
+                    >
+                        <span
+                            class="flex size-9 shrink-0 items-center justify-center rounded-full bg-fl-cream text-fl-gold-ink"
+                        >
+                            <Nfc class="size-4" aria-hidden="true" />
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-sm font-semibold">
+                                {{ card.holder_name ?? $t('Sin nombre') }}
+                            </p>
+                            <p
+                                class="legacy-numeric truncate text-xs text-muted-foreground"
+                            >
+                                {{ card.serial_masked }} · {{ lastTap(card) }}
+                            </p>
+                        </div>
+                    </li>
+                </ul>
+                <p
+                    v-else
+                    class="mt-5 rounded-2xl border border-dashed border-fl-gold/40 bg-fl-cream/40 p-4 text-sm leading-relaxed text-muted-foreground"
+                >
+                    {{
+                        $t(
+                            'Aún no hay tarjetas encadenadas. Activa otra tarjeta y elige “Encadenar a un recuerdo mío”, o invita a alguien a encadenar la suya.',
+                        )
+                    }}
+                </p>
+
+                <div
+                    v-if="lastInviteUrl"
+                    class="mt-5 rounded-2xl border border-fl-gold/40 bg-fl-cream/40 p-4"
+                >
+                    <p class="text-sm font-semibold">
+                        {{ $t('Invitación lista') }}
+                    </p>
+                    <p class="mt-1 text-xs break-all text-muted-foreground">
+                        {{ lastInviteUrl }}
+                    </p>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <button
+                            type="button"
+                            class="owner-chip"
+                            @click="copy(lastInviteUrl)"
+                        >
+                            <Copy class="size-4" aria-hidden="true" />
+                            {{
+                                copied === lastInviteUrl
+                                    ? $t('¡Copiado!')
+                                    : $t('Copiar enlace')
+                            }}
+                        </button>
+                        <a
+                            :href="whatsappUrl(lastInviteUrl)"
+                            target="_blank"
+                            rel="noopener"
+                            class="owner-chip"
+                        >
+                            <MessageCircle class="size-4" aria-hidden="true" />
+                            WhatsApp
+                        </a>
+                        <button
+                            v-if="canNativeShare"
+                            type="button"
+                            class="owner-chip"
+                            @click="shareInvite(lastInviteUrl)"
+                        >
+                            <Share2 class="size-4" aria-hidden="true" />
+                            {{ $t('Compartir') }}
+                        </button>
+                    </div>
+                </div>
+
+                <button
+                    v-if="!inviteOpen"
+                    type="button"
+                    class="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-sm font-semibold text-background transition-colors hover:bg-fl-graphite sm:w-auto"
+                    @click="inviteOpen = true"
+                >
+                    <Link2 class="size-4" aria-hidden="true" />
+                    {{ $t('Invitar a alguien a encadenar su tarjeta') }}
+                </button>
+                <form v-else class="mt-5" @submit.prevent="createInvite">
+                    <label for="invite-holder" class="text-sm font-semibold">{{
+                        $t('¿Para quién es?')
+                    }}</label>
+                    <p class="mt-1 text-xs text-muted-foreground">
+                        {{
+                            $t(
+                                'Opcional. Quien tenga su propia tarjeta la encadena a este recuerdo con el enlace.',
+                            )
+                        }}
+                    </p>
+                    <div class="mt-3 flex flex-col gap-2 sm:flex-row">
+                        <input
+                            id="invite-holder"
+                            v-model="inviteForm.holder_name"
+                            type="text"
+                            maxlength="80"
+                            :placeholder="$t('Papá, Tío Juan…')"
+                            class="h-11 min-w-0 flex-1 rounded-full border border-input bg-background px-4 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-fl-gold focus:ring-4 focus:ring-fl-gold/15"
+                        />
+                        <div class="flex gap-2">
+                            <button
+                                type="submit"
+                                class="h-11 flex-1 shrink-0 rounded-full bg-foreground px-5 text-sm font-semibold text-background transition-colors hover:bg-fl-graphite disabled:opacity-60 sm:flex-none"
+                                :disabled="inviteForm.processing"
+                            >
+                                {{ $t('Crear invitación') }}
+                            </button>
+                            <button
+                                type="button"
+                                class="h-11 shrink-0 rounded-full px-4 text-sm font-medium text-muted-foreground hover:bg-foreground/5"
+                                @click="inviteOpen = false"
+                            >
+                                {{ $t('Cancelar') }}
+                            </button>
+                        </div>
+                    </div>
+                    <InputError
+                        class="mt-2"
+                        :message="inviteForm.errors.holder_name"
+                    />
+                </form>
+
+                <ul
+                    v-if="activeInvites.length"
+                    class="mt-5 divide-y divide-foreground/10"
+                >
+                    <li
+                        v-for="invite in activeInvites"
+                        :key="invite.uuid"
+                        class="flex items-center gap-3 py-3"
+                    >
+                        <Link2
+                            class="size-4 shrink-0 text-fl-gold-ink"
+                            aria-hidden="true"
+                        />
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-sm font-semibold">
+                                {{
+                                    invite.holder_name ??
+                                    $t('Invitación para encadenar')
+                                }}
+                            </p>
+                            <p class="text-xs text-muted-foreground">
+                                {{
+                                    invite.expires_at
+                                        ? $t('Vence {date}', {
+                                              date:
+                                                  formatStoryDate(
+                                                      invite.expires_at.slice(
+                                                          0,
+                                                          10,
+                                                      ),
+                                                  ) ?? '',
+                                          })
+                                        : $t('Activa')
+                                }}
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-fl-gold-ink hover:bg-foreground/5"
+                            @click="copy(invite.url)"
+                        >
+                            {{
+                                copied === invite.url
+                                    ? $t('¡Copiado!')
+                                    : $t('Copiar')
+                            }}
+                        </button>
+                        <a
+                            :href="whatsappUrl(invite.url)"
+                            target="_blank"
+                            rel="noopener"
+                            class="rounded-lg p-1.5 text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+                            :aria-label="$t('Compartir por WhatsApp')"
+                        >
+                            <MessageCircle class="size-4" />
+                        </a>
+                        <button
+                            type="button"
+                            class="rounded-lg p-1.5 text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+                            :aria-label="$t('Desactivar invitación')"
+                            @click="revokeInvite(invite)"
+                        >
+                            <Trash2 class="size-4" />
+                        </button>
+                    </li>
+                </ul>
+            </section>
+
             <!-- Visitor CTA -->
             <section
-                v-else
+                v-if="!isOwner"
                 class="reveal border-t border-foreground/10 pt-12 text-center"
             >
                 <p
