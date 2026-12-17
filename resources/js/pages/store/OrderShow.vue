@@ -6,6 +6,8 @@
  */
 import { Head, Link } from '@inertiajs/vue3';
 import { ArrowLeft, CheckCircle2, CreditCard } from '@lucide/vue';
+import OrderInvoiceLinks from '@/components/commerce/OrderInvoiceLinks.vue';
+import type { OrderInvoiceState } from '@/components/commerce/OrderInvoiceLinks.vue';
 import OrderStatusTimeline from '@/components/orders/OrderStatusTimeline.vue';
 import Money from '@/components/shared/Money.vue';
 import PaymentStatusBadge from '@/components/shared/PaymentStatusBadge.vue';
@@ -47,6 +49,8 @@ defineProps<{
         download_url: string;
     }[];
     payable: boolean;
+    /** Comprobante (Stripe) + factura (CFDI). */
+    invoice?: OrderInvoiceState | null;
 }>();
 </script>
 
@@ -209,6 +213,17 @@ defineProps<{
                     </Link>
                 </Button>
             </section>
+
+            <OrderInvoiceLinks
+                v-if="invoice"
+                class="mt-8"
+                :invoice="invoice"
+                :paid="
+                    ['paid', 'partially_refunded', 'refunded'].includes(
+                        order.payment_status,
+                    )
+                "
+            />
         </div>
     </div>
 </template>

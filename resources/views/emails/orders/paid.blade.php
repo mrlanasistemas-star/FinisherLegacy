@@ -15,5 +15,6 @@
 @include('emails.partials.order-totals', ['order' => $order])
 @include('emails.partials.order-details', ['order' => $order])
 @include('emails.partials.next-steps', ['order' => $order])
+@include('emails.partials.invoice', ['order' => $order])
 @include('emails.partials.button', ['url' => $order['order_url'], 'label' => __('Ver mi pedido')])
 @endsection

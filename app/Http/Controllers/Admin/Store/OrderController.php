@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin\Store;
 use App\Actions\Commerce\FulfillOrderItem;
 use App\Actions\Commerce\ReturnOrderItem;
 use App\Actions\Training\CreateCheerMessageOrder;
+use App\Contracts\Commerce\CfdiIssuer;
 use App\Enums\DeliveryMethod;
 use App\Enums\FulfillmentStatus;
 use App\Enums\OrderPaymentStatus;
@@ -19,6 +20,7 @@ use App\Models\LegacyTag;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Services\Portrait\PortraitDesigns;
+use App\Support\Commerce\CfdiCatalog;
 use App\Support\Training\CheerCards;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -158,6 +160,25 @@ class OrderController extends Controller
                 'owner' => $tag->owner?->full_name,
                 'activated_at' => $tag->activated_at?->toIso8601String(),
             ])->values(),
+            // Comprobante de Stripe + factura (CFDI) requested at checkout.
+            'invoice' => [
+                'requested' => (bool) $order->invoice_requested,
+                'billing' => is_array($order->billing_details) ? [
+                    ...$order->billing_details,
+                    'regime_label' => CfdiCatalog::regimes()[$order->billing_details['regime'] ?? ''] ?? null,
+                    'use_label' => CfdiCatalog::uses()[$order->billing_details['use'] ?? ''] ?? null,
+                ] : null,
+                'cfdi_status' => $order->cfdi_status,
+                'cfdi_uuid' => $order->cfdi_uuid,
+                'cfdi_issued_at' => $order->cfdi_issued_at?->toIso8601String(),
+                'cfdi_pdf_url' => filled($order->cfdi_pdf_path) ? route('admin.orders.invoice.download', [$order->uuid, 'pdf']) : null,
+                'cfdi_xml_url' => filled($order->cfdi_xml_path) ? route('admin.orders.invoice.download', [$order->uuid, 'xml']) : null,
+                'pac_available' => app(CfdiIssuer::class)->isAvailable(),
+                'stripe_invoice_url' => $order->invoice_url,
+                'stripe_invoice_pdf_url' => $order->invoice_pdf_url,
+                'receipt_url' => $order->receipt_url,
+                'stripe_paid' => $order->payments->contains(fn ($p) => $p->provider === PaymentProvider::Stripe && $p->status === PaymentStatus::Paid),
+            ],
             'deliveryMethods' => DeliveryMethod::options(),
             'canManage' => request()->user()?->can('orders.manage') ?? false,
             // Manual payment only for an open order still waiting for money

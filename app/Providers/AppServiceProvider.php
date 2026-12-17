@@ -2,11 +2,13 @@
 
 namespace App\Providers;
 
+use App\Contracts\Commerce\CfdiIssuer;
 use App\Contracts\Notifications\PushNotificationGateway;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Observers\CommerceBroadcastObserver;
 use App\Services\Commerce\InventoryService;
+use App\Services\Commerce\Invoicing\NullCfdiIssuer;
 use App\Services\Commerce\PromotionResolver;
 use App\Services\Notifications\ExpoPushNotificationGateway;
 use App\Services\Notifications\NullPushNotificationGateway;
@@ -33,6 +35,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // CFDI stamping (PAC): null until one is contracted — staff upload
+        // the stamped PDF/XML from the admin order page. docs/STRIPE.md §CFDI.
+        $this->app->bind(CfdiIssuer::class, NullCfdiIssuer::class);
+
         // PUSH_PROVIDER=expo → Expo Push Service (the Expo mobile app);
         // anything else → Null gateway (never fails, reports not_configured).
         // Callers (PushSender / SendPushBatchJob, admin "Enviar también push")

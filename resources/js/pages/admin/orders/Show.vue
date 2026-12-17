@@ -7,6 +7,8 @@ import type {
     OrderCommerce,
     OrderUnit,
 } from '@/components/admin/orders/OrderCommercePanel.vue';
+import OrderInvoicePanel from '@/components/admin/orders/OrderInvoicePanel.vue';
+import type { AdminOrderInvoice } from '@/components/admin/orders/OrderInvoicePanel.vue';
 import Money from '@/components/shared/Money.vue';
 import OrderStatusBadge from '@/components/shared/OrderStatusBadge.vue';
 import PaymentStatusBadge from '@/components/shared/PaymentStatusBadge.vue';
@@ -134,6 +136,8 @@ const props = defineProps<{
     canManage?: boolean;
     canRecordPayment?: boolean;
     canRefund?: boolean;
+    /** Comprobante de Stripe + factura (CFDI). */
+    invoice?: AdminOrderInvoice;
     payments: PaymentRow[];
     inventoryLocations: { id: number; name: string }[];
     paymentMethods: string[];
@@ -685,6 +689,13 @@ const addressLine = (delivery: Delivery) =>
                 </p>
             </div>
         </section>
+
+        <OrderInvoicePanel
+            v-if="invoice"
+            :order-uuid="order.uuid"
+            :invoice="invoice"
+            :can-manage="canManage ?? false"
+        />
 
         <Dialog
             :open="returning !== null"

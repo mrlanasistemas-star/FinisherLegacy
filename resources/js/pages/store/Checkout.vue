@@ -82,6 +82,12 @@ const props = defineProps<{
         test_mode?: boolean;
     };
     order: CheckoutOrderState | null;
+    /** "Necesito factura" (CFDI) options — details step only. */
+    invoicing?: {
+        enabled: boolean;
+        regimes: { value: string; label: string }[];
+        uses: { value: string; label: string }[];
+    } | null;
     /** Set when rendered inside the mobile app (store/AppCheckout). */
     app?: AppCheckoutContext | null;
 }>();
@@ -117,7 +123,27 @@ const form = useForm({
     address_state: '',
     address_postal_code: '',
     notes: '',
+    // "Necesito factura" (CFDI 4.0) — validated server-side (RFC regex,
+    // SAT catalogs, 5-digit fiscal postal code).
+    invoice_requested: false,
+    billing_rfc: '',
+    billing_name: '',
+    billing_regime: '',
+    billing_use: 'G03',
+    billing_postal_code: '',
+    billing_email: '',
 });
+
+// Same check as the server (persona física 13 / moral 12 characters).
+const RFC_PATTERN =
+    /^([A-ZÑ&]{3,4})(\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])([A-Z\d]{2})([A\d])$/;
+const rfcLooksValid = computed(
+    () =>
+        !form.billing_rfc ||
+        RFC_PATTERN.test(form.billing_rfc.replace(/[\s-]/g, '').toUpperCase()),
+);
+const selectClass =
+    'h-11 w-full rounded-control border border-input bg-white px-3 text-sm focus-visible:border-foreground focus-visible:ring-[3px] focus-visible:ring-fl-gold/25 focus-visible:outline-none';
 
 // Shipping shown in the summary: before the order exists it follows the
 // delivery choice; once the order exists it is the amount frozen on it
@@ -408,6 +434,191 @@ const lineDetails = (line: Line) =>
                                     class="h-11"
                                 />
                                 <InputError :message="form.errors.phone" />
+                            </div>
+
+                            <!-- Necesito factura (CFDI) -->
+                            <div
+                                v-if="invoicing?.enabled"
+                                class="sm:col-span-2"
+                            >
+                                <label
+                                    class="flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-border px-4 py-3 transition hover:border-foreground/40"
+                                    :class="
+                                        form.invoice_requested
+                                            ? 'border-foreground ring-1 ring-foreground'
+                                            : ''
+                                    "
+                                >
+                                    <input
+                                        v-model="form.invoice_requested"
+                                        type="checkbox"
+                                        class="size-4 accent-foreground"
+                                    />
+                                    <span class="text-sm">
+                                        <span class="block font-medium">{{
+                                            $t('Necesito factura')
+                                        }}</span>
+                                        <span class="text-muted-foreground">{{
+                                            $t(
+                                                'CFDI 4.0 con tus datos fiscales. Te la enviamos por correo después del pago.',
+                                            )
+                                        }}</span>
+                                    </span>
+                                </label>
+
+                                <Transition
+                                    enter-active-class="transition duration-200 ease-out"
+                                    enter-from-class="-translate-y-1 opacity-0"
+                                    leave-active-class="transition duration-150 ease-in"
+                                    leave-to-class="opacity-0"
+                                >
+                                    <div
+                                        v-if="form.invoice_requested"
+                                        class="mt-4 grid gap-4 rounded-control bg-fl-cream/50 p-4 sm:grid-cols-2"
+                                    >
+                                        <div class="grid gap-1.5">
+                                            <Label for="co-rfc">{{
+                                                $t('RFC')
+                                            }}</Label>
+                                            <Input
+                                                id="co-rfc"
+                                                v-model="form.billing_rfc"
+                                                autocomplete="off"
+                                                autocapitalize="characters"
+                                                maxlength="13"
+                                                class="h-11 font-mono uppercase"
+                                                placeholder="XAXX010101000"
+                                            />
+                                            <p
+                                                v-if="!rfcLooksValid"
+                                                class="text-xs text-amber-800"
+                                            >
+                                                {{
+                                                    $t(
+                                                        'Revisa el RFC: 12 caracteres (empresa) o 13 (persona física), con homoclave.',
+                                                    )
+                                                }}
+                                            </p>
+                                            <InputError
+                                                :message="
+                                                    form.errors.billing_rfc
+                                                "
+                                            />
+                                        </div>
+                                        <div class="grid gap-1.5">
+                                            <Label for="co-fiscal-cp">{{
+                                                $t('Código postal fiscal')
+                                            }}</Label>
+                                            <Input
+                                                id="co-fiscal-cp"
+                                                v-model="
+                                                    form.billing_postal_code
+                                                "
+                                                inputmode="numeric"
+                                                maxlength="5"
+                                                class="h-11"
+                                            />
+                                            <InputError
+                                                :message="
+                                                    form.errors
+                                                        .billing_postal_code
+                                                "
+                                            />
+                                        </div>
+                                        <div class="grid gap-1.5 sm:col-span-2">
+                                            <Label for="co-razon">{{
+                                                $t(
+                                                    'Nombre o razón social (como en tu constancia)',
+                                                )
+                                            }}</Label>
+                                            <Input
+                                                id="co-razon"
+                                                v-model="form.billing_name"
+                                                autocomplete="organization"
+                                                class="h-11 uppercase"
+                                            />
+                                            <InputError
+                                                :message="
+                                                    form.errors.billing_name
+                                                "
+                                            />
+                                        </div>
+                                        <div class="grid gap-1.5">
+                                            <Label for="co-regime">{{
+                                                $t('Régimen fiscal')
+                                            }}</Label>
+                                            <select
+                                                id="co-regime"
+                                                v-model="form.billing_regime"
+                                                :class="selectClass"
+                                            >
+                                                <option value="" disabled>
+                                                    {{ $t('Elige tu régimen') }}
+                                                </option>
+                                                <option
+                                                    v-for="regime in invoicing.regimes"
+                                                    :key="regime.value"
+                                                    :value="regime.value"
+                                                >
+                                                    {{ regime.label }}
+                                                </option>
+                                            </select>
+                                            <InputError
+                                                :message="
+                                                    form.errors.billing_regime
+                                                "
+                                            />
+                                        </div>
+                                        <div class="grid gap-1.5">
+                                            <Label for="co-use">{{
+                                                $t('Uso del CFDI')
+                                            }}</Label>
+                                            <select
+                                                id="co-use"
+                                                v-model="form.billing_use"
+                                                :class="selectClass"
+                                            >
+                                                <option
+                                                    v-for="use in invoicing.uses"
+                                                    :key="use.value"
+                                                    :value="use.value"
+                                                >
+                                                    {{ use.label }}
+                                                </option>
+                                            </select>
+                                            <InputError
+                                                :message="
+                                                    form.errors.billing_use
+                                                "
+                                            />
+                                        </div>
+                                        <div class="grid gap-1.5 sm:col-span-2">
+                                            <Label for="co-billing-email"
+                                                >{{
+                                                    $t('Correo para la factura')
+                                                }}
+                                                <span
+                                                    class="font-normal text-muted-foreground"
+                                                    >{{
+                                                        $t('(opcional)')
+                                                    }}</span
+                                                ></Label
+                                            >
+                                            <Input
+                                                id="co-billing-email"
+                                                v-model="form.billing_email"
+                                                type="email"
+                                                class="h-11"
+                                                :placeholder="form.email"
+                                            />
+                                            <InputError
+                                                :message="
+                                                    form.errors.billing_email
+                                                "
+                                            />
+                                        </div>
+                                    </div>
+                                </Transition>
                             </div>
                         </div>
                     </section>

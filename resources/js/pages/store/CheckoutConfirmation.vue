@@ -3,7 +3,7 @@
  * Where Stripe's return_url and OpenPay's 3D Secure redirect land (and
  * where checkout goes after a successful card payment). It shows ONLY the
  * server's state — never what the redirect claims — and polls `estado`
- * (which re-reads an OpenPay charge server-side) while the payment settles:
+ * (which re-reads the Stripe/OpenPay attempt server-side) while it settles:
  * procesando → confirmado, or error with a retry. Realtime
  * (`order.updated` on the user's private channel) refreshes it sooner when
  * available; polling is the fallback.
@@ -11,6 +11,8 @@
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { CircleAlert, CircleCheck, Clock, Nfc, ShoppingBag } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import OrderInvoiceLinks from '@/components/commerce/OrderInvoiceLinks.vue';
+import type { OrderInvoiceState } from '@/components/commerce/OrderInvoiceLinks.vue';
 import Money from '@/components/shared/Money.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -35,6 +37,8 @@ const props = defineProps<{
     currency: string;
     total_minor: number;
     delivery: { method: 'pickup' | 'shipping' } | null;
+    /** Comprobante (Stripe) + factura (CFDI) state. */
+    invoice?: OrderInvoiceState | null;
     /** Set when rendered inside the mobile app (store/AppCheckoutConfirmation). */
     app?: AppCheckoutContext | null;
 }>();
@@ -164,8 +168,12 @@ function checkAgain() {
             <section class="fl-card p-6 text-center md:p-10" aria-live="polite">
                 <template v-if="view === 'confirmed'">
                     <span
-                        class="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-700"
+                        class="fl-pop relative mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-700"
                     >
+                        <span
+                            class="fl-ring absolute inset-0 rounded-full border-2 border-emerald-300"
+                            aria-hidden="true"
+                        />
                         <CircleCheck class="size-8" />
                     </span>
                     <p class="fl-eyebrow mt-6">
@@ -373,6 +381,13 @@ function checkAgain() {
                 </div>
             </section>
 
+            <OrderInvoiceLinks
+                v-if="invoice && !app"
+                class="mt-6"
+                :invoice="invoice"
+                :paid="view === 'confirmed'"
+            />
+
             <div
                 v-if="app"
                 class="mt-6 flex flex-col items-stretch gap-3 pb-[env(safe-area-inset-bottom)]"
@@ -403,3 +418,40 @@ function checkAgain() {
         </div>
     </div>
 </template>
+
+<style scoped>
+/* Success: the check pops in and a soft ring expands once. */
+@media (prefers-reduced-motion: no-preference) {
+    .fl-pop {
+        animation: fl-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    .fl-ring {
+        animation: fl-ring 900ms ease-out 200ms both;
+    }
+}
+
+@keyframes fl-pop {
+    from {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes fl-ring {
+    from {
+        opacity: 0.8;
+        transform: scale(1);
+    }
+
+    to {
+        opacity: 0;
+        transform: scale(1.6);
+    }
+}
+</style>

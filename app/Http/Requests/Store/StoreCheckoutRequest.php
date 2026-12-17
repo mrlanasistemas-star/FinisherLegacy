@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Store;
 
+use App\Support\Commerce\CfdiCatalog;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -34,6 +35,10 @@ class StoreCheckoutRequest extends FormRequest
             // error on a field the buyer did not type.
             'phone' => $this->filled('phone') ? $this->input('phone') : $this->usableProfilePhone($user?->phone),
             'delivery_method' => $this->input('delivery_method', 'pickup'),
+            // "Necesito factura" only counts when invoicing requests are on.
+            'invoice_requested' => (bool) config('finisher.payments.invoices.requests_enabled', true) && $this->boolean('invoice_requested'),
+            'billing_rfc' => CfdiCatalog::normalizeRfc($this->input('billing_rfc')),
+            'billing_name' => is_string($this->input('billing_name')) ? mb_strtoupper(trim($this->input('billing_name'))) : null,
         ]);
     }
 
@@ -64,6 +69,48 @@ class StoreCheckoutRequest extends FormRequest
             'address_state' => [Rule::requiredIf($shipping), 'nullable', 'string', 'max:120'],
             'address_postal_code' => [Rule::requiredIf($shipping), 'nullable', 'string', 'regex:/^[0-9]{5}$/'],
             'notes' => ['nullable', 'string', 'max:300'],
+            // CFDI 4.0 data ("Necesito factura"), all required together.
+            'invoice_requested' => ['boolean'],
+            'billing_rfc' => ['exclude_unless:invoice_requested,true', 'required', 'string', 'regex:'.CfdiCatalog::RFC_PATTERN],
+            'billing_name' => ['exclude_unless:invoice_requested,true', 'required', 'string', 'max:254'],
+            'billing_regime' => ['exclude_unless:invoice_requested,true', 'required', Rule::in(array_keys(CfdiCatalog::regimes()))],
+            'billing_use' => ['exclude_unless:invoice_requested,true', 'required', Rule::in(array_keys(CfdiCatalog::uses()))],
+            'billing_postal_code' => ['exclude_unless:invoice_requested,true', 'required', 'string', 'regex:/^[0-9]{5}$/'],
+            'billing_email' => ['exclude_unless:invoice_requested,true', 'nullable', 'email', 'max:180'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'billing_rfc.regex' => __('Revisa el RFC: 12 caracteres (empresa) o 13 (persona física), con homoclave.'),
+            'billing_postal_code.regex' => __('El código postal fiscal son 5 dígitos.'),
+        ];
+    }
+
+    /**
+     * CFDI data frozen on the Order (null = no invoice requested).
+     *
+     * @return array{rfc: string, name: string, regime: string, use: string, postal_code: string, email: string|null}|null
+     */
+    public function billingDetails(): ?array
+    {
+        $data = $this->validated();
+
+        if (! ($data['invoice_requested'] ?? false)) {
+            return null;
+        }
+
+        return [
+            'rfc' => $data['billing_rfc'],
+            'name' => $data['billing_name'],
+            'regime' => $data['billing_regime'],
+            'use' => $data['billing_use'],
+            'postal_code' => $data['billing_postal_code'],
+            'email' => $data['billing_email'] ?? null,
         ];
     }
 
@@ -81,6 +128,12 @@ class StoreCheckoutRequest extends FormRequest
             'address_city' => __('ciudad'),
             'address_state' => __('estado||entidad federativa'),
             'address_postal_code' => __('código postal'),
+            'billing_rfc' => __('RFC'),
+            'billing_name' => __('razón social'),
+            'billing_regime' => __('régimen fiscal'),
+            'billing_use' => __('uso del CFDI'),
+            'billing_postal_code' => __('código postal fiscal'),
+            'billing_email' => __('correo para la factura'),
         ];
     }
 

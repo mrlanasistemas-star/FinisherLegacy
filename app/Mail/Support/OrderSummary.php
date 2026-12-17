@@ -86,6 +86,10 @@ final class OrderSummary
             ),
             'activation_url' => route('activate.index'),
             'activation_label' => self::bareUrl(route('activate.index')),
+            // Comprobante de Stripe (PDF first) or the charge receipt; the
+            // CFDI request is answered later by staff (docs/STRIPE.md).
+            'invoice_url' => $order->invoice_pdf_url ?: ($order->invoice_url ?: ($order->receipt_url ?: null)),
+            'invoice_requested' => (bool) $order->invoice_requested,
             'carrier' => filled($order->carrier) ? (string) $order->carrier : null,
             'tracking_number' => filled($order->tracking_number) ? (string) $order->tracking_number : null,
         ];

@@ -86,6 +86,8 @@ class OrderController extends Controller
                 'currency' => $order->currency,
                 'created_at' => $order->created_at->toDateTimeString(),
             ],
+            // Comprobante de Stripe + factura (CFDI) downloads.
+            'invoice' => CheckoutController::invoiceState($order),
             'items' => $order->items->map(fn (OrderItem $item) => [
                 'name' => $item->name,
                 'quantity' => $item->quantity,

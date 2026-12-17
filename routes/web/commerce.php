@@ -5,10 +5,12 @@ use App\Http\Controllers\Admin\InventoryController as AdminInventoryController;
 use App\Http\Controllers\Admin\PaymentSettingsController as AdminPaymentSettingsController;
 use App\Http\Controllers\Admin\ProductMediaController as AdminProductMediaController;
 use App\Http\Controllers\Admin\Store\OrderController as AdminStoreOrderController;
+use App\Http\Controllers\Admin\Store\OrderInvoiceController as AdminOrderInvoiceController;
 use App\Http\Controllers\Admin\Store\OrderPortraitController;
 use App\Http\Controllers\Admin\Store\PaymentController as AdminStorePaymentController;
 use App\Http\Controllers\Store\AppCheckoutController;
 use App\Http\Controllers\Store\CheckoutController as StoreCheckoutController;
+use App\Http\Controllers\Store\OrderInvoiceDownloadController;
 use App\Http\Middleware\AuthorizeAppCheckout;
 use Illuminate\Support\Facades\Route;
 
@@ -45,6 +47,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('estado', [StoreCheckoutController::class, 'status'])->middleware('throttle:60,1')->name('status');
     });
 
+    // The buyer's CFDI (PDF/XML) attached by staff — private files.
+    Route::get('mis-pedidos/{order:uuid}/factura/{type}', OrderInvoiceDownloadController::class)
+        ->whereIn('type', ['pdf', 'xml'])
+        ->middleware('throttle:30,1')
+        ->name('store.orders.cfdi');
+
     Route::middleware('can:dashboard.admin.view')->prefix('admin')->name('admin.')->group(function () {
         // Resumen — visible to anyone with any commerce permission
         // (checked in the controller).
@@ -67,6 +75,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::middleware(['can:payments.refund', 'throttle:10,1'])
             ->post('orders/{order:uuid}/payments/{payment}/refund', [AdminStorePaymentController::class, 'refund'])
             ->name('orders.payments.refund');
+
+        // Comprobante de Stripe + factura (CFDI) of an order.
+        Route::prefix('orders/{order:uuid}/factura')->name('orders.invoice.')->group(function () {
+            Route::middleware('can:orders.manage')->post('/', [AdminOrderInvoiceController::class, 'update'])->name('update');
+            Route::middleware(['can:orders.manage', 'throttle:10,1'])->post('timbrar', [AdminOrderInvoiceController::class, 'issueWithPac'])->name('pac');
+            Route::middleware(['can:orders.manage', 'throttle:10,1'])->post('comprobante-stripe', [AdminOrderInvoiceController::class, 'stripeInvoice'])->name('stripe');
+            Route::middleware('can:orders.view')->get('{type}', [AdminOrderInvoiceController::class, 'download'])->whereIn('type', ['pdf', 'xml'])->name('download');
+        });
 
         Route::middleware('can:products.manage')->post('products/media/{media}/poster', [AdminProductMediaController::class, 'poster'])->name('products.media.poster');
 

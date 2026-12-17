@@ -16,6 +16,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Queries\Commerce\GetCartSummary;
 use App\Support\Commerce\CartSummaryItem;
+use App\Support\Commerce\CfdiCatalog;
 use App\Support\Commerce\OrderPaymentState;
 use App\Support\Commerce\ShippingRates;
 use App\Support\Commerce\WebCheckoutPayment;
@@ -73,6 +74,7 @@ class CheckoutController extends Controller
             ],
             'payment' => $this->paymentProps($payments),
             'order' => null,
+            'invoicing' => $this->invoicingProps(),
         ]);
     }
 
@@ -88,6 +90,12 @@ class CheckoutController extends Controller
 
         try {
             $order = $checkout->handle($cart, $user, $athlete, $request->customerSnapshot());
+
+            // "Necesito factura": CFDI data frozen on the Order, pending
+            // until staff (or a PAC) issue it once the order is paid.
+            if (($billing = $request->billingDetails()) !== null) {
+                $order->update(['invoice_requested' => true, 'billing_details' => $billing, 'cfdi_status' => 'pending']);
+            }
         } catch (Throwable $e) {
             report($e);
             Inertia::flash('toast', ['type' => 'error', 'message' => $e instanceof ApiException || $e instanceof \RuntimeException
@@ -180,6 +188,7 @@ class CheckoutController extends Controller
             'currency' => $order->currency,
             'total_minor' => $order->total_minor,
             'delivery' => $order->customer_snapshot['delivery'] ?? null,
+            'invoice' => self::invoiceState($order),
         ];
     }
 
@@ -267,6 +276,39 @@ class CheckoutController extends Controller
         } catch (Throwable $e) {
             report($e);
         }
+    }
+
+    /**
+     * "Necesito factura" options for the details step (SAT catalogs).
+     *
+     * @return array{enabled: bool, regimes: list<array{value: string, label: string}>, uses: list<array{value: string, label: string}>}
+     */
+    protected function invoicingProps(): array
+    {
+        return [
+            'enabled' => (bool) config('finisher.payments.invoices.requests_enabled', true),
+            'regimes' => CfdiCatalog::options(CfdiCatalog::regimes()),
+            'uses' => CfdiCatalog::options(CfdiCatalog::uses()),
+        ];
+    }
+
+    /**
+     * Receipt / invoice links + CFDI request state of an Order (customer
+     * pages). File downloads go through authorized routes, never storage URLs.
+     *
+     * @return array<string, mixed>
+     */
+    public static function invoiceState(Order $order): array
+    {
+        return [
+            'invoice_url' => $order->invoice_url,
+            'invoice_pdf_url' => $order->invoice_pdf_url,
+            'receipt_url' => $order->receipt_url,
+            'requested' => (bool) $order->invoice_requested,
+            'cfdi_status' => $order->cfdi_status,
+            'cfdi_pdf_url' => filled($order->cfdi_pdf_path) ? route('store.orders.cfdi', [$order->uuid, 'pdf']) : null,
+            'cfdi_xml_url' => filled($order->cfdi_xml_path) ? route('store.orders.cfdi', [$order->uuid, 'xml']) : null,
+        ];
     }
 
     /**

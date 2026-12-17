@@ -30,6 +30,8 @@ use Spatie\Activitylog\Support\LogOptions;
     'customer_snapshot', 'confirmed_at', 'cancelled_at', 'completed_at',
     'sales_channel', 'ally_id', 'inventory_location_id', 'seller_user_id', 'delivery_method', 'shipping_address',
     'carrier', 'tracking_number', 'shipped_at', 'delivered_at', 'notes', 'sale_started_at',
+    'stripe_invoice_id', 'invoice_url', 'invoice_pdf_url', 'receipt_url',
+    'invoice_requested', 'billing_details', 'cfdi_status', 'cfdi_uuid', 'cfdi_pdf_path', 'cfdi_xml_path', 'cfdi_issued_at',
 ])]
 class Order extends Model
 {
@@ -57,6 +59,9 @@ class Order extends Model
             'shipped_at' => 'datetime',
             'delivered_at' => 'datetime',
             'sale_started_at' => 'datetime',
+            'invoice_requested' => 'boolean',
+            'billing_details' => 'array',
+            'cfdi_issued_at' => 'datetime',
         ];
     }
 
