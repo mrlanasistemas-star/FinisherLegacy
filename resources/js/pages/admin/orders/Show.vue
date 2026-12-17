@@ -614,7 +614,7 @@ const addressLine = (delivery: Delivery) =>
             </ul>
         </section>
 
-        <section>
+        <section class="mb-6">
             <div class="mb-2 flex items-center justify-between">
                 <h2
                     class="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground"
