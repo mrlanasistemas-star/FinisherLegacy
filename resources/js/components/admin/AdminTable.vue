@@ -137,7 +137,7 @@ const actionColumns = computed(() =>
 
         <div
             v-if="rows.data.length"
-            class="grid gap-4 sm:grid-cols-2"
+            class="grid grid-cols-1 gap-4 sm:grid-cols-2"
             :class="
                 density === 'compact'
                     ? 'xl:grid-cols-4 2xl:grid-cols-5'
