@@ -351,7 +351,7 @@ const lineDetails = (line: Line) =>
             </header>
 
             <div
-                class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-12"
+                class="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-12"
             >
                 <div class="space-y-6">
                     <!-- 1 · Datos -->
