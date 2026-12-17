@@ -1,8 +1,11 @@
 <script setup lang="ts">
 /**
- * Admin â†’ Legacy + NFC â†’ "Etiquetas NFC": generate batches for the
- * encoder (CSV of links), filter, see what each tag opens and its last
- * tap, disable / reactivate / free. The chip hardware id is never shown.
+ * Admin → Legacy + NFC → "Etiquetas NFC": tags arrive PRE-MADE from the
+ * supplier (no in-house printing or engraving). Generate batches to register
+ * their codes (CSV of links for the supplier), filter, see what each tag
+ * opens and its last tap, disable / reactivate / free. The customer links
+ * the chip on activation from the app (or Chrome on Android, Web NFC).
+ * The chip hardware id is never shown.
  */
 import { Head, router, useForm } from '@inertiajs/vue3';
 import {
@@ -144,14 +147,17 @@ function act(url: string, confirmText?: string) {
                 <div>
                     <h1 class="text-xl font-semibold">Etiquetas NFC</h1>
                     <p class="text-sm text-muted-foreground">
-                        Cada etiqueta abre una historia. Genera lotes, descarga
-                        sus enlaces para grabarlas y asÃ­gnalas al preparar.
+                        Las etiquetas llegan terminadas del proveedor. Genera
+                        lotes para registrar sus enlaces; el cliente vincula el
+                        chip desde la app (o Chrome en Android) al activarla.
                     </p>
                 </div>
             </div>
             <div class="flex flex-wrap gap-2">
                 <Button as-child variant="outline" class="h-10">
-                    <a :href="exportUrl"
+                    <a
+                        :href="exportUrl"
+                        title="Enlaces del lote para el proveedor"
                         ><Download class="size-4" /> Enlaces (CSV)</a
                     >
                 </Button>
@@ -187,7 +193,7 @@ function act(url: string, confirmText?: string) {
                     id="nfc-batch"
                     v-model="form.batch_code"
                     maxlength="40"
-                    placeholder="Ej. MaratÃ³n CDMX 2026"
+                    placeholder="Ej. Maratón CDMX 2026"
                 />
                 <InputError :message="form.errors.batch_code" />
             </div>
@@ -250,15 +256,15 @@ function act(url: string, confirmText?: string) {
                     <template v-if="tag.assignment">
                         <p class="truncate">
                             <span class="text-muted-foreground"
-                                >{{ tag.assignment.type_label }} Â·</span
+                                >{{ tag.assignment.type_label }} ·</span
                             >
-                            {{ tag.assignment.title ?? 'â€”' }}
+                            {{ tag.assignment.title ?? '—' }}
                         </p>
                         <p class="truncate text-xs text-muted-foreground">
                             {{
                                 tag.assignment.connected
                                     ? `Conectada${tag.assignment.owner ? ' a ' + tag.assignment.owner : ''}`
-                                    : 'Esperando a su dueÃ±o'
+                                    : 'Esperando a su dueño'
                             }}
                         </p>
                     </template>
@@ -266,7 +272,7 @@ function act(url: string, confirmText?: string) {
                 </div>
                 <div class="text-xs text-muted-foreground md:w-40">
                     <template v-if="tag.last_tapped_at">
-                        Ãšltimo toque {{ timeAgo(tag.last_tapped_at) }} Â·
+                        Último toque {{ timeAgo(tag.last_tapped_at) }} ·
                         {{ tag.tap_count }}
                     </template>
                     <template v-else>Sin toques</template>
@@ -283,7 +289,7 @@ function act(url: string, confirmText?: string) {
                         @click="
                             act(
                                 disable(tag.id).url,
-                                'Â¿Desactivar esta etiqueta? Quien la toque verÃ¡ que ya no estÃ¡ activa.',
+                                '¿Desactivar esta etiqueta? Quien la toque verá que ya no está activa.',
                             )
                         "
                     >
@@ -306,7 +312,7 @@ function act(url: string, confirmText?: string) {
                         @click="
                             act(
                                 release(tag.id).url,
-                                'Â¿Liberar esta etiqueta? VolverÃ¡ a estar disponible.',
+                                '¿Liberar esta etiqueta? Volverá a estar disponible.',
                             )
                         "
                     >

@@ -1,15 +1,16 @@
 <script setup lang="ts">
 /**
- * The printed FRONT of a Legacy Plate, drawn as SVG in the layout's real
- * millimetres — the same geometry the print uses, so what you see is what
- * gets printed (resin-coated, never laser-engraved). Legacy Plate V3 is
- * front-only: the back is the stainless money clip (see PlateClipBack).
+ * Display-only FRONT of an already-sold Legacy Plate, drawn as SVG in the
+ * layout's real millimetres (used by LegacyPlateViewer in Mi legado /
+ * Mis placas). There is no in-house print or laser production anymore —
+ * products arrive finished from the supplier; this only shows the design.
+ * Legacy Plate V3 is front-only: the back is the stainless money clip
+ * (see PlateClipBack).
  * Each layout has its own composition (`layout_style`):
  *   nucleo    — editorial: two-line serif name, big time, black FL panel
  *   distancia — the distance as a giant numeral, champagne FL strip
  *   trayecto  — technical cells with labels and hairlines
- * The NFC inlay sits under the FL panel (on ferrite); with `showGuides`
- * it is hinted there — it is never part of the print.
+ * The NFC inlay sits under the FL panel (on ferrite).
  *
  * face="back" is only drawn for HISTORICAL v2 snapshots (spec_version
  * 'v2', 90 × 34 mm), which really had a printed back.
@@ -28,28 +29,11 @@ const props = withDefaults(
         model: LegacyPlateModelData;
         face: LegacyPlateFace;
         personalization?: LegacyPlatePersonalization;
-        /** Editor mode: dashed printable area, safe margin and field boxes. */
-        showGuides?: boolean;
-        selectedKey?: string | null;
-        /** Overrides model.fields (the editor passes its live draft). */
-        fields?: LegacyPlateModelField[];
     }>(),
     {
         personalization: () => ({}),
-        showGuides: false,
-        selectedKey: null,
-        fields: undefined,
     },
 );
-
-const emit = defineEmits<{
-    fieldPointerDown: [
-        event: PointerEvent,
-        field: LegacyPlateModelField,
-        handle: 'move' | 'resize',
-    ];
-    backgroundPointerDown: [];
-}>();
 
 const sampleValues: Record<string, string> = {
     athlete_name: 'JOSÉ ALBERTO CARLOS BUENO',
@@ -107,15 +91,9 @@ const W = computed(() => props.model.width_mm);
 const H = computed(() => props.model.height_mm);
 
 const faceFields = computed(() =>
-    (props.fields ?? props.model.fields).filter(
+    props.model.fields.filter(
         (f) => (f.face ?? 'front') === props.face && f.visible !== false,
     ),
-);
-
-const area = computed(() =>
-    props.face === 'front'
-        ? props.model.engraving_area
-        : (props.model.back_area ?? props.model.engraving_area),
 );
 
 const background = computed(() =>
@@ -387,7 +365,6 @@ const radius = computed(() => Math.min(props.model.height_mm * 0.12, 4));
         class="block h-auto w-full select-none"
         role="img"
         :aria-label="`${model.name} — ${face === 'front' ? 'frente' : 'reverso'}`"
-        @pointerdown.self="emit('backgroundPointerDown')"
     >
         <defs>
             <clipPath :id="clipId">
@@ -404,7 +381,6 @@ const radius = computed(() => Math.min(props.model.height_mm * 0.12, 4));
                 :width="model.width_mm"
                 :height="model.height_mm"
                 :fill="background"
-                @pointerdown="emit('backgroundPointerDown')"
             />
             <image
                 v-if="artwork"
@@ -412,7 +388,6 @@ const radius = computed(() => Math.min(props.model.height_mm * 0.12, 4));
                 :width="model.width_mm"
                 :height="model.height_mm"
                 preserveAspectRatio="xMidYMid slice"
-                @pointerdown="emit('backgroundPointerDown')"
             />
 
             <!-- Layout composition (base design; an uploaded artwork replaces it) -->
@@ -618,81 +593,5 @@ const radius = computed(() => Math.min(props.model.height_mm * 0.12, 4));
             stroke="rgb(23 23 20 / 0.18)"
             stroke-width="0.25"
         />
-
-        <template v-if="showGuides">
-            <rect
-                :x="area.x"
-                :y="area.y"
-                :width="area.width"
-                :height="area.height"
-                fill="none"
-                stroke="#c9a45c"
-                stroke-width="0.25"
-                stroke-dasharray="1 0.8"
-                pointer-events="none"
-            />
-            <!-- NFC inlay position hint: under the front FL panel (not printed) -->
-            <g v-if="face === 'front'" pointer-events="none" opacity="0.75">
-                <circle
-                    :cx="panel.x + panel.width / 2"
-                    :cy="panel.y + panel.height / 2"
-                    r="6"
-                    fill="none"
-                    :stroke="style === 'distancia' ? '#141413' : '#c9a45c'"
-                    stroke-width="0.3"
-                    stroke-dasharray="0.8 0.6"
-                />
-                <text
-                    :x="panel.x + panel.width / 2"
-                    :y="panel.y + panel.height - 1.6"
-                    text-anchor="middle"
-                    font-size="1.6"
-                    font-weight="700"
-                    :fill="style === 'distancia' ? '#141413' : '#c9a45c'"
-                >
-                    NFC
-                </text>
-            </g>
-
-            <g
-                v-for="field in faceFields"
-                :key="`box-${field.field_key}`"
-                class="cursor-move"
-            >
-                <rect
-                    :x="field.x"
-                    :y="field.y"
-                    :width="field.width"
-                    :height="field.height"
-                    :fill="
-                        selectedKey === field.field_key
-                            ? 'rgb(201 164 92 / 0.18)'
-                            : 'rgb(201 164 92 / 0.06)'
-                    "
-                    :stroke="
-                        selectedKey === field.field_key
-                            ? '#c9a45c'
-                            : 'rgb(201 164 92 / 0.6)'
-                    "
-                    :stroke-width="selectedKey === field.field_key ? 0.35 : 0.2"
-                    @pointerdown.stop="
-                        emit('fieldPointerDown', $event, field, 'move')
-                    "
-                />
-                <rect
-                    v-if="selectedKey === field.field_key"
-                    :x="field.x + field.width - 1.6"
-                    :y="field.y + field.height - 1.6"
-                    width="2.2"
-                    height="2.2"
-                    rx="0.4"
-                    fill="#171714"
-                    class="cursor-nwse-resize"
-                    @pointerdown.stop="
-                        emit('fieldPointerDown', $event, field, 'resize')
-                    "
-                />
-            </g>
-        </template>
     </svg>
 </template>

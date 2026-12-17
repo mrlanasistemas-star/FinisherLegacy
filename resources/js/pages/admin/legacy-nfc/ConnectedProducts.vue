@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Admin â†’ Legacy + NFC â†’ "Productos conectados": product units carrying an
- * NFC tag â€” connected to their owner or waiting for the first tap â€” and
+ * Admin → Legacy + NFC → "Productos conectados": product units carrying an
+ * NFC tag — connected to their owner or waiting for the first tap — and
  * "Conectar producto" (catalog product for an unowned unit, or an existing
  * unit from someone's Mi equipo).
  */
@@ -43,7 +43,7 @@ const props = defineProps<{
 const stateOptions = [
     { value: null, label: 'Todos' },
     { value: 'connected', label: 'Conectados' },
-    { value: 'waiting', label: 'Esperando dueÃ±o' },
+    { value: 'waiting', label: 'Esperando dueño' },
 ];
 
 const formOpen = ref(false);
@@ -101,7 +101,7 @@ function submit() {
                     <h1 class="text-xl font-semibold">Productos conectados</h1>
                     <p class="text-sm text-muted-foreground">
                         Productos con etiqueta NFC: al tocarlos se abren en el
-                        Mi equipo de su dueÃ±o.
+                        Mi equipo de su dueño.
                     </p>
                 </div>
             </div>
@@ -170,7 +170,7 @@ function submit() {
             <p
                 class="text-xs text-muted-foreground md:col-span-2 xl:col-span-4"
             >
-                Sin dueÃ±o todavÃ­a: quien toque la etiqueta primero podrÃ¡
+                Sin dueño todavía: quien toque la etiqueta primero podrá
                 conectarla a su Legacy.
             </p>
         </form>
@@ -213,19 +213,19 @@ function submit() {
                         <Nfc class="size-3" />
                         {{
                             item.connected
-                                ? `Conectado${item.owner ? ' Â· ' + item.owner : ''}`
-                                : 'Esperando dueÃ±o'
+                                ? `Conectado${item.owner ? ' · ' + item.owner : ''}`
+                                : 'Esperando dueño'
                         }}
                     </p>
                     <p class="mt-1 text-[11px] text-muted-foreground">
-                        <span class="font-mono">{{ item.tag }}</span> Â·
+                        <span class="font-mono">{{ item.tag }}</span> ·
                         {{
                             item.connected_at
                                 ? 'desde ' + shortDate(item.connected_at)
                                 : 'asignado ' + shortDate(item.assigned_at)
                         }}
                         <template v-if="item.last_tapped_at">
-                            Â· tocado
+                            · tocado
                             {{ timeAgo(item.last_tapped_at) }}</template
                         >
                     </p>
@@ -235,7 +235,7 @@ function submit() {
                 v-if="!items.data.length"
                 class="col-span-full rounded-xl border border-dashed border-border py-10 text-center text-sm text-muted-foreground"
             >
-                TodavÃ­a no hay productos con etiqueta NFC.
+                Todavía no hay productos con etiqueta NFC.
             </p>
         </div>
 

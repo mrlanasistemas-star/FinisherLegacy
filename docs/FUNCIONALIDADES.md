@@ -6,7 +6,9 @@ documento de detalle. Lo que depende de cuentas o llaves externas se indica y
 se detalla en [PENDIENTES_EXTERNOS.md](PENDIENTES_EXTERNOS.md).
 
 Producto: **Finisher Legacy Tag NFC** (sin QR, sin placas metálicas) más el
-**portarretrato inteligente** (marco con NFC). Identidad visual solo clara:
+**portarretrato inteligente** (marco con NFC). Los Tags y tarjetas llegan
+**terminados del proveedor** (sin impresión ni láser en casa); la app, o Chrome
+en Android, solo vincula el chip al activarlo. Identidad visual solo clara:
 Blanco Hueso, Negro Carbono y Oro.
 
 ---
@@ -162,7 +164,7 @@ reversible).
 
 ## 7. Retirado (no buscar)
 
-Producción de placas metálicas (Plate Studio, estaciones, Device API, Event
-Ops), escaneo QR, Stripe PaymentSheet en la app, inicio de sesión con
+Producción de placas metálicas e impresión/grabado láser (Plate Studio,
+estaciones, Device API, Event Ops, modo editor de la cara de la placa), escaneo QR, Stripe PaymentSheet en la app, inicio de sesión con
 Google/Apple en la app, interfaz oscura. Detalle: `docs/renovacion/retiro-modulos.md`
 y `docs/historico/`.

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Interactive Legacy Plate viewer — drag to tilt, flip between the FRONT
- * (the printed design, PlatePrintFace, real millimetres, the athlete's
+ * (the plate design, PlateFace, real millimetres, the athlete's
  * real data) and the BROCHE (the stainless money clip on the unprinted
  * back, PlateClipBack), spin, reset. The NFC chip is shown as a badge,
  * never as part of the print. Historical v2 snapshots (printed back) still
@@ -10,7 +10,7 @@
 import { Nfc, RefreshCw, RotateCcw } from '@lucide/vue';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import PlateClipBack from '@/components/plates/PlateClipBack.vue';
-import PlatePrintFace from '@/components/plates/PlatePrintFace.vue';
+import PlateFace from '@/components/plates/PlateFace.vue';
 import type {
     LegacyPlateModelData as PlateModelData,
     LegacyPlatePersonalization as PlatePersonalization,
@@ -150,7 +150,7 @@ const aspect = computed(() =>
                             class="absolute inset-0 drop-shadow-[0_22px_30px_rgb(23_23_20/0.28)]"
                             style="backface-visibility: hidden"
                         >
-                            <PlatePrintFace
+                            <PlateFace
                                 :model="model"
                                 face="front"
                                 :personalization="personalization"
@@ -163,7 +163,7 @@ const aspect = computed(() =>
                                 transform: rotateY(180deg);
                             "
                         >
-                            <PlatePrintFace
+                            <PlateFace
                                 v-if="printedBack"
                                 :model="model"
                                 face="back"

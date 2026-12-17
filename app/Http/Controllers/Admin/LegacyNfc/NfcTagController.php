@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Admin → Legacy + NFC → "Etiquetas NFC": list/filter, bulk generate for
- * the encoder (CSV of URLs), disable/re-enable, see assignment + last tap.
+ * the supplier, who pre-loads the chips (CSV of URLs), disable/re-enable, see assignment + last tap.
  * The chip's hardware UID is never shown.
  */
 class NfcTagController extends Controller

@@ -49,7 +49,7 @@ export type LegacyPlateSpec = {
 };
 
 /**
- * A layout as drawn by PlatePrintFace. `spec_version` 'v3' (current) is
+ * A layout as drawn by PlateFace. `spec_version` 'v3' (current) is
  * front-only — the back is the money clip. 'v2' only appears inside the
  * frozen layout_snapshot of historical plates, which had a printed back
  * (the back_* keys).

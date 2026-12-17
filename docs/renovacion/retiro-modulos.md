@@ -560,3 +560,33 @@ Actualizados:
 **Cómo revertir la segunda pasada:** `php artisan migrate:rollback` de las
 dos migraciones (permisos y tablas se restauran como se describe arriba) y
 `git checkout <commit-anterior> -- <rutas>` de los archivos listados.
+
+## 8. Tercera pasada (2026-12-17): las tarjetas llegan hechas del proveedor
+
+Decisión del dueño: los Tags/tarjetas NFC llegan **terminados del proveedor**.
+No hay impresión ni grabado láser en casa; la web y la app solo **vinculan**
+(escriben y activan) el chip del cliente (`/t/{code}`).
+
+Revisión con grep (`plate|reprint|template|machine|production|print|engrav|láser`):
+las pasadas 1 y 2 ya habían retirado rutas, controladores, páginas, permisos
+(migración `2026_11_11_500000_retire_plate_production_permissions`), servicios
+y seeders de producción. Lo que quedaba y se ajustó ahora:
+
+- `components/plates/PlatePrintFace.vue` → **`PlateFace.vue`**, solo de
+  visualización: se quitaron el modo editor (guías de área imprimible,
+  cajas de campos arrastrables, `showGuides`/`selectedKey`/`fields` y los
+  eventos `fieldPointerDown`/`backgroundPointerDown`). Lo usa
+  `LegacyPlateViewer` en Mi legado / Mis placas para placas ya vendidas.
+- Admin › Etiquetas NFC (`admin/legacy-nfc/Tags.vue`): el texto ya no habla de
+  "grabarlas y asignarlas al preparar"; ahora explica que llegan terminadas y
+  que el cliente vincula el chip desde la app (o Chrome en Android). El CSV de
+  enlaces se conserva (es el que se entrega al proveedor).
+- Se corrigió texto con doble codificación UTF-8 (`DueÃ±o`, `asÃ­gnalas`,
+  `Â·`…) guardado así en los archivos `Tags.vue` y `ConnectedProducts.vue`.
+
+Se conserva (lo usan clientes): placas históricas (`/admin/legacy-codes`,
+`/l/{code}`, `/n/{token}`), `LegacyPlateViewer`/`PlateFace`/`PlateClipBack`,
+modelos `PlateTemplate*`, `PlateReprint`, `LegacyPlateModel*` (llaves foráneas,
+carrito, auditoría), lotes de inventario y el CSV de códigos de activación,
+Portarretrato e "Imprimir" de la historia (PDF para el cliente). No se borró
+ninguna tabla ni se añadió migración.
