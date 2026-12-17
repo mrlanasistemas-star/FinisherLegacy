@@ -146,6 +146,27 @@ mensajes. Detalle: `docs/renovacion/tarjeta-animo.md`. Pruebas:
 Migración: `2026_11_20_700000_create_cheer_cards_and_pricing.php` (aditiva y
 reversible).
 
+## 5 ter. Varias tarjetas para la misma medalla (tarjetas encadenadas)
+
+Revender o regalar varias tarjetas NFC **de la misma medalla** (a papá, al
+tío…) sin que nada diga "duplicado": cada tarjeta se **encadena** a un recuerdo
+o a una persona y desde entonces siempre abre eso. Detalle: `docs/NFC.md` §11.
+Pruebas: `tests/Feature/LegacyTags/LinkedTagsTest.php`.
+
+| Pieza | Qué hace |
+|---|---|
+| Activación | Al activar, "¿Qué abrirá esta tarjeta?": crear un recuerdo nuevo · encadenar a un recuerdo mío · encadenar con una invitación · encadenar a mi perfil; + "¿Para quién es esta tarjeta?". Igual en la web (`/activar/{code}`), en Web NFC y en la app (`mode` en `start`/`confirm`). |
+| Permanente | Confirmado = `link_locked`. El dueño no puede cambiarlo; reactivar es idempotente. Solo soporte re-encadena o libera, con motivo y kardex. |
+| Tocar la tarjeta | Abre el recuerdo encadenado (mismas reglas de visibilidad que la tarjeta principal) con el chip "Tarjeta de {quién}", o el perfil público. Nunca "ya activado". El toque cuenta en la tarjeta tocada. |
+| Invitar | El dueño del recuerdo crea una invitación (`/encadenar/{token}`, WhatsApp/copiar/compartir, 1 uso, 30 días) para que otra persona encadene **su propia** tarjeta. |
+| Dueño del recuerdo | Ve en su recuerdo la lista "Tarjetas encadenadas" (quién la lleva, último toque) y sus invitaciones activas. |
+| Cuota | Encadenar no crea recuerdo: no consume cuota. |
+| Admin | Tags → pieza: tarjeta "Encadenada" (a qué recuerdo/perfil, para quién) + Re-encadenar / Liberar (`tags.manage`). |
+| API | `link` en `GET tags/{code}`; `me/linkable-stories`; `stories/{id}/linked-tags`; `stories/{id}/link-invites`; `link-invites/{token}`. Errores `LINK_INVITE_INVALID`, `LINK_INVITE_EXPIRED`, `STORY_NOT_OWNED`, `TAG_LINK_LOCKED`. |
+
+Migración: `2026_12_17_200000_add_story_links_to_legacy_tags.php` (aditiva y
+reversible).
+
 ## 6. Reglas transversales
 
 - **Pagos:** OpenPay es la única pasarela para bienes físicos (web y app); el

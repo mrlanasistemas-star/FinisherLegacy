@@ -235,3 +235,76 @@ Pendiente fuera de mi propiedad (revisar en integración): menciones de QR en
 `MobileBottomNav` (escáner), `dashboard/medals/*`, `LegadoShow`,
 `store/Show`, `admin/products/*` (`qr_capable` → etiqueta "Producto
 conectado"), `iconMap`/`statusLabels`.
+
+## 11. Tarjetas encadenadas — varias tarjetas para la misma medalla
+
+> "Quiero darle una tarjeta de mi medalla a mi papá y otra a mi tío." Nunca
+> es un "duplicado": cada tarjeta lleva **su propio** `/t/{code}` y se
+> **encadena** a un recuerdo (o a una persona). Desde ese momento siempre
+> abre eso.
+
+### Modelo (migración `2026_12_17_200000_add_story_links_to_legacy_tags`, aditiva)
+
+| Columna / tabla | Qué es |
+|---|---|
+| `legacy_tags.linked_story_id` | La tarjeta abre **ese** recuerdo; no tiene recuerdo propio. El recuerdo conserva su tarjeta principal en `legacy_stories.legacy_tag_id`. |
+| `legacy_tags.linked_athlete_id` | Alternativa: la tarjeta abre el perfil público de esa persona (`/@usuario`). Solo uno de los dos. |
+| `legacy_tags.holder_name` (80) | Quién la lleva: "Papá", "Tío Juan". Se muestra como chip discreto "Tarjeta de {holder}". |
+| `legacy_tags.linked_at`, `link_locked` | Fecha y candado: confirmado = permanente. Solo soporte (`tags.manage`) lo cambia. |
+| `legacy_link_invites` | Invitación del dueño de un recuerdo para que **otra persona con su propia tarjeta** la encadene: `token` (40, capacidad), `max_uses` (1–20, default 1), `uses`, `expires_at` (30 días), `revoked_at`, `holder_name` sugerido. |
+| `legacy_tag_activation_intents.link_*`, `holder_name` | La elección hecha en `start` del NFC; se aplica en `confirm`. |
+
+### Reglas
+
+- **Activar = elegir qué abre**: (A) *Crear un recuerdo nuevo* (como siempre),
+  (B) *Encadenar a un recuerdo mío* (uno de mis recuerdos), (C) *Encadenar con
+  una invitación* (`/encadenar/{token}` de otra persona), (D) *Encadenar a mi
+  perfil*. Opcional "¿Para quién es esta tarjeta?".
+- Quien activa queda como **dueño de la tarjeta** (`owner_athlete_id`, aparece
+  en Mi equipo), pero la tarjeta resuelve al recuerdo/persona elegido.
+- Encadenar **no crea recuerdo** → no consume cuota de recuerdos ni de fotos.
+- **Idempotente**: el mismo dueño reactivando con el mismo destino (o sin
+  destino) recibe el mismo encadenamiento. Otro destino → `TAG_LINK_LOCKED`.
+  Una tarjeta que ya tiene su propio recuerdo no se puede encadenar.
+- **Otra persona** que toca una tarjeta encadenada simplemente **abre** el
+  recuerdo (o perfil) — nunca "ya activado por otra persona". Las mismas
+  reglas de visibilidad que la tarjeta principal (`LegacyStoryPolicy`):
+  público/no listado se abre; privado → página "Este recuerdo es privado".
+- Analítica: el `tag_opened` y el `legacy_viewed` se registran en la tarjeta
+  **tocada** (`legacy.tapped_tag` en sesión), así se ve cuál se usó.
+- Soporte: Admin → Tags → pieza → **Re-encadenar** (enlace `/legacy/…` o
+  `@usuario`, motivo obligatorio) o **Liberar encadenamiento** (vuelve a estar
+  libre para su dueño). Eventos `linked`, `relinked`, `unlinked` en el kardex
+  + `activity_log` (`tags.linked`, `tags.relinked`, `tags.unlinked`).
+  Reemplazar una tarjeta encadenada conserva el encadenamiento; devolverla o
+  revocar su propiedad lo quita.
+- Código: `App\Actions\LegacyTags\ActivateTag::link` (único escritor),
+  `App\Support\LegacyTags\TagLinkTarget` (resuelve y autoriza el destino),
+  `ManageLinkInvites`, `ManageTag::relink|unlink`.
+
+### Web
+
+| URL | Qué hace |
+|---|---|
+| `/activar/{code}` | Paso "¿Qué abrirá esta tarjeta?" (4 opciones, selector de recuerdos con miniatura y nº de tarjetas encadenadas, campo de invitación, "¿Para quién es?"). Final: "Esta tarjeta quedó encadenada a {recuerdo} — para {holder}". `?invite={token}` preselecciona la invitación. |
+| `/encadenar/{token}` | Invitación: quién invita y a qué recuerdo; login/registro (vuelve aquí); elegir una de mis tarjetas sin activar (compradas en línea) o escribir su código → `/activar/{code}?invite={token}`. |
+| `/legacy/{id}` (dueño) | Sección **Tarjetas encadenadas** (quién la lleva, código enmascarado, último toque) + **Invitar a alguien a encadenar su tarjeta** (copiar, WhatsApp, compartir; desactivar). |
+| `POST /mi-legacy/{id}/encadenar`, `DELETE …/encadenar/{uuid}` | Crear / desactivar invitación (dueño). |
+
+### API (contrato para la app)
+
+Ver `docs/api/v1.md` §Tarjetas encadenadas. Resumen:
+
+- `GET /api/v1/tags/{code}` agrega `link`: `null` |
+  `{type: "story"|"athlete", story_public_id, athlete_slug, profile_url, holder_name, linked_at, locked: true}`.
+  `story_url`/`story_public_id` apuntan al recuerdo encadenado; `message` es `null` en tarjetas encadenadas.
+- `POST /api/v1/tags/activation/start` y `…/{intent}/confirm` aceptan
+  `mode` (`new`|`link_story`|`link_invite`|`link_profile`, default `new`),
+  `story_public_id`, `invite_token`, `holder_name`.
+- `GET /api/v1/me/linkable-stories`, `GET /api/v1/stories/{id}/linked-tags`,
+  `GET|POST /api/v1/stories/{id}/link-invites`, `GET|DELETE /api/v1/link-invites/{token}`.
+- Errores: `LINK_INVITE_INVALID` (404), `LINK_INVITE_EXPIRED` (422,
+  `details.state` = `expired`|`used`|`revoked`), `STORY_NOT_OWNED` (403),
+  `TAG_LINK_LOCKED` (409).
+
+Pruebas: `tests/Feature/LegacyTags/LinkedTagsTest.php`.
