@@ -113,7 +113,9 @@ test('checkout accepts delivery data (optional) and order items carry variant na
     ])->assertCreated()
         ->assertJsonPath('data.delivery.method', 'shipping')
         ->assertJsonPath('data.delivery.address.city', 'Monterrey')
-        ->assertJsonPath('data.items.0.variant_name', $variant->name)
+        // Its only variant is never repeated next to the name.
+        ->assertJsonPath('data.items.0.name', 'Trisuit')
+        ->assertJsonPath('data.items.0.variant_name', null)
         ->assertJsonStructure(['data' => ['items' => [['uuid', 'name', 'sku', 'quantity', 'variant_name', 'image_url']]]]);
 });
 

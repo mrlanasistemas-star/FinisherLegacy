@@ -14,6 +14,7 @@ use App\Http\Resources\Api\V1\OrderResource;
 use App\Models\Order;
 use App\Services\Commerce\InventoryService;
 use App\Support\Commerce\CustomerOrderCancellation;
+use App\Support\Commerce\LineName;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -37,6 +38,8 @@ class OrderController extends Controller
             ->with(['items.productVariant', 'items.product.media', 'latestPayment'])
             ->orderByDesc('created_at')
             ->paginate(20);
+
+        LineName::preload($orders->getCollection()->flatMap->items->pluck('product'));
 
         return OrderResource::collection($orders)->response();
     }

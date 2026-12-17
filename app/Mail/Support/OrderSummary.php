@@ -8,6 +8,7 @@ use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Support\Commerce\LineName;
 use App\Support\I18n\Locales;
 use App\Support\I18n\RecipientLocale;
 use Illuminate\Support\Str;
@@ -53,6 +54,7 @@ final class OrderSummary
     public static function for(Order $order): array
     {
         $order->loadMissing(['items.product.media', 'items.productVariant', 'payments']);
+        LineName::preload($order->items->pluck('product'));
 
         $currency = strtoupper($order->currency ?: 'MXN');
 
@@ -62,7 +64,7 @@ final class OrderSummary
             'first_name' => $name !== null ? Str::of($name)->trim()->before(' ')->toString() : null,
             'items' => array_values($order->items->map(fn (OrderItem $item) => [
                 'name' => (string) $item->name,
-                'variant' => $item->productVariant?->name,
+                'variant' => LineName::forOrderItem($item),
                 'quantity' => (int) $item->quantity,
                 'total' => self::money($item->line_total_minor, $currency),
                 'image' => BrandMail::absolute($item->product?->primaryImageUrl()) ?? BrandMail::monogramUrl(),

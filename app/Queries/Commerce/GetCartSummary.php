@@ -12,6 +12,7 @@ use App\Models\CartItem;
 use App\Models\ProductVariant;
 use App\Support\Commerce\CartSummary;
 use App\Support\Commerce\CartSummaryItem;
+use App\Support\Commerce\LineName;
 use App\Support\I18n\ContentTranslations;
 
 /**
@@ -64,6 +65,7 @@ class GetCartSummary
         $content = app(ContentTranslations::class);
         $content->preload($cart->items->pluck('productVariant')->filter());
         $content->preload($cart->items->pluck('productVariant.product')->filter());
+        LineName::preload($cart->items->pluck('productVariant.product'));
 
         $subtotal = 0;
         $lineTotalsByProduct = [];
@@ -75,7 +77,8 @@ class GetCartSummary
             // Display names in the shopper's language; CheckoutCart
             // snapshots the Spanish originals into the order.
             $productName = (string) tr($product, 'name');
-            $variantName = (string) tr($variant, 'name');
+            // '' when the title already says it or there is nothing to choose.
+            $variantName = LineName::variantLabel($productName, (string) tr($variant, 'name'), $product) ?? '';
 
             try {
                 $price = $this->resolvePrice->handle($product, $variant, $item->eventEdition);

@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Models\OrderItem;
+use App\Support\Commerce\LineName;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -27,7 +28,8 @@ class OrderItemResource extends JsonResource
             'fulfilled' => $this->isFulfilled(),
             // Additive (mobile store). Read from the live catalog only for
             // display; the commercial snapshot above stays the truth.
-            'variant_name' => $this->productVariant?->name,
+            // Null when the line name already says it (or it's the only variant).
+            'variant_name' => LineName::forOrderItem($this->resource),
             'image_url' => $this->product?->primaryImageUrl(),
         ];
     }

@@ -32,6 +32,7 @@ use App\Models\User;
 use App\Services\Commerce\InventoryService;
 use App\Services\Portrait\PortraitDesigns;
 use App\Support\CodeGenerator;
+use App\Support\Commerce\LineName;
 use App\Support\Commerce\ShippingRates;
 use App\Support\Training\CheerCards;
 use Illuminate\Support\Facades\DB;
@@ -218,7 +219,7 @@ class CheckoutCart
                     'uuid' => (string) Str::uuid(),
                     'product_id' => $line['product']->id,
                     'product_variant_id' => $line['variant']->id,
-                    'name' => $variantName !== '' && $variantName !== $productName ? "{$productName} - {$variantName}" : $productName,
+                    'name' => LineName::orderItemName($productName, $variantName, $line['product']),
                     'sku' => $line['variant']->sku,
                     'quantity' => $line['quantity'],
                     'unit_price_minor' => $line['unit_price_minor'],

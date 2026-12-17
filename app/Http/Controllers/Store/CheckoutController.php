@@ -17,6 +17,7 @@ use App\Models\OrderItem;
 use App\Queries\Commerce\GetCartSummary;
 use App\Support\Commerce\CartSummaryItem;
 use App\Support\Commerce\CfdiCatalog;
+use App\Support\Commerce\LineName;
 use App\Support\Commerce\OrderPaymentState;
 use App\Support\Commerce\ShippingRates;
 use App\Support\Commerce\WebCheckoutPayment;
@@ -355,7 +356,7 @@ class CheckoutController extends Controller
             'quantity' => $item->quantity,
             'product_name' => $item->product->name ?? $item->name,
             'product_slug' => $item->product?->slug,
-            'variant_name' => $variant->name ?? '',
+            'variant_name' => LineName::variantLabel((string) ($item->product->name ?? $item->name), $variant?->name, $item->product) ?? '',
             ...($variant?->sizeAndColor() ?? ['size' => null, 'color' => null]),
             'unit_price_minor' => $item->unit_price_minor,
             'line_total_minor' => $item->line_total_minor,
