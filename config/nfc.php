@@ -36,6 +36,6 @@ return [
         // reset screen (FinisherLegacyMobile src/features/links/map-incoming-path.ts).
         // Must match the Android intent filters in the app's app.config.ts.
         // Also the public live-tracking and family invite links (docs/renovacion/familia.md).
-        'paths' => ['/n/*', '/t/*', '/reset-password/*', '/live/*', '/familia/invitacion/*'],
+        'paths' => ['/n/*', '/t/*', '/reset-password/*', '/live/*', '/familia/invitacion/*', '/encadenar/*'],
     ],
 ];
