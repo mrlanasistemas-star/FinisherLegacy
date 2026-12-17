@@ -144,7 +144,7 @@ const links = computed(() => [
         </div>
 
         <ul
-            class="mt-12 grid w-full max-w-3xl gap-3 text-left sm:grid-cols-3"
+            class="mt-12 grid w-full max-w-3xl grid-cols-1 gap-3 text-left sm:grid-cols-3"
             :aria-label="$t('Otros lugares útiles')"
         >
             <li

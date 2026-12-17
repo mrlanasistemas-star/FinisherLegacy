@@ -127,7 +127,7 @@ const benefits = computed(() => [
             aria-hidden="true"
         />
         <div
-            class="fl-container grid items-center gap-10 pt-12 pb-12 sm:pt-16 sm:pb-16 lg:grid-cols-12 lg:gap-14"
+            class="fl-container grid grid-cols-1 items-center gap-10 pt-12 pb-12 sm:pt-16 sm:pb-16 lg:grid-cols-12 lg:gap-14"
         >
             <div class="lg:col-span-7">
                 <p v-reveal class="fl-eyebrow inline-flex items-center gap-3">
@@ -263,7 +263,9 @@ const benefits = computed(() => [
 
     <!-- Calculator -->
     <section class="fl-section">
-        <div class="fl-container grid items-center gap-10 lg:grid-cols-12">
+        <div
+            class="fl-container grid grid-cols-1 items-center gap-10 lg:grid-cols-12"
+        >
             <div class="lg:col-span-6">
                 <SectionIntro
                     :eyebrow="$t('Tus números, claros')"
@@ -323,7 +325,9 @@ const benefits = computed(() => [
                 :title="$t('De tu tarjeta de memoria')"
                 :accent="$t('a la galería del atleta.')"
             />
-            <ol class="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-5 lg:gap-6">
+            <ol
+                class="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-5 lg:gap-6"
+            >
                 <li
                     v-for="(step, index) in steps"
                     :key="step.title"

@@ -287,7 +287,7 @@ function formatSeconds(total: number): string {
                 <article
                     v-for="report in reports"
                     :key="report.uuid"
-                    class="grid gap-3 p-4 md:grid-cols-[1fr_auto] md:items-start"
+                    class="grid grid-cols-1 gap-3 p-4 md:grid-cols-[1fr_auto] md:items-start"
                 >
                     <div class="min-w-0 space-y-1.5">
                         <p class="flex flex-wrap items-center gap-2 text-sm">

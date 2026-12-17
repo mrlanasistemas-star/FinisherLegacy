@@ -661,7 +661,7 @@ const activeKind = computed(() =>
                         :aria-label="$t('Medalla (opcional)')"
                         :placeholder="$t('Medalla (opcional)')"
                     />
-                    <div class="grid gap-2 sm:grid-cols-3">
+                    <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
                         <Input
                             v-model="form.metrics.title"
                             maxlength="80"

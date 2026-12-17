@@ -463,7 +463,7 @@ async function deleteGallery(item: GalleryItem) {
             />
             <div
                 v-if="gallery.length"
-                class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+                class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
             >
                 <div
                     v-for="item in gallery"
@@ -534,7 +534,7 @@ async function deleteGallery(item: GalleryItem) {
                     }}</DialogTitle>
                 </DialogHeader>
                 <form class="space-y-4" @submit.prevent="saveMilestone">
-                    <div class="grid gap-4 sm:grid-cols-3">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <div class="grid gap-1.5">
                             <Label for="m-period">Año / periodo</Label>
                             <Input

@@ -61,7 +61,10 @@ const seoDescription = computed(
         props.collection.seo_description ??
         props.collection.tagline ??
         props.collection.description?.slice(0, 180) ??
-        t('Finisher Legacy Tag de la colección {name}: el recuerdo físico de tu logro, con tu historia dentro.', { name: props.collection.name }),
+        t(
+            'Finisher Legacy Tag de la colección {name}: el recuerdo físico de tu logro, con tu historia dentro.',
+            { name: props.collection.name },
+        ),
 );
 
 const origin = typeof window === 'undefined' ? '' : window.location.origin;
@@ -95,22 +98,30 @@ const tagFeatures = computed(() => [
     {
         icon: Nfc,
         title: t('Se abre con un toque'),
-        text: t('Acercas tu teléfono al tag y tu recuerdo aparece. Si tu teléfono no lee NFC, escribes su código.'),
+        text: t(
+            'Acercas tu teléfono al tag y tu recuerdo aparece. Si tu teléfono no lee NFC, escribes su código.',
+        ),
     },
     {
         icon: Images,
         title: t('Guarda tu recuerdo'),
-        text: t('Fotos, tu historia, tu resultado y un mensaje de voz de ese día.'),
+        text: t(
+            'Fotos, tu historia, tu resultado y un mensaje de voz de ese día.',
+        ),
     },
     {
         icon: Lock,
         title: t('Tú decides quién lo ve'),
-        text: t('Público, solo con enlace o privado. Los enlaces que compartes se pueden revocar.'),
+        text: t(
+            'Público, solo con enlace o privado. Los enlaces que compartes se pueden revocar.',
+        ),
     },
     {
         icon: Users,
         title: t('Tu familia no necesita app'),
-        text: t('Quien toca el tag o recibe tu enlace lo abre en el navegador de su teléfono.'),
+        text: t(
+            'Quien toca el tag o recibe tu enlace lo abre en el navegador de su teléfono.',
+        ),
     },
 ]);
 
@@ -123,7 +134,9 @@ const steps = computed(() => [
     {
         n: '02',
         title: t('Lo activas'),
-        body: t('Acercas el teléfono y se abre. Sin NFC, escribes su código en Activar.'),
+        body: t(
+            'Acercas el teléfono y se abre. Sin NFC, escribes su código en Activar.',
+        ),
     },
     {
         n: '03',
@@ -174,7 +187,7 @@ const steps = computed(() => [
         />
 
         <div
-            class="fl-container relative grid items-center gap-12 pt-10 pb-16 sm:pt-14 lg:min-h-[34rem] lg:grid-cols-12 lg:pb-20"
+            class="fl-container relative grid grid-cols-1 items-center gap-12 pt-10 pb-16 sm:pt-14 lg:min-h-[34rem] lg:grid-cols-12 lg:pb-20"
         >
             <div class="lg:col-span-7">
                 <nav
@@ -216,7 +229,10 @@ const steps = computed(() => [
                 >
                     {{
                         collection.tagline ||
-                        $t('El Finisher Legacy Tag de {name}: lo tocas con tu teléfono y se abre el recuerdo de tu carrera.', { name: baseName })
+                        $t(
+                            'El Finisher Legacy Tag de {name}: lo tocas con tu teléfono y se abre el recuerdo de tu carrera.',
+                            { name: baseName },
+                        )
                     }}
                 </p>
                 <p
@@ -272,7 +288,12 @@ const steps = computed(() => [
                 id="designs-title"
                 class="fl-display mt-3 text-[clamp(1.7rem,3vw,2.5rem)]"
             >
-                {{ $t('{count} diseños de {name}', { count: designs.length, name: baseName }) }}
+                {{
+                    $t('{count} diseños de {name}', {
+                        count: designs.length,
+                        name: baseName,
+                    })
+                }}
             </h2>
             <ul
                 v-reveal.stagger
@@ -295,7 +316,11 @@ const steps = computed(() => [
                 </li>
             </ul>
             <p class="mt-6 text-xs text-muted-foreground">
-                {{ $t('Render ilustrativo · arte conceptual sujeto al troquel real.') }}
+                {{
+                    $t(
+                        'Render ilustrativo · arte conceptual sujeto al troquel real.',
+                    )
+                }}
             </p>
         </div>
     </section>
@@ -330,7 +355,10 @@ const steps = computed(() => [
                     <span class="h-px w-6 bg-fl-gold" aria-hidden="true" />
                     {{
                         collection.products.length > 1
-                            ? $tc('{count} diseño|{count} diseños', collection.products.length)
+                            ? $tc(
+                                  '{count} diseño|{count} diseños',
+                                  collection.products.length,
+                              )
                             : $t('Disponible en la tienda')
                     }}
                 </p>
@@ -348,7 +376,7 @@ const steps = computed(() => [
 
             <ul
                 v-if="collection.products.length"
-                class="mt-10 grid gap-x-8 gap-y-12 min-[520px]:grid-cols-2 lg:grid-cols-3"
+                class="mt-10 grid grid-cols-1 gap-x-8 gap-y-12 min-[520px]:grid-cols-2 lg:grid-cols-3"
             >
                 <Reveal
                     v-for="(product, index) in collection.products"
@@ -382,14 +410,20 @@ const steps = computed(() => [
                         class="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-foreground"
                     >
                         <span class="fl-link fl-link--gold">{{
-                            product.available ? $t('Ver y comprar') : $t('Ver detalles')
+                            product.available
+                                ? $t('Ver y comprar')
+                                : $t('Ver detalles')
                         }}</span>
                         <ArrowRight class="size-4" aria-hidden="true" />
                     </Link>
                 </Reveal>
             </ul>
             <p v-else class="mt-10 max-w-lg text-muted-foreground">
-                {{ $t('Los tags de esta colección estarán disponibles muy pronto.') }}
+                {{
+                    $t(
+                        'Los tags de esta colección estarán disponibles muy pronto.',
+                    )
+                }}
             </p>
         </div>
     </section>
@@ -404,7 +438,11 @@ const steps = computed(() => [
                 :eyebrow="$t('Qué hace tu tag')"
                 :title="$t('Tu carrera termina.')"
                 :accent="$t('Tu historia no.')"
-                :text="$t('El tag es un objeto de colección y, a la vez, la llave de tu recuerdo.')"
+                :text="
+                    $t(
+                        'El tag es un objeto de colección y, a la vez, la llave de tu recuerdo.',
+                    )
+                "
             />
             <div class="mt-10">
                 <FeatureGrid :items="tagFeatures" :columns="4" />
@@ -412,7 +450,7 @@ const steps = computed(() => [
 
             <ol
                 v-reveal.stagger
-                class="mt-12 grid gap-8 border-t border-border pt-10 sm:grid-cols-3"
+                class="mt-12 grid grid-cols-1 gap-8 border-t border-border pt-10 sm:grid-cols-3"
                 :aria-label="$t('Después de comprarlo')"
             >
                 <li v-for="step in steps" :key="step.n" class="flex gap-4">
@@ -478,7 +516,11 @@ const steps = computed(() => [
     <CtaBand
         :title="$t('¿Ya tienes tu tag?')"
         :accent="$t('Actívalo en un toque.')"
-        :text="$t('Acerca tu teléfono al tag o escribe su código para empezar tu recuerdo.')"
+        :text="
+            $t(
+                'Acerca tu teléfono al tag o escribe su código para empezar tu recuerdo.',
+            )
+        "
     >
         <template #actions>
             <a :href="ACTIVATE_URL" class="mk-cta-primary">

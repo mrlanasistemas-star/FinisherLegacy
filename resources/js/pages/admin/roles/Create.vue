@@ -50,7 +50,7 @@ function submit() {
         <h1 class="mt-4 mb-6 text-xl font-bold text-foreground">Nuevo rol</h1>
 
         <div class="space-y-6">
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="grid gap-2">
                     <Label>Nombre visible</Label>
                     <Input

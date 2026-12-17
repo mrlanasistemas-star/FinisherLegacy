@@ -81,7 +81,7 @@ const statusLabel: Record<Connection['status'], string> = {
                 Nueva conexión
             </h2>
             <form
-                class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+                class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
                 @submit.prevent="submit"
             >
                 <div>

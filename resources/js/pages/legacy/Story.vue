@@ -522,7 +522,7 @@ async function nativeShare() {
             <!-- Certificate + link -->
             <section
                 v-if="story.certificate?.download_url || story.external_url"
-                class="reveal grid gap-3 border-t border-foreground/10 py-10 sm:grid-cols-2"
+                class="reveal grid grid-cols-1 gap-3 border-t border-foreground/10 py-10 sm:grid-cols-2"
             >
                 <a
                     v-if="story.certificate?.download_url"

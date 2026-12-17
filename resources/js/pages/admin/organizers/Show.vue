@@ -256,7 +256,9 @@ function testConnection(connectionId: number) {
                     v-if="showAddForm"
                     class="rounded-xl border border-fl-gold/20 bg-card/30 p-5"
                 >
-                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div
+                        class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+                    >
                         <div class="grid gap-2">
                             <Label class="text-xs text-muted-foreground"
                                 >Nombre</Label

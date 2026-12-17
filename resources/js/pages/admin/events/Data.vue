@@ -141,7 +141,7 @@ function formatDate(iso: string | null): string {
     <Head :title="`Datos — ${workspace.name}`" />
 
     <EventWorkspace :workspace="workspace" active="data">
-        <div class="grid gap-6 xl:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <section class="fl-card p-5">
                 <h2 class="text-sm font-semibold text-foreground">
                     Fuentes de datos
@@ -157,7 +157,7 @@ function formatDate(iso: string | null): string {
                     <span v-else>sin organizador</span>
                 </p>
 
-                <div class="mt-5 grid gap-5 sm:grid-cols-2">
+                <div class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <div class="grid gap-2">
                         <Label class="text-xs text-muted-foreground"
                             >Participantes</Label

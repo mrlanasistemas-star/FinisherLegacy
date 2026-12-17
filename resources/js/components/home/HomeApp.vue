@@ -180,7 +180,7 @@ const features = computed(() => [
         <div class="fl-container relative">
             <ul
                 v-reveal.stagger
-                class="mt-12 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:mt-20 lg:grid-cols-3"
+                class="mt-12 grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 lg:mt-20 lg:grid-cols-3"
             >
                 <li
                     v-for="feature in features"

@@ -302,7 +302,7 @@ const faqs = computed(() => [
 
     <section class="fl-section">
         <div
-            class="fl-container grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-16"
+            class="fl-container grid grid-cols-1 items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-16"
         >
             <div>
                 <SectionIntro
@@ -450,7 +450,7 @@ const faqs = computed(() => [
     </section>
 
     <section class="fl-section border-t border-border bg-white">
-        <div class="fl-container grid gap-10 lg:grid-cols-12">
+        <div class="fl-container grid grid-cols-1 gap-10 lg:grid-cols-12">
             <div class="lg:col-span-4">
                 <SectionIntro
                     :eyebrow="$t('Preguntas')"

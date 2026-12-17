@@ -475,7 +475,7 @@ const mapConfig = computed<TrackingMapConfig>(
 
                 <ul
                     v-if="live.support.messages.length"
-                    class="mt-4 grid gap-3 sm:grid-cols-2"
+                    class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"
                 >
                     <li
                         v-for="message in live.support.messages"

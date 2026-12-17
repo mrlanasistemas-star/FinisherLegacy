@@ -86,7 +86,7 @@ type Ref = { uuid: string; display_code?: string; number?: string } | null;
             </Button>
         </div>
 
-        <div class="mt-6 grid gap-2 sm:grid-cols-2 lg:max-w-xl">
+        <div class="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:max-w-xl">
             <FancySelect
                 v-model="type"
                 :options="[{ value: null, label: 'Todos los tipos' }, ...types]"

@@ -229,7 +229,7 @@ const sourceLabel: Record<string, string> = {
         </div>
 
         <!-- Current terms -->
-        <div class="grid gap-3 sm:grid-cols-3">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div class="fl-card p-4">
                 <p class="text-xs text-muted-foreground">
                     Comisión global vigente
@@ -291,14 +291,14 @@ const sourceLabel: Record<string, string> = {
             </div>
         </div>
 
-        <div class="grid gap-6 xl:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <!-- Global form -->
             <form
                 class="fl-card space-y-4 p-5 lg:p-6"
                 @submit.prevent="saveGlobal"
             >
                 <h2 class="font-semibold">Cambiar comisión global</h2>
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="grid gap-1.5">
                         <Label for="g-rate">Comisión Finisher Legacy (%)</Label>
                         <Input
@@ -424,7 +424,7 @@ const sourceLabel: Record<string, string> = {
                     Tiene prioridad sobre la comisión global mientras esté
                     vigente.
                 </p>
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="grid gap-1.5 sm:col-span-2">
                         <Label>Fotógrafo</Label>
                         <FancySelect

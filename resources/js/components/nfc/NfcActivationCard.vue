@@ -182,7 +182,7 @@ function submitClaim() {
                 </template>
 
                 <template v-else>
-                    <div class="mt-6 grid gap-3 sm:grid-cols-2">
+                    <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <Button as-child class="h-12 rounded-full text-base">
                             <a
                                 :href="continueMethod([token, 'register']).url"

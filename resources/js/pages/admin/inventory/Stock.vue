@@ -81,7 +81,7 @@ const columns: { key: keyof Counts; label: string }[] = [
         </CatalogHeader>
 
         <div
-            class="mb-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_220px_220px_auto]"
+            class="mb-5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_220px_220px_auto]"
         >
             <div class="relative">
                 <Search

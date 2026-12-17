@@ -181,7 +181,7 @@ const faqs = computed(() => [
 
     <!-- Quick help -->
     <section class="fl-container relative z-10 -mt-6 pb-6 sm:-mt-10">
-        <ul class="grid gap-4 sm:grid-cols-3">
+        <ul class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <li
                 v-for="(item, index) in shortcuts"
                 :key="item.title"
@@ -220,7 +220,7 @@ const faqs = computed(() => [
     <!-- FAQ -->
     <section id="preguntas" class="fl-section scroll-mt-24">
         <div
-            class="fl-container grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20"
+            class="fl-container grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20"
         >
             <SectionIntro
                 :eyebrow="$t('Preguntas frecuentes')"
@@ -238,7 +238,9 @@ const faqs = computed(() => [
 
     <!-- Form -->
     <section id="escribenos" class="fl-section scroll-mt-24 bg-white">
-        <div class="fl-container grid gap-12 lg:grid-cols-12 lg:gap-16">
+        <div
+            class="fl-container grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16"
+        >
             <div class="lg:col-span-5">
                 <SectionIntro
                     :eyebrow="$t('Escríbenos')"
@@ -384,7 +386,7 @@ const faqs = computed(() => [
                         <InputError :message="form.errors.type" />
                     </fieldset>
 
-                    <div class="grid gap-6 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
                         <div class="grid gap-2">
                             <Label for="name">{{
                                 $t('Nombre||nombre completo')

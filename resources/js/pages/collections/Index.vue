@@ -84,7 +84,7 @@ const tagFeatures = computed(() => [
             aria-hidden="true"
         />
         <div
-            class="fl-container relative grid items-center gap-10 lg:grid-cols-12"
+            class="fl-container relative grid grid-cols-1 items-center gap-10 lg:grid-cols-12"
         >
             <div class="lg:col-span-8">
                 <p
@@ -160,7 +160,7 @@ const tagFeatures = computed(() => [
 
             <div
                 v-else
-                class="mx-auto grid max-w-3xl items-center gap-10 text-center sm:grid-cols-[10rem_1fr] sm:text-left"
+                class="mx-auto grid max-w-3xl grid-cols-1 items-center gap-10 text-center sm:grid-cols-[10rem_1fr] sm:text-left"
             >
                 <div class="mx-auto w-36 sm:w-full">
                     <TagVisualizer

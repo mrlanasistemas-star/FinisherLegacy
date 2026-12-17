@@ -373,10 +373,10 @@ function confirmDelete() {
 
         <form
             v-if="editing !== null"
-            class="grid gap-5 rounded-xl border border-border bg-fl-cream/30 p-4 md:grid-cols-[1fr_auto]"
+            class="grid grid-cols-1 gap-5 rounded-xl border border-border bg-fl-cream/30 p-4 md:grid-cols-[1fr_auto]"
             @submit.prevent="save"
         >
-            <div class="grid content-start gap-4 md:grid-cols-2">
+            <div class="grid grid-cols-1 content-start gap-4 md:grid-cols-2">
                 <h3 class="font-semibold md:col-span-2">
                     {{
                         editing === 'new'

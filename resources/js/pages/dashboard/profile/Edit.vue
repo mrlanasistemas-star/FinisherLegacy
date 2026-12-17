@@ -98,7 +98,7 @@ const previewProfile = computed(() => ({
             <ArrowLeft class="size-4" /> {{ $t('Mi perfil') }}
         </Link>
 
-        <div class="mt-2 grid gap-10 lg:grid-cols-[1fr_400px]">
+        <div class="mt-2 grid grid-cols-1 gap-10 lg:grid-cols-[1fr_400px]">
             <form class="space-y-8" @submit.prevent="submit">
                 <header>
                     <p class="fl-eyebrow">{{ $t('Mi perfil') }}</p>
@@ -108,7 +108,7 @@ const previewProfile = computed(() => ({
                 </header>
 
                 <div
-                    class="grid items-start gap-4 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]"
+                    class="grid grid-cols-1 items-start gap-4 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]"
                 >
                     <ImageDropzone
                         :model-value="form.profile_photo"
@@ -171,7 +171,7 @@ const previewProfile = computed(() => ({
                     </p>
                 </div>
 
-                <div class="grid gap-4 sm:grid-cols-3">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div class="grid gap-2">
                         <Label for="city">{{ $t('Ciudad') }}</Label>
                         <Input
@@ -198,7 +198,7 @@ const previewProfile = computed(() => ({
                     </div>
                 </div>
 
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="grid gap-2">
                         <Label for="main_sport_id">{{
                             $t('Deporte principal')

@@ -78,7 +78,7 @@ function mb(bytes: number): string {
             cambian en la configuración del servidor.
         </p>
 
-        <div class="grid gap-6 md:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
             <section class="rounded-xl border border-border bg-card/30 p-5">
                 <h2
                     class="mb-3 text-sm font-semibold text-muted-foreground uppercase"
@@ -272,7 +272,7 @@ function mb(bytes: number): string {
                 </div>
 
                 <form
-                    class="grid gap-4 md:grid-cols-3"
+                    class="grid grid-cols-1 gap-4 md:grid-cols-3"
                     @submit.prevent="saveAppLinks"
                 >
                     <div class="grid gap-2">

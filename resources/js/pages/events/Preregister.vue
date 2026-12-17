@@ -56,7 +56,11 @@ function submit() {
          (brand system §SEO: index content pages, not forms). -->
     <SeoHead
         :title="$t('Prerregistro — {event}', { event: event.name })"
-        :description="$t('Prerregístrate para {event} en Finisher Legacy.', { event: event.name })"
+        :description="
+            $t('Prerregístrate para {event} en Finisher Legacy.', {
+                event: event.name,
+            })
+        "
         noindex
     />
 
@@ -91,7 +95,13 @@ function submit() {
                 <p
                     class="mx-auto mt-4 max-w-md text-center text-muted-foreground"
                 >
-                    <I18nT :text="$t('El prerregistro para {event} no está abierto en este momento.')">
+                    <I18nT
+                        :text="
+                            $t(
+                                'El prerregistro para {event} no está abierto en este momento.',
+                            )
+                        "
+                    >
                         <template #event>
                             <span class="font-medium text-foreground">{{
                                 event.name
@@ -130,7 +140,9 @@ function submit() {
                         <Label>{{ $t('Distancia') }}</Label>
                         <Select v-model="form.event_race_id">
                             <SelectTrigger class="w-full">
-                                <SelectValue :placeholder="$t('Elige tu distancia')" />
+                                <SelectValue
+                                    :placeholder="$t('Elige tu distancia')"
+                                />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem
@@ -167,7 +179,9 @@ function submit() {
                     </div>
 
                     <div class="grid gap-2">
-                        <Label for="email">{{ $t('Correo electrónico') }}</Label>
+                        <Label for="email">{{
+                            $t('Correo electrónico')
+                        }}</Label>
                         <Input
                             id="email"
                             v-model="form.email"
@@ -177,13 +191,17 @@ function submit() {
                         <InputError :message="form.errors.email" />
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="grid gap-2">
-                            <Label for="phone">{{ $t('Teléfono (opcional)') }}</Label>
+                            <Label for="phone">{{
+                                $t('Teléfono (opcional)')
+                            }}</Label>
                             <Input id="phone" v-model="form.phone" />
                         </div>
                         <div class="grid gap-2">
-                            <Label for="bib_number">{{ $t('Número de corredor (si lo tienes)') }}</Label>
+                            <Label for="bib_number">{{
+                                $t('Número de corredor (si lo tienes)')
+                            }}</Label>
                             <Input id="bib_number" v-model="form.bib_number" />
                         </div>
                     </div>

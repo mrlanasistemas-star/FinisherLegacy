@@ -563,7 +563,7 @@ const profileJsonLd = computed(() => {
             >
                 <div
                     v-if="highlights.length"
-                    class="grid gap-px overflow-hidden rounded-card border border-border bg-border sm:grid-cols-3"
+                    class="grid grid-cols-1 gap-px overflow-hidden rounded-card border border-border bg-border sm:grid-cols-3"
                 >
                     <component
                         :is="item.event_slug ? Link : 'div'"

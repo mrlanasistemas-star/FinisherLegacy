@@ -206,7 +206,7 @@ const time = (iso: string) =>
                     <RotateCcw class="size-3.5" /> Limpiar
                 </button>
             </div>
-            <div class="grid gap-3 sm:grid-cols-3">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <FancySelect
                     :model-value="filters.user_id"
                     :options="userOptions"
@@ -232,7 +232,9 @@ const time = (iso: string) =>
                     "
                 />
             </div>
-            <div class="grid items-center gap-3 sm:grid-cols-[1fr_auto_1fr]">
+            <div
+                class="grid grid-cols-1 items-center gap-3 sm:grid-cols-[1fr_auto_1fr]"
+            >
                 <DatePicker
                     :model-value="filters.from || null"
                     :range-with="filters.to || null"

@@ -284,7 +284,7 @@ const faqs = computed(() => [
         class="fl-section scroll-mt-20 border-y border-border bg-white"
     >
         <div
-            class="fl-container grid items-start gap-12 lg:grid-cols-2 lg:gap-16"
+            class="fl-container grid grid-cols-1 items-start gap-12 lg:grid-cols-2 lg:gap-16"
         >
             <div>
                 <SectionIntro
@@ -338,7 +338,7 @@ const faqs = computed(() => [
                         </figure>
                     </div>
                     <ul
-                        class="mt-8 grid gap-3 border-t border-fl-gold/30 pt-6 text-[13px] text-muted-foreground sm:grid-cols-2"
+                        class="mt-8 grid grid-cols-1 gap-3 border-t border-fl-gold/30 pt-6 text-[13px] text-muted-foreground sm:grid-cols-2"
                     >
                         <li class="flex items-center gap-2.5">
                             <Crop
@@ -362,7 +362,7 @@ const faqs = computed(() => [
 
     <section class="fl-section">
         <div
-            class="fl-container grid items-center gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16"
+            class="fl-container grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16"
         >
             <div
                 v-reveal="{ y: 28 }"
@@ -441,7 +441,7 @@ const faqs = computed(() => [
     </section>
 
     <section class="fl-section border-t border-border bg-white">
-        <div class="fl-container grid gap-10 lg:grid-cols-12">
+        <div class="fl-container grid grid-cols-1 gap-10 lg:grid-cols-12">
             <div class="lg:col-span-4">
                 <SectionIntro
                     :eyebrow="$t('Preguntas')"

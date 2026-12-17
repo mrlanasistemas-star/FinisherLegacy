@@ -501,7 +501,7 @@ function sendAnother() {
                         <legend class="text-sm font-semibold">
                             {{ $t('¿Cuántos mensajes?') }}
                         </legend>
-                        <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                        <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                             <label
                                 class="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl border px-4 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-fl-gold"
                                 :class="

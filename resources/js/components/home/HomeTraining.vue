@@ -144,7 +144,7 @@ const wave = Array.from({ length: 34 }, (_, i) =>
 
                 <ol
                     v-reveal.stagger
-                    class="mt-10 grid gap-5 sm:grid-cols-3 sm:gap-4"
+                    class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-3 sm:gap-4"
                 >
                     <li
                         v-for="(step, i) in steps"

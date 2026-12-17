@@ -58,7 +58,9 @@ const faqs = computed(() => [
         class="scroll-mt-20 bg-white py-20 sm:py-24 lg:py-32"
         aria-labelledby="home-faq-title"
     >
-        <div class="fl-container grid gap-10 lg:grid-cols-12 lg:gap-12">
+        <div
+            class="fl-container grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12"
+        >
             <div class="lg:col-span-4">
                 <div class="lg:sticky lg:top-28">
                     <HomeSectionHead

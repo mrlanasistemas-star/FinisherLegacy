@@ -241,7 +241,9 @@ function sendNotification() {
             </TabsList>
 
             <TabsContent value="resumen" class="mt-6">
-                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div
+                    class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+                >
                     <div class="rounded-xl border border-border bg-card/30 p-5">
                         <Trophy class="size-4 text-fl-gold-ink" />
                         <p

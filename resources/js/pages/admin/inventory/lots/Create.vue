@@ -85,7 +85,7 @@ function submit() {
         </div>
 
         <form
-            class="fl-card grid gap-5 p-5 md:grid-cols-2 md:p-6 2xl:grid-cols-4"
+            class="fl-card grid grid-cols-1 gap-5 p-5 md:grid-cols-2 md:p-6 2xl:grid-cols-4"
             @submit.prevent="submit"
         >
             <div class="grid gap-1.5 md:col-span-2">

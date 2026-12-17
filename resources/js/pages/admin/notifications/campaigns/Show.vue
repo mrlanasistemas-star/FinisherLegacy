@@ -234,12 +234,12 @@ async function cancel() {
         </div>
 
         <div
-            class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] xl:grid-cols-[minmax(0,1fr)_minmax(0,620px)]"
+            class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] xl:grid-cols-[minmax(0,1fr)_minmax(0,620px)]"
         >
             <div class="min-w-0 space-y-6">
                 <div
                     v-if="campaign.started_at"
-                    class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+                    class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
                 >
                     <div
                         v-for="(item, i) in numbers"
@@ -265,7 +265,7 @@ async function cancel() {
                 <section v-reveal class="fl-card p-5">
                     <h2 class="mb-4 font-semibold">Detalles</h2>
                     <dl
-                        class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[10rem_1fr]"
+                        class="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-[10rem_1fr]"
                     >
                         <dt class="text-muted-foreground">Audiencia</dt>
                         <dd>{{ campaign.audience_summary }}</dd>

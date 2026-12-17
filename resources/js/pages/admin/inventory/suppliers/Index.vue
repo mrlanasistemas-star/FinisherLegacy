@@ -152,7 +152,7 @@ const statusLabel = (v: string) =>
             </template>
         </CatalogHeader>
 
-        <div class="mb-5 grid gap-2 sm:grid-cols-[1fr_200px]">
+        <div class="mb-5 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_200px]">
             <div class="relative">
                 <Search
                     class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -180,7 +180,7 @@ const statusLabel = (v: string) =>
 
         <div
             v-else-if="suppliers.data.length"
-            class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+            class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
         >
             <article
                 v-for="s in suppliers.data"
@@ -287,7 +287,7 @@ const statusLabel = (v: string) =>
             :processing="form.processing"
             @confirm="save"
         >
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="grid gap-1.5 sm:col-span-2">
                     <Label for="sup-name">Nombre *</Label>
                     <Input

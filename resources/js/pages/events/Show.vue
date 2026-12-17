@@ -68,7 +68,9 @@ const afterRace = computed(() => [
     {
         icon: BookHeart,
         title: t('Tu recuerdo'),
-        text: t('Resultado, fotos, historia y mensaje de voz en un solo lugar.'),
+        text: t(
+            'Resultado, fotos, historia y mensaje de voz en un solo lugar.',
+        ),
         href: MEMORIES_URL,
     },
 ]);
@@ -96,8 +98,17 @@ const metaDescription = computed(() => {
     }
 
     return edition
-        ? t('{event} — {date}, {city}. Consulta detalles y prerregístrate en Finisher Legacy.', { event: event.name, date: formattedDate.value ?? '', city: edition.city })
-        : t('{event}. Consulta detalles y prerregístrate en Finisher Legacy.', { event: event.name });
+        ? t(
+              '{event} — {date}, {city}. Consulta detalles y prerregístrate en Finisher Legacy.',
+              {
+                  event: event.name,
+                  date: formattedDate.value ?? '',
+                  city: edition.city,
+              },
+          )
+        : t('{event}. Consulta detalles y prerregístrate en Finisher Legacy.', {
+              event: event.name,
+          });
 });
 
 // SportsEvent structured data — only rendered when `edition` exists (see
@@ -284,7 +295,9 @@ const eventJsonLd = computed(() => {
     </section>
 
     <section class="py-12 sm:py-16">
-        <div class="fl-container grid gap-10 lg:grid-cols-3 lg:gap-12">
+        <div
+            class="fl-container grid grid-cols-1 gap-10 lg:grid-cols-3 lg:gap-12"
+        >
             <div class="space-y-12 lg:col-span-2">
                 <div v-if="event.description" v-reveal>
                     <h2
@@ -307,7 +320,7 @@ const eventJsonLd = computed(() => {
                     </h2>
                     <ul
                         v-if="edition.races.length"
-                        class="mt-5 grid gap-3 sm:grid-cols-2"
+                        class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2"
                     >
                         <li
                             v-for="race in edition.races"
@@ -340,7 +353,11 @@ const eventJsonLd = computed(() => {
                         </li>
                     </ul>
                     <p v-else class="mt-3 text-sm text-muted-foreground">
-                        {{ $t('Las distancias de esta edición aún no se publican.') }}
+                        {{
+                            $t(
+                                'Las distancias de esta edición aún no se publican.',
+                            )
+                        }}
                     </p>
                 </div>
 
@@ -362,7 +379,7 @@ const eventJsonLd = computed(() => {
                     >
                         {{ $t('Después de la meta') }}
                     </h2>
-                    <ul class="mt-5 grid gap-3 sm:grid-cols-2">
+                    <ul class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <li v-for="item in afterRace" :key="item.title">
                             <Link
                                 :href="item.href"
@@ -414,7 +431,9 @@ const eventJsonLd = computed(() => {
                             aria-hidden="true"
                         />
                         <div>
-                            <p class="text-xs text-muted-foreground">{{ $t('Fecha') }}</p>
+                            <p class="text-xs text-muted-foreground">
+                                {{ $t('Fecha') }}
+                            </p>
                             <p
                                 class="legacy-numeric text-sm font-medium text-foreground"
                             >
@@ -442,7 +461,9 @@ const eventJsonLd = computed(() => {
                             aria-hidden="true"
                         />
                         <div>
-                            <p class="text-xs text-muted-foreground">{{ $t('Edición') }}</p>
+                            <p class="text-xs text-muted-foreground">
+                                {{ $t('Edición') }}
+                            </p>
                             <p class="text-sm font-medium text-foreground">
                                 {{ edition.name }} · {{ edition.year }}
                             </p>
@@ -463,7 +484,11 @@ const eventJsonLd = computed(() => {
                         <p
                             class="text-center text-xs leading-relaxed text-muted-foreground"
                         >
-                            {{ $t('No necesitas cuenta. Al terminar verás tu confirmación.') }}
+                            {{
+                                $t(
+                                    'No necesitas cuenta. Al terminar verás tu confirmación.',
+                                )
+                            }}
                         </p>
                     </template>
                     <p
@@ -473,8 +498,6 @@ const eventJsonLd = computed(() => {
                         {{ $t('Este evento ya terminó.') }}
                     </p>
                 </div>
-
-                
             </aside>
         </div>
     </section>

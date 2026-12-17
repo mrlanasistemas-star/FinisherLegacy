@@ -98,7 +98,7 @@ const columns = [
             </Button>
         </div>
 
-        <div class="mt-6 grid gap-2 sm:grid-cols-3 xl:grid-cols-6">
+        <div class="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-3 xl:grid-cols-6">
             <FancySelect
                 v-model="type"
                 :options="[{ value: null, label: 'Todos los tipos' }, ...types]"

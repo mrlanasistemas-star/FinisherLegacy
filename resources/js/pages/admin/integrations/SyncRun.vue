@@ -105,7 +105,7 @@ const statusClass: Record<string, string> = {
             }}</Badge>
         </div>
 
-        <div class="mb-8 grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <div class="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             <div class="rounded-xl border border-border bg-card/30 p-4">
                 <p class="text-xs text-muted-foreground/80 uppercase">
                     Eventos

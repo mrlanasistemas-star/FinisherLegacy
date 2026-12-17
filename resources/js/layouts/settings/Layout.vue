@@ -104,7 +104,9 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
             </Link>
         </nav>
 
-        <div class="grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
+        <div
+            class="grid grid-cols-1 gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10"
+        >
             <!-- Desktop sidebar: grouped lists -->
             <aside class="hidden space-y-6 lg:block">
                 <nav :aria-label="$t('Ajustes')">

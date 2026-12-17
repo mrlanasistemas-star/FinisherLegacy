@@ -226,7 +226,7 @@ function submit() {
 
         <form class="space-y-6" @submit.prevent="submit">
             <section
-                class="fl-card grid gap-5 p-5 md:grid-cols-2 md:p-6 2xl:grid-cols-4"
+                class="fl-card grid grid-cols-1 gap-5 p-5 md:grid-cols-2 md:p-6 2xl:grid-cols-4"
             >
                 <h2
                     class="text-sm font-semibold text-muted-foreground uppercase md:col-span-2"
@@ -279,7 +279,7 @@ function submit() {
             </section>
 
             <section
-                class="fl-card grid gap-5 p-5 md:grid-cols-3 md:p-6 2xl:grid-cols-6"
+                class="fl-card grid grid-cols-1 gap-5 p-5 md:grid-cols-3 md:p-6 2xl:grid-cols-6"
             >
                 <h2
                     class="text-sm font-semibold text-muted-foreground uppercase md:col-span-3"
@@ -342,7 +342,7 @@ function submit() {
             </section>
 
             <section
-                class="fl-card grid gap-5 p-5 md:grid-cols-2 md:p-6 2xl:grid-cols-4"
+                class="fl-card grid grid-cols-1 gap-5 p-5 md:grid-cols-2 md:p-6 2xl:grid-cols-4"
             >
                 <h2
                     class="text-sm font-semibold text-muted-foreground uppercase md:col-span-2"
@@ -399,7 +399,7 @@ function submit() {
             </section>
 
             <section
-                class="fl-card grid gap-5 p-5 md:grid-cols-2 md:p-6 2xl:grid-cols-4"
+                class="fl-card grid grid-cols-1 gap-5 p-5 md:grid-cols-2 md:p-6 2xl:grid-cols-4"
             >
                 <h2
                     class="text-sm font-semibold text-muted-foreground uppercase md:col-span-2"
@@ -461,9 +461,11 @@ function submit() {
             </section>
 
             <section
-                class="fl-card grid gap-5 p-5 md:grid-cols-[1fr_auto] md:p-6"
+                class="fl-card grid grid-cols-1 gap-5 p-5 md:grid-cols-[1fr_auto] md:p-6"
             >
-                <div class="grid content-start gap-5 md:grid-cols-2">
+                <div
+                    class="grid grid-cols-1 content-start gap-5 md:grid-cols-2"
+                >
                     <h2
                         class="text-sm font-semibold text-muted-foreground uppercase md:col-span-2"
                     >

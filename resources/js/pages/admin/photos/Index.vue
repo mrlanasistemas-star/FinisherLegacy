@@ -308,7 +308,7 @@ const shortDate = (iso: string | null) =>
 
         <!-- Filters -->
         <form
-            class="fl-card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1.2fr_1fr_1fr_0.8fr_auto]"
+            class="fl-card grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1.2fr_1fr_1fr_0.8fr_auto]"
             @submit.prevent="visit({ page: null })"
         >
             <FancySelect

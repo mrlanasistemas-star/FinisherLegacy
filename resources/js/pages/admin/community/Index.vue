@@ -348,7 +348,7 @@ function postHref(
                 <article
                     v-for="report in reports"
                     :key="report.id"
-                    class="grid gap-3 p-4 md:grid-cols-[1fr_auto] md:items-start"
+                    class="grid grid-cols-1 gap-3 p-4 md:grid-cols-[1fr_auto] md:items-start"
                 >
                     <div class="min-w-0 space-y-1.5">
                         <p class="flex flex-wrap items-center gap-2 text-sm">
@@ -374,7 +374,9 @@ function postHref(
                                 >Eliminado</span
                             >
                             <span
-                                v-if="report.target?.author_status === 'suspended'"
+                                v-if="
+                                    report.target?.author_status === 'suspended'
+                                "
                                 class="rounded-full bg-red-100 px-2 py-0.5 text-[11px] text-red-800"
                                 >Cuenta suspendida</span
                             >
@@ -476,7 +478,7 @@ function postHref(
         <!-- Contenido moderado -->
         <section
             v-else-if="tab === 'contenido'"
-            class="mt-5 grid gap-6 xl:grid-cols-2"
+            class="mt-5 grid grid-cols-1 gap-6 xl:grid-cols-2"
         >
             <div>
                 <h2 class="mb-2 text-sm font-semibold">
@@ -615,7 +617,10 @@ function postHref(
         </section>
 
         <!-- Usuarios bloqueados -->
-        <section v-else class="mt-5 grid gap-6 xl:grid-cols-[2fr_1fr]">
+        <section
+            v-else
+            class="mt-5 grid grid-cols-1 gap-6 xl:grid-cols-[2fr_1fr]"
+        >
             <div class="fl-card overflow-hidden">
                 <table class="w-full text-sm">
                     <thead

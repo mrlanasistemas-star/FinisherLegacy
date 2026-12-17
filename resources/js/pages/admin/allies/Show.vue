@@ -245,7 +245,7 @@ const roleLabel = (role: string) =>
             </div>
         </section>
 
-        <div class="grid gap-6 lg:grid-cols-3">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <!-- Contact + conditions -->
             <section class="fl-card space-y-4 p-5">
                 <h2 class="text-sm font-semibold">Contacto y condiciones</h2>
@@ -323,7 +323,7 @@ const roleLabel = (role: string) =>
 
                 <form
                     v-if="canManage"
-                    class="mt-4 grid gap-2 border-t border-border pt-4 sm:grid-cols-[1fr_10rem_auto]"
+                    class="mt-4 grid grid-cols-1 gap-2 border-t border-border pt-4 sm:grid-cols-[1fr_10rem_auto]"
                     @submit.prevent="attach"
                 >
                     <div>
@@ -374,7 +374,10 @@ const roleLabel = (role: string) =>
                     <Plus class="size-4" /> Crear ubicación del aliado
                 </Button>
             </div>
-            <div v-if="locations.length" class="mt-4 grid gap-3 md:grid-cols-2">
+            <div
+                v-if="locations.length"
+                class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2"
+            >
                 <article
                     v-for="location in locations"
                     :key="location.id"

@@ -91,7 +91,7 @@ const points = computed(() => [
         aria-labelledby="community-title"
     >
         <div
-            class="fl-container grid items-center gap-14 lg:grid-cols-12 lg:gap-12"
+            class="fl-container grid grid-cols-1 items-center gap-14 lg:grid-cols-12 lg:gap-12"
         >
             <!-- The feed -->
             <div class="lg:col-span-6">
@@ -297,7 +297,7 @@ const points = computed(() => [
 
                 <ul
                     v-reveal.stagger
-                    class="mt-9 grid gap-x-6 gap-y-6 sm:grid-cols-2"
+                    class="mt-9 grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2"
                 >
                     <li
                         v-for="point in points"

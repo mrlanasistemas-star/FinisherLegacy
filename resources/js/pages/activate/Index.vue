@@ -101,7 +101,7 @@ onMounted(() => {
                 aria-hidden="true"
             />
             <div
-                class="fl-container relative grid items-center gap-10 py-10 sm:py-16 lg:grid-cols-12 lg:gap-16 lg:py-20"
+                class="fl-container relative grid grid-cols-1 items-center gap-10 py-10 sm:py-16 lg:grid-cols-12 lg:gap-16 lg:py-20"
             >
                 <div class="mx-auto w-full max-w-md lg:col-span-6 lg:mx-0">
                     <p
@@ -257,7 +257,7 @@ onMounted(() => {
                 <h2 class="font-serif text-xl font-semibold sm:text-2xl">
                     <T>¿Necesitas una mano?</T>
                 </h2>
-                <ul class="mt-6 grid gap-3 sm:gap-4 md:grid-cols-3">
+                <ul class="mt-6 grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-3">
                     <li
                         v-for="(item, index) in helpLinks"
                         :key="item.title"

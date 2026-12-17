@@ -199,7 +199,7 @@ function setActive(id: number, active: boolean) {
             :disabled="!form.sales_channel || form.amount === ''"
             @confirm="submit"
         >
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="grid gap-1.5">
                     <Label for="cp-channel">Canal *</Label>
                     <FancySelect

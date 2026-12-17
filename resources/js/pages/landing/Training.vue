@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { appShot } from '@/lib/appShot';
 /**
  * /entrenamientos — public explainer of Entrenamientos «Envíame ánimo»
  * (docs/renovacion/entrenamientos.md): the athlete shares a link, family
@@ -37,6 +36,7 @@ import { useReducedMotion } from '@/composables/useReducedMotion';
 import { vReveal } from '@/composables/useReveal';
 import { APP_URL, CONTACT_URL } from '@/config/public-links';
 import { useI18n } from '@/i18n';
+import { appShot } from '@/lib/appShot';
 import { index as trainingIndex } from '@/routes/training';
 
 const { t } = useI18n();
@@ -298,7 +298,7 @@ const faqs = computed(() => [
 
     <section class="fl-section border-y border-border bg-white">
         <div
-            class="fl-container grid items-center gap-12 lg:grid-cols-2 lg:gap-16"
+            class="fl-container grid grid-cols-1 items-center gap-12 lg:grid-cols-2 lg:gap-16"
         >
             <div v-reveal="{ y: 28 }" class="order-2 lg:order-1">
                 <div class="tr-record" aria-hidden="true">
@@ -390,7 +390,7 @@ const faqs = computed(() => [
     </section>
 
     <section class="fl-section border-t border-border bg-white">
-        <div class="fl-container grid gap-10 lg:grid-cols-12">
+        <div class="fl-container grid grid-cols-1 gap-10 lg:grid-cols-12">
             <div class="lg:col-span-4">
                 <SectionIntro
                     :eyebrow="$t('Preguntas')"

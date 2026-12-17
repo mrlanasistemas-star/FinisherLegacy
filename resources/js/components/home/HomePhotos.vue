@@ -40,11 +40,11 @@ const steps = computed(() => [
         class="scroll-mt-20 bg-fl-paper py-20 sm:py-24 lg:py-28"
         aria-labelledby="photos-title"
     >
-        <div class="fl-container grid gap-5 lg:grid-cols-12">
+        <div class="fl-container grid grid-cols-1 gap-5 lg:grid-cols-12">
             <!-- Athletes -->
             <div
                 v-reveal
-                class="grid items-center gap-10 overflow-hidden rounded-hero border border-fl-line bg-white p-6 sm:p-10 lg:col-span-8 lg:grid-cols-2 lg:p-12"
+                class="grid grid-cols-1 items-center gap-10 overflow-hidden rounded-hero border border-fl-line bg-white p-6 sm:p-10 lg:col-span-8 lg:grid-cols-2 lg:p-12"
             >
                 <div>
                     <p class="fl-eyebrow inline-flex items-center gap-2">

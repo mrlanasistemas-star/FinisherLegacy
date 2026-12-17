@@ -114,7 +114,7 @@ function setFrom(index: number, value: string | number | undefined) {
                 <summary class="cursor-pointer text-muted-foreground">
                     Avanzado: producto propio en la app para esta bandera
                 </summary>
-                <div class="mt-2 grid gap-3 sm:grid-cols-2">
+                <div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div class="grid gap-1.5">
                         <Label :for="`step-apple-${index}`"
                             >ID en App Store</Label

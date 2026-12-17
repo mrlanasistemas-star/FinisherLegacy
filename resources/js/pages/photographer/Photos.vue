@@ -247,7 +247,7 @@ async function remove(photo: Photo) {
         <!-- Upload panel -->
         <section
             v-if="approved"
-            class="fl-card grid gap-6 p-5 lg:grid-cols-5 lg:p-6"
+            class="fl-card grid grid-cols-1 gap-6 p-5 lg:grid-cols-5 lg:p-6"
         >
             <div class="space-y-4 lg:col-span-2">
                 <div class="grid gap-1.5">
@@ -427,7 +427,9 @@ async function remove(photo: Photo) {
         </div>
 
         <!-- Commission notice + common price points -->
-        <section class="fl-card grid gap-4 p-5 lg:grid-cols-2 lg:p-6">
+        <section
+            class="fl-card grid grid-cols-1 gap-4 p-5 lg:grid-cols-2 lg:p-6"
+        >
             <div class="space-y-2">
                 <h2 class="font-semibold">
                     {{ $t('Cuánto recibes por foto') }}

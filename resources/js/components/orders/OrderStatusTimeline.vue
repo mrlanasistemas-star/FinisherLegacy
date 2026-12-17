@@ -50,7 +50,7 @@ function when(iso: string | null): string {
         </div>
 
         <ol
-            class="grid gap-0 sm:grid-cols-5"
+            class="grid grid-cols-1 gap-0 sm:grid-cols-5"
             :class="progress.closed ? 'opacity-50' : ''"
             :aria-label="$t('Estado del pedido')"
         >

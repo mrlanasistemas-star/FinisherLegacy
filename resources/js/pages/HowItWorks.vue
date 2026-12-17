@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { appShot } from '@/lib/appShot';
 /**
  * /como-funciona — the Finisher Legacy Tag journey, step by step:
  * compra → recibe → activa tocando → completa tu recuerdo → comparte →
@@ -47,6 +46,7 @@ import {
     MEMORIES_URL,
 } from '@/config/public-links';
 import { useI18n } from '@/i18n';
+import { appShot } from '@/lib/appShot';
 
 const { t, locale } = useI18n();
 
@@ -804,7 +804,7 @@ onBeforeUnmount(() => {
     <!-- NFC or code -->
     <section class="fl-section bg-fl-paper">
         <div
-            class="fl-container grid items-center gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-20"
+            class="fl-container grid grid-cols-1 items-center gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-20"
         >
             <div>
                 <SectionIntro
@@ -826,7 +826,7 @@ onBeforeUnmount(() => {
                     <ArrowRight class="size-4" aria-hidden="true" />
                 </Link>
             </div>
-            <ul class="grid gap-4 sm:grid-cols-2">
+            <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <li
                     v-for="(way, index) in ways"
                     :key="way.title"
@@ -887,7 +887,7 @@ onBeforeUnmount(() => {
     <!-- FAQ -->
     <section class="fl-section bg-fl-paper">
         <div
-            class="fl-container grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20"
+            class="fl-container grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20"
         >
             <div>
                 <SectionIntro

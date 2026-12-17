@@ -684,7 +684,7 @@ function newSale() {
                     </section>
 
                     <!-- 5. Payment + buyer -->
-                    <section class="mt-6 grid gap-4 md:grid-cols-2">
+                    <section class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
                         <div>
                             <p
                                 class="text-xs font-medium text-muted-foreground"

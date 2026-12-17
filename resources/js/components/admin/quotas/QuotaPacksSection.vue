@@ -357,7 +357,7 @@ const priceErrors = computed(() => priceForm.errors as Record<string, string>);
 
         <div
             v-if="visiblePacks.length"
-            class="grid gap-5 md:grid-cols-2 xl:grid-cols-3"
+            class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3"
         >
             <article
                 v-for="pack in visiblePacks"
@@ -542,7 +542,7 @@ const priceErrors = computed(() => priceForm.errors as Record<string, string>);
                     >
                 </DialogHeader>
                 <form class="space-y-4" @submit.prevent="submitPack">
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="grid gap-1.5">
                             <Label>Qué agrega</Label>
                             <FancySelect
@@ -650,7 +650,7 @@ const priceErrors = computed(() => priceForm.errors as Record<string, string>);
                         <legend class="px-1 text-sm font-medium">
                             Venta dentro de la app (opcional)
                         </legend>
-                        <div class="grid gap-4 sm:grid-cols-2">
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div class="grid gap-1.5">
                                 <Label for="pk-apple"
                                     >ID de producto en App Store</Label
@@ -698,7 +698,7 @@ const priceErrors = computed(() => priceForm.errors as Record<string, string>);
                         <legend class="px-1 text-sm font-medium">
                             Primer precio (opcional)
                         </legend>
-                        <div class="grid gap-4 sm:grid-cols-2">
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div class="grid gap-1.5">
                                 <Label for="pk-amount"
                                     >Monto
@@ -773,7 +773,7 @@ const priceErrors = computed(() => priceForm.errors as Record<string, string>);
                     >
                 </DialogHeader>
                 <form class="space-y-4" @submit.prevent="submitPrice">
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="grid gap-1.5">
                             <Label for="pr-amount"
                                 >Monto
@@ -807,7 +807,7 @@ const priceErrors = computed(() => priceForm.errors as Record<string, string>);
                             <InputError :message="priceForm.errors.currency" />
                         </div>
                     </div>
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="grid gap-1.5">
                             <Label for="pr-tax">Impuesto (%)</Label>
                             <Input
@@ -840,7 +840,7 @@ const priceErrors = computed(() => priceForm.errors as Record<string, string>);
                             Impuesto incluido en el monto
                         </label>
                     </div>
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="grid gap-1.5">
                             <Label>Inicia</Label>
                             <DatePicker

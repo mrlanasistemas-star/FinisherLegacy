@@ -184,7 +184,7 @@ const totals = computed(() =>
             </div>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div class="fl-card p-5">
                 <p class="text-xs text-muted-foreground">Mensajes entregados</p>
                 <p class="mt-1 text-2xl font-semibold">{{ totals.messages }}</p>
@@ -229,7 +229,7 @@ const totals = computed(() =>
             mensajes adicionales y quien envía ve un aviso claro.
         </p>
 
-        <div class="grid gap-6 xl:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <form
                 v-for="c in channels"
                 :key="c.channel"
@@ -264,7 +264,7 @@ const totals = computed(() =>
                     </div>
                 </div>
 
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <Label :for="`free-${c.channel}`"
                             >Mensajes gratis por
@@ -316,7 +316,7 @@ const totals = computed(() =>
                     <legend class="text-sm font-medium">
                         Después de los gratis
                     </legend>
-                    <div class="mt-2 grid gap-2 sm:grid-cols-3">
+                    <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
                         <label
                             v-for="option in afterOptions"
                             :key="option.value"

@@ -120,7 +120,7 @@ function submit() {
 
             <form
                 id="ally-form"
-                class="grid gap-4 sm:grid-cols-2"
+                class="grid grid-cols-1 gap-4 sm:grid-cols-2"
                 @submit.prevent="submit"
             >
                 <div class="grid gap-1.5 sm:col-span-2">

@@ -282,7 +282,7 @@ const shortcuts = computed(() => [
                     >
                         <div
                             v-if="events.length"
-                            class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+                            class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
                         >
                             <EventCard
                                 v-for="edition in events"

@@ -150,7 +150,7 @@ function submitPrice() {
             </Link>
         </div>
 
-        <div class="mt-6 grid gap-6 xl:grid-cols-3">
+        <div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
             <section class="fl-card p-5 xl:col-span-1">
                 <h2 class="text-sm font-semibold text-foreground">General</h2>
                 <dl class="mt-4 grid grid-cols-2 gap-4 text-sm">
@@ -273,7 +273,9 @@ function submitPrice() {
                     <p class="mb-3 text-xs font-semibold text-muted-foreground">
                         Agregar precio
                     </p>
-                    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div
+                        class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                    >
                         <div class="grid gap-1.5">
                             <Label class="text-xs">Producto</Label>
                             <FancySelect

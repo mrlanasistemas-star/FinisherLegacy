@@ -39,7 +39,7 @@ const disciplines = computed(() => [
         <li
             v-for="(milestone, index) in milestones"
             :key="milestone.id"
-            class="relative grid gap-6 pb-14 pl-10 last:pb-0 md:grid-cols-2 md:gap-16 md:pl-0"
+            class="relative grid grid-cols-1 gap-6 pb-14 pl-10 last:pb-0 md:grid-cols-2 md:gap-16 md:pl-0"
         >
             <span
                 class="absolute top-2 left-0 size-[15px] rounded-full border-[3px] border-background bg-fl-gold ring-1 ring-fl-gold md:left-1/2 md:-translate-x-1/2"

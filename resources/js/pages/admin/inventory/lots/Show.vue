@@ -256,7 +256,7 @@ const statusChips = computed(() =>
             </div>
         </dl>
 
-        <div class="mb-6 grid gap-4 text-sm md:grid-cols-2">
+        <div class="mb-6 grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
             <div class="fl-card space-y-1 p-4">
                 <p>
                     <span class="text-muted-foreground">Pedido:</span>

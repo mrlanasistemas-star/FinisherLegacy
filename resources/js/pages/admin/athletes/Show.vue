@@ -233,7 +233,7 @@ function sendNotification() {
             </div>
         </section>
 
-        <div class="grid gap-6 md:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
             <section>
                 <h2
                     class="mb-2 flex items-center gap-1.5 text-sm font-semibold text-muted-foreground"

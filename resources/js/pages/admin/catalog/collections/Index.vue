@@ -121,7 +121,7 @@ const sortOptions = [
                 </button>
             </div>
             <div
-                class="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_200px_160px_200px_auto]"
+                class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_200px_160px_200px_auto]"
             >
                 <div class="relative">
                     <Search
@@ -180,7 +180,7 @@ const sortOptions = [
 
         <div
             v-if="loading"
-            class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+            class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
         >
             <div v-for="i in 8" :key="i" class="fl-card overflow-hidden">
                 <Skeleton class="aspect-[16/10] w-full rounded-none" />
@@ -193,7 +193,7 @@ const sortOptions = [
 
         <div
             v-else-if="collections.data.length"
-            class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+            class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
         >
             <Link
                 v-for="c in collections.data"

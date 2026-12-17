@@ -306,7 +306,7 @@ const linkClass =
                         aquí el PDF y el XML; el cliente la descarga desde su
                         pedido.
                     </p>
-                    <div class="grid gap-3 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div class="grid gap-1.5">
                             <Label for="cfdi-pdf" class="text-xs">PDF</Label>
                             <Input

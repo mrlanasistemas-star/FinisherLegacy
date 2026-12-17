@@ -52,7 +52,7 @@ function formatDate(value: string | null): string | null {
 
         <!-- Guided "how to add" panel — the QR path skips typing event/time/pace -->
         <div
-            class="mb-8 grid gap-3 rounded-2xl border border-fl-gold/15 bg-gradient-to-br from-card/60 to-background p-5 sm:grid-cols-2 sm:p-6"
+            class="mb-8 grid grid-cols-1 gap-3 rounded-2xl border border-fl-gold/15 bg-gradient-to-br from-card/60 to-background p-5 sm:grid-cols-2 sm:p-6"
         >
             <button
                 type="button"

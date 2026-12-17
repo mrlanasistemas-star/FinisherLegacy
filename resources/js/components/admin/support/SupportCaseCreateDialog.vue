@@ -68,7 +68,7 @@ function submit() {
 
             <form
                 id="support-create"
-                class="grid gap-3 sm:grid-cols-2"
+                class="grid grid-cols-1 gap-3 sm:grid-cols-2"
                 @submit.prevent="submit"
             >
                 <div class="grid gap-1.5">

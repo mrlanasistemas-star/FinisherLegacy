@@ -325,7 +325,7 @@ const addressLine = (delivery: Delivery) =>
 
         <section
             v-if="order.contact || order.delivery"
-            class="mb-6 grid gap-4 rounded-xl border border-border bg-card p-5 text-sm sm:grid-cols-2"
+            class="mb-6 grid grid-cols-1 gap-4 rounded-xl border border-border bg-card p-5 text-sm sm:grid-cols-2"
         >
             <div v-if="order.contact">
                 <p class="text-xs text-muted-foreground/80 uppercase">

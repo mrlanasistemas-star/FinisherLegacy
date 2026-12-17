@@ -611,7 +611,7 @@ const fullDate = (iso: string | null) =>
             </Button>
         </div>
 
-        <div class="grid gap-6 xl:grid-cols-[3fr_2fr]">
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-[3fr_2fr]">
             <!-- Traceability -->
             <section aria-labelledby="trace-title">
                 <h2

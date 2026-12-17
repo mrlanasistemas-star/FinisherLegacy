@@ -219,7 +219,7 @@ const story = computed(() =>
         >
             <div class="about-manifesto__glow" aria-hidden="true" />
             <div
-                class="grid items-center gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-20"
+                class="grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-20"
             >
                 <div>
                     <img
@@ -262,7 +262,7 @@ const story = computed(() =>
             </div>
 
             <ul
-                class="mt-12 grid gap-px overflow-hidden rounded-2xl bg-white/10 sm:mt-16 sm:grid-cols-3"
+                class="mt-12 grid grid-cols-1 gap-px overflow-hidden rounded-2xl bg-white/10 sm:mt-16 sm:grid-cols-3"
             >
                 <li
                     v-for="(item, index) in promise"
@@ -292,7 +292,7 @@ const story = computed(() =>
     <!-- Mission + values -->
     <section class="fl-section">
         <div
-            class="fl-container grid gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-20"
+            class="fl-container grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-20"
         >
             <div>
                 <SectionIntro
@@ -391,7 +391,7 @@ const story = computed(() =>
     <!-- Del deporte al producto -->
     <section class="fl-section relative overflow-hidden bg-fl-cream/70">
         <div
-            class="fl-container grid items-center gap-12 lg:grid-cols-12 lg:gap-16"
+            class="fl-container grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16"
         >
             <div class="lg:col-span-5">
                 <SectionIntro

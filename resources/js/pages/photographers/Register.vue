@@ -115,7 +115,7 @@ function submit() {
                         <UserRound class="size-4 text-fl-gold-ink" />
                         <T>Tu cuenta</T>
                     </p>
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="grid gap-1.5">
                             <Label for="first_name"><T>Nombre</T></Label>
                             <Input
@@ -148,7 +148,7 @@ function submit() {
                         />
                         <InputError :message="form.errors.email" />
                     </div>
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="grid gap-1.5">
                             <Label for="password"><T>Contraseña</T></Label>
                             <PasswordInput
@@ -208,7 +208,7 @@ function submit() {
                         />
                         <InputError :message="form.errors.display_name" />
                     </div>
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="grid gap-1.5">
                             <Label for="city" class="flex items-center gap-1.5"
                                 ><MapPin class="size-3.5" />
@@ -224,7 +224,7 @@ function submit() {
                             <Input id="phone" v-model="form.phone" type="tel" />
                         </div>
                     </div>
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="grid gap-1.5">
                             <Label
                                 for="instagram_url"

@@ -72,7 +72,7 @@ const location = computed(() =>
 <template>
     <footer class="border-t border-border bg-card">
         <div class="fl-container pt-14 pb-12 sm:pt-20 sm:pb-14">
-            <div class="grid gap-12 lg:grid-cols-12 lg:gap-10">
+            <div class="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-10">
                 <div class="lg:col-span-4">
                     <FinisherLegacyLogo variant="wordmark" size="sm" />
                     <p

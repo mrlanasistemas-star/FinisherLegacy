@@ -725,7 +725,7 @@ const labelClass = 'text-sm font-medium';
             </nav>
 
             <div
-                class="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]"
+                class="mt-7 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]"
             >
                 <!-- Step panels -->
                 <div class="order-2 grid content-start gap-5 lg:order-1">
@@ -1049,7 +1049,7 @@ const labelClass = 'text-sm font-medium';
                             }}
                         </p>
 
-                        <div class="mt-5 grid gap-4 sm:grid-cols-6">
+                        <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-6">
                             <div class="sm:col-span-6">
                                 <label for="pt-name" :class="labelClass">{{
                                     $t('Nombre||nombre completo del atleta')
@@ -1231,7 +1231,7 @@ const labelClass = 'text-sm font-medium';
                         </p>
 
                         <div
-                            class="mt-5 grid gap-3 sm:grid-cols-2"
+                            class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2"
                             role="radiogroup"
                             :aria-label="$t('Tipo de archivo')"
                         >

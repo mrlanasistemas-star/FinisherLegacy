@@ -83,7 +83,7 @@ const { filters, loading, apply, applyDebounced } = useAdminFilters(
         </CatalogHeader>
 
         <div
-            class="mb-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_180px_220px_220px]"
+            class="mb-5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_180px_220px_220px]"
         >
             <div class="relative">
                 <Search

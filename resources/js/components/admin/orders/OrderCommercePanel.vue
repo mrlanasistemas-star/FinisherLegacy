@@ -112,7 +112,7 @@ const statusTone: Record<string, string> = {
 </script>
 
 <template>
-    <section class="mb-6 grid gap-4 lg:grid-cols-2">
+    <section class="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div class="rounded-xl border border-border bg-card p-5">
             <div class="flex items-center justify-between gap-2">
                 <h2 class="flex items-center gap-2 text-sm font-semibold">
@@ -201,7 +201,7 @@ const statusTone: Record<string, string> = {
 
             <form
                 v-else
-                class="mt-3 grid gap-3 sm:grid-cols-2"
+                class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"
                 @submit.prevent="save"
             >
                 <div class="grid gap-1.5">

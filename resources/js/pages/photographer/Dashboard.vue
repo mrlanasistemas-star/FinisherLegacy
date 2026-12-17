@@ -304,7 +304,9 @@ function save() {
                         }"
                     />
                 </div>
-                <ol class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                <ol
+                    class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4"
+                >
                     <li v-for="(step, i) in steps" :key="step.label">
                         <component
                             :is="step.href && !step.done ? 'a' : 'div'"
@@ -558,7 +560,7 @@ function save() {
             <!-- Profile + payout -->
             <form
                 id="perfil"
-                class="fl-card grid scroll-mt-24 gap-5 p-6 md:grid-cols-2"
+                class="fl-card grid scroll-mt-24 grid-cols-1 gap-5 p-6 md:grid-cols-2"
                 @submit.prevent="save"
             >
                 <h2 class="text-sm font-semibold md:col-span-2">

@@ -56,7 +56,7 @@ const steps = computed(() => [
         aria-labelledby="portrait-title"
     >
         <div
-            class="fl-container grid items-center gap-14 lg:grid-cols-12 lg:gap-10"
+            class="fl-container grid grid-cols-1 items-center gap-14 lg:grid-cols-12 lg:gap-10"
         >
             <div class="lg:col-span-5">
                 <HomeSectionHead

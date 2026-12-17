@@ -173,7 +173,7 @@ function act(url: string, confirmText?: string) {
 
         <form
             v-if="generateOpen && can.manage"
-            class="fl-card mb-6 grid gap-4 p-4 sm:grid-cols-[10rem_1fr_auto] sm:items-end"
+            class="fl-card mb-6 grid grid-cols-1 gap-4 p-4 sm:grid-cols-[10rem_1fr_auto] sm:items-end"
             @submit.prevent="submitGenerate"
         >
             <div class="grid gap-2">

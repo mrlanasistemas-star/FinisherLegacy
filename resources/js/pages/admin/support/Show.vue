@@ -210,7 +210,7 @@ const caseError = computed(() => pageErrors.value.case ?? null);
             </div>
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-3">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div class="space-y-6 lg:col-span-2">
                 <section class="fl-card p-5">
                     <h2 class="text-sm font-semibold">Descripción</h2>
@@ -218,7 +218,7 @@ const caseError = computed(() => pageErrors.value.case ?? null);
                         {{ supportCase.description || 'Sin descripción.' }}
                     </p>
                     <dl
-                        class="mt-4 grid gap-3 border-t border-border pt-4 text-sm sm:grid-cols-3"
+                        class="mt-4 grid grid-cols-1 gap-3 border-t border-border pt-4 text-sm sm:grid-cols-3"
                     >
                         <div>
                             <dt class="text-xs text-muted-foreground">

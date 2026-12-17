@@ -764,7 +764,7 @@ const playing = ref<number | null>(null);
                     v-if="story.photos.length"
                     tag="ul"
                     name="photo"
-                    class="mt-5 grid gap-4 sm:grid-cols-2"
+                    class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2"
                 >
                     <li
                         v-for="(photo, i) in story.photos"
@@ -1017,7 +1017,7 @@ const playing = ref<number | null>(null);
                     v-if="videos.length"
                     tag="ul"
                     name="photo"
-                    class="mt-5 grid gap-4 sm:grid-cols-2"
+                    class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2"
                 >
                     <li
                         v-for="(video, i) in videos"
@@ -1501,7 +1501,7 @@ const playing = ref<number | null>(null);
                             </I18nT>
                         </p>
 
-                        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                        <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <RaceField
                                 id="rd-name"
                                 class="sm:col-span-2"
@@ -2054,7 +2054,7 @@ const playing = ref<number | null>(null);
 
                 <!-- Keep it / get help -->
                 <section
-                    class="fl-card grid gap-3 p-5 sm:grid-cols-2 sm:p-6"
+                    class="fl-card grid grid-cols-1 gap-3 p-5 sm:grid-cols-2 sm:p-6"
                     :aria-label="$t('Descargar y ayuda')"
                 >
                     <a

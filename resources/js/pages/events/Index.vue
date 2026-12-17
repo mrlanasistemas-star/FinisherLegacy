@@ -79,11 +79,15 @@ const debouncedApply = useDebounceFn(applyFilters, 350);
 const mascotTips = computed(() => [
     {
         id: 'filters',
-        text: t('Usa los filtros para encontrar tu evento por nombre, deporte o estado.'),
+        text: t(
+            'Usa los filtros para encontrar tu evento por nombre, deporte o estado.',
+        ),
     },
     {
         id: 'results',
-        text: t('Toca cualquier evento para ver los detalles y cómo participar.'),
+        text: t(
+            'Toca cualquier evento para ver los detalles y cómo participar.',
+        ),
     },
 ]);
 
@@ -129,21 +133,27 @@ const afterRace = computed(() => [
     {
         icon: Images,
         title: t('Encuentra tus fotos'),
-        text: t('Busca tus fotos de carrera por evento y número de competidor.'),
+        text: t(
+            'Busca tus fotos de carrera por evento y número de competidor.',
+        ),
         href: PHOTOS_URL,
         cta: t('Buscar mis fotos'),
     },
     {
         icon: BookHeart,
         title: t('Guarda tu recuerdo'),
-        text: t('Tu resultado, tus fotos, tu historia y la voz de los tuyos en un solo lugar.'),
+        text: t(
+            'Tu resultado, tus fotos, tu historia y la voz de los tuyos en un solo lugar.',
+        ),
         href: MEMORIES_URL,
         cta: t('Conocer Recuerdos'),
     },
     {
         icon: Nfc,
         title: t('Llévate el tag de tu carrera'),
-        text: t('Un tag coleccionable por destino. Lo tocas con tu teléfono y vuelves a ese día.'),
+        text: t(
+            'Un tag coleccionable por destino. Lo tocas con tu teléfono y vuelves a ese día.',
+        ),
         href: COLLECTIONS_URL,
         cta: t('Ver colecciones'),
     },
@@ -155,7 +165,11 @@ const heroImage = MEDIA.photo.start;
 <template>
     <SeoHead
         :title="$t('Eventos')"
-        :description="$t('Calendario de eventos deportivos: running, triatlón, ciclismo, HYROX y más. Filtra por deporte o ciudad y prerregístrate para tu próxima carrera en Finisher Legacy.')"
+        :description="
+            $t(
+                'Calendario de eventos deportivos: running, triatlón, ciclismo, HYROX y más. Filtra por deporte o ciudad y prerregístrate para tu próxima carrera en Finisher Legacy.',
+            )
+        "
     />
 
     <!-- Editorial hero -->
@@ -165,7 +179,9 @@ const heroImage = MEDIA.photo.start;
             aria-hidden="true"
         />
         <div class="fl-container relative pt-12 pb-8 sm:pt-16">
-            <div class="grid items-end gap-8 lg:grid-cols-12 lg:gap-10">
+            <div
+                class="grid grid-cols-1 items-end gap-8 lg:grid-cols-12 lg:gap-10"
+            >
                 <div class="lg:col-span-7">
                     <p
                         v-reveal
@@ -179,7 +195,10 @@ const heroImage = MEDIA.photo.start;
                         class="fl-display mt-5 max-w-2xl text-[2.4rem] leading-[1.04] sm:text-6xl"
                     >
                         {{ $t('Encuentra tu') }}
-                        <span class="block font-medium text-fl-gold-ink italic">{{ $t('próxima meta.') }}</span>
+                        <span
+                            class="block font-medium text-fl-gold-ink italic"
+                            >{{ $t('próxima meta.') }}</span
+                        >
                     </h1>
                     <p
                         v-reveal="{ delay: 140 }"
@@ -247,7 +266,9 @@ const heroImage = MEDIA.photo.start;
                         <SelectValue :placeholder="$t('Deporte')" />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="all">{{ $t('Todos los deportes') }}</SelectItem>
+                        <SelectItem value="all">{{
+                            $t('Todos los deportes')
+                        }}</SelectItem>
                         <SelectItem
                             v-for="sport in sports"
                             :key="sport.id"
@@ -308,7 +329,9 @@ const heroImage = MEDIA.photo.start;
                     {{
                         hasFilters
                             ? $t('Prueba con otro nombre, deporte o estado.')
-                            : $t('Vuelve pronto: aquí aparecerán las próximas carreras.')
+                            : $t(
+                                  'Vuelve pronto: aquí aparecerán las próximas carreras.',
+                              )
                     }}
                 </p>
                 <button
@@ -334,7 +357,7 @@ const heroImage = MEDIA.photo.start;
                 <StaggerGroup
                     v-if="editions.data.length > 1"
                     as="div"
-                    class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+                    class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
                 >
                     <EventCard
                         v-for="edition in editions.data.slice(1)"
@@ -358,9 +381,13 @@ const heroImage = MEDIA.photo.start;
                 :eyebrow="$t('Después de la meta')"
                 :title="$t('La carrera termina.')"
                 :accent="$t('Lo que viviste se queda.')"
-                :text="$t('Finisher Legacy acompaña tu evento antes y después: tus fotos, tu resultado y un recuerdo que puedes tocar.')"
+                :text="
+                    $t(
+                        'Finisher Legacy acompaña tu evento antes y después: tus fotos, tu resultado y un recuerdo que puedes tocar.',
+                    )
+                "
             />
-            <ul class="mt-10 grid gap-4 sm:gap-5 md:grid-cols-3">
+            <ul class="mt-10 grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-3">
                 <li
                     v-for="(item, index) in afterRace"
                     :key="item.title"

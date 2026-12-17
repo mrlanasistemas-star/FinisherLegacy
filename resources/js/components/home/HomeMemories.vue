@@ -122,7 +122,7 @@ const bars = [
         aria-labelledby="memories-title"
     >
         <div
-            class="fl-container grid items-center gap-14 lg:grid-cols-12 lg:gap-12"
+            class="fl-container grid grid-cols-1 items-center gap-14 lg:grid-cols-12 lg:gap-12"
         >
             <!-- The board -->
             <div class="lg:col-span-7">

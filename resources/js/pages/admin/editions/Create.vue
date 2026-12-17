@@ -74,14 +74,14 @@ function submit() {
         </div>
 
         <form class="space-y-6" @submit.prevent="submit">
-            <div class="grid gap-6 lg:grid-cols-2">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <section class="rounded-xl border border-border bg-card/30 p-5">
                     <h2
                         class="mb-4 text-sm font-semibold text-muted-foreground uppercase"
                     >
                         Información general
                     </h2>
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="grid gap-2 sm:col-span-2">
                             <Label>Nombre del evento</Label>
                             <Input
@@ -150,7 +150,7 @@ function submit() {
                     >
                         Fecha y ubicación
                     </h2>
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="grid gap-2">
                             <Label>Fecha</Label>
                             <DatePicker
@@ -234,7 +234,7 @@ function submit() {
                         Puedes dejarlo en Manual y cambiarlo después desde la
                         pestaña "Datos" del evento.
                     </p>
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="grid gap-2">
                             <Label>Fuente de datos</Label>
                             <Select v-model="form.data_source_type">

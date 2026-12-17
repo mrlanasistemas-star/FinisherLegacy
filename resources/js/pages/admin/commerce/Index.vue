@@ -268,7 +268,7 @@ const providerLabel: Record<string, string> = {
             <ArrowRight class="ml-auto size-4 shrink-0" />
         </Link>
 
-        <div class="grid gap-4 xl:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
             <!-- Sales chart -->
             <section v-if="kpis" class="fl-card p-4 md:p-5 xl:col-span-2">
                 <div class="mb-3 flex items-center justify-between">
@@ -330,7 +330,7 @@ const providerLabel: Record<string, string> = {
             </section>
         </div>
 
-        <div class="grid gap-4 xl:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
             <!-- To deliver -->
             <section v-if="kpis" class="fl-card p-4 md:p-5 xl:col-span-2">
                 <div class="mb-3 flex items-center justify-between">

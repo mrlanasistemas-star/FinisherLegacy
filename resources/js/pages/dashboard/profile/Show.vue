@@ -209,7 +209,7 @@ const plateOptions = computed(() => [
         </ProfileHeader>
 
         <!-- Privacy, public link, account -->
-        <div class="mt-10 grid gap-4 md:grid-cols-3">
+        <div class="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3">
             <section class="fl-card p-5" aria-labelledby="privacy-title">
                 <component
                     :is="visibilityIcon"
@@ -290,7 +290,7 @@ const plateOptions = computed(() => [
             </h2>
 
             <div
-                class="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))]"
+                class="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))]"
             >
                 <DatePicker
                     :model-value="filters.from ?? null"

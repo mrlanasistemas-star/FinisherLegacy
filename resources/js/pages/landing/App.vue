@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { appShot } from '@/lib/appShot';
 /**
  * /app — what the Finisher Legacy app (iOS / Android) does. Every phone on
  * this page shows a REAL screenshot of the app (public/images/app/*.webp,
@@ -36,6 +35,7 @@ import {
     HOW_IT_WORKS_URL,
 } from '@/config/public-links';
 import { useI18n } from '@/i18n';
+import { appShot } from '@/lib/appShot';
 
 const { t } = useI18n();
 
@@ -349,7 +349,7 @@ const faqs = computed(() => [
                 :title="$t('Y lo que no se ve')"
                 :accent="$t('en una pantalla.')"
             />
-            <ul class="mt-10 grid gap-4 sm:gap-5 md:grid-cols-3">
+            <ul class="mt-10 grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-3">
                 <li
                     v-for="(item, index) in more"
                     :key="item.title"
@@ -416,7 +416,7 @@ const faqs = computed(() => [
     </section>
 
     <section class="fl-section border-t border-border bg-white">
-        <div class="fl-container grid gap-10 lg:grid-cols-12">
+        <div class="fl-container grid grid-cols-1 gap-10 lg:grid-cols-12">
             <div class="lg:col-span-4">
                 <SectionIntro
                     :eyebrow="$t('Preguntas')"

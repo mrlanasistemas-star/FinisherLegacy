@@ -389,7 +389,10 @@ const lineDetails = (line: Line) =>
                             </p>
                         </div>
 
-                        <div v-else class="grid gap-4 sm:grid-cols-2">
+                        <div
+                            v-else
+                            class="grid grid-cols-1 gap-4 sm:grid-cols-2"
+                        >
                             <div class="grid gap-1.5 sm:col-span-2">
                                 <Label for="co-name">{{
                                     $t('Nombre completo')
@@ -474,7 +477,7 @@ const lineDetails = (line: Line) =>
                                 >
                                     <div
                                         v-if="form.invoice_requested"
-                                        class="mt-4 grid gap-4 rounded-control bg-fl-cream/50 p-4 sm:grid-cols-2"
+                                        class="mt-4 grid grid-cols-1 gap-4 rounded-control bg-fl-cream/50 p-4 sm:grid-cols-2"
                                     >
                                         <div class="grid gap-1.5">
                                             <Label for="co-rfc">{{
@@ -657,7 +660,7 @@ const lineDetails = (line: Line) =>
 
                         <template v-else>
                             <div
-                                class="grid gap-3 sm:grid-cols-2"
+                                class="grid grid-cols-1 gap-3 sm:grid-cols-2"
                                 role="radiogroup"
                                 :aria-label="$t('Método de entrega')"
                             >
@@ -734,7 +737,7 @@ const lineDetails = (line: Line) =>
 
                             <div
                                 v-if="form.delivery_method === 'shipping'"
-                                class="mt-5 grid gap-4 sm:grid-cols-2"
+                                class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2"
                             >
                                 <div class="grid gap-1.5 sm:col-span-2">
                                     <Label for="co-line">{{

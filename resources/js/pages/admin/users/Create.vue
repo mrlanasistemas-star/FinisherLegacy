@@ -69,7 +69,7 @@ function submit() {
         </h1>
 
         <div class="space-y-5">
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div class="grid gap-2">
                     <Label>Nombre</Label>
                     <Input
@@ -104,7 +104,7 @@ function submit() {
                 </div>
             </div>
 
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="grid gap-2">
                     <Label>Contraseña temporal</Label>
                     <GeneratedPasswordField v-model="form.password" />

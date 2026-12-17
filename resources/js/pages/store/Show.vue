@@ -385,7 +385,9 @@ const savedInMiEquipo = computed(() => [
             }}</span>
         </nav>
 
-        <div class="mt-6 grid gap-10 lg:grid-cols-12 lg:gap-12 xl:gap-16">
+        <div
+            class="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12 xl:gap-16"
+        >
             <!-- Media · 60% -->
             <div class="min-w-0 lg:col-span-7">
                 <ProductGallery
@@ -656,7 +658,9 @@ const savedInMiEquipo = computed(() => [
                             >
                                 {{ $t('Qué se guarda en Mi equipo') }}
                             </p>
-                            <ul class="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+                            <ul
+                                class="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2"
+                            >
                                 <li
                                     v-for="item in savedInMiEquipo"
                                     :key="item"
@@ -715,7 +719,7 @@ const savedInMiEquipo = computed(() => [
             v-if="product.is_nfc"
             class="mt-20 overflow-hidden rounded-hero border border-border bg-card"
         >
-            <div class="grid lg:grid-cols-2">
+            <div class="grid grid-cols-1 lg:grid-cols-2">
                 <div class="p-8 sm:p-12">
                     <p class="fl-eyebrow">
                         {{ $t('Cómo funciona con Finisher Legacy') }}
@@ -793,7 +797,7 @@ const savedInMiEquipo = computed(() => [
         <!-- Details + trust (generic products) -->
         <section
             v-if="!isLegacyPlate"
-            class="mt-16 grid gap-10 border-t border-border pt-12 sm:mt-20 sm:pt-14 lg:grid-cols-12 lg:gap-12"
+            class="mt-16 grid grid-cols-1 gap-10 border-t border-border pt-12 sm:mt-20 sm:pt-14 lg:grid-cols-12 lg:gap-12"
             :aria-label="$t('Detalles y compra segura')"
         >
             <div v-if="detailRows.length" v-reveal class="lg:col-span-5">

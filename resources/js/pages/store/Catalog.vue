@@ -191,7 +191,9 @@ const lede = computed(
             <ArrowLeft class="size-4" />
             {{ $t('Tienda') }}
         </Link>
-        <div class="mt-4 grid items-end gap-x-8 gap-y-5 lg:grid-cols-12">
+        <div
+            class="mt-4 grid grid-cols-1 items-end gap-x-8 gap-y-5 lg:grid-cols-12"
+        >
             <div class="lg:col-span-7">
                 <p class="fl-eyebrow flex items-center gap-3">
                     <span class="h-px w-8 bg-fl-gold" aria-hidden="true" />

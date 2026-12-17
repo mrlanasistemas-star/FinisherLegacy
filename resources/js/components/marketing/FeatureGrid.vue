@@ -17,7 +17,7 @@ withDefaults(
 
 <template>
     <ul
-        class="grid gap-4 sm:grid-cols-2 sm:gap-5"
+        class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5"
         :class="{
             'lg:grid-cols-3': columns === 3,
             'lg:grid-cols-4': columns === 4,

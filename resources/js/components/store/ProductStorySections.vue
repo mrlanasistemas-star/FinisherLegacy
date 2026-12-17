@@ -24,15 +24,13 @@ const props = defineProps<{
 
 const { t } = useI18n();
 
-const fallbackTitles = computed<Record<ContentSection['type'], string>>(
-    () => ({
-        text: t('Qué es'),
-        features: t('Características'),
-        steps: t('Cómo lo usas'),
-        video: t('En video'),
-        faq: t('Preguntas frecuentes'),
-    }),
-);
+const fallbackTitles = computed<Record<ContentSection['type'], string>>(() => ({
+    text: t('Qué es'),
+    features: t('Características'),
+    steps: t('Cómo lo usas'),
+    video: t('En video'),
+    faq: t('Preguntas frecuentes'),
+}));
 
 const slugify = (value: string) =>
     value
@@ -80,7 +78,10 @@ const asFaq = (item: unknown) =>
 </script>
 
 <template>
-    <div v-if="blocks.length" class="grid gap-10 lg:grid-cols-12 lg:gap-14">
+    <div
+        v-if="blocks.length"
+        class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14"
+    >
         <nav
             v-if="blocks.length > 2"
             class="lg:col-span-3"
@@ -128,7 +129,7 @@ const asFaq = (item: unknown) =>
 
                     <ul
                         v-else-if="block.type === 'features'"
-                        class="grid gap-3 sm:grid-cols-2"
+                        class="grid grid-cols-1 gap-3 sm:grid-cols-2"
                     >
                         <li
                             v-for="(item, i) in block.items"

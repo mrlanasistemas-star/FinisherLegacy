@@ -81,7 +81,7 @@ const activeOptions = [
             </template>
         </CatalogHeader>
 
-        <div class="mb-5 grid gap-2 sm:grid-cols-[1fr_200px_200px]">
+        <div class="mb-5 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_200px_200px]">
             <div class="relative">
                 <Search
                     class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"

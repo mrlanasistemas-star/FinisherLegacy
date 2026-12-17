@@ -23,7 +23,9 @@ const notes = computed(() => [
               {
                   icon: Truck,
                   title: t('Envío a domicilio'),
-                  text: t('Lo recibes en la dirección que indiques al comprar.'),
+                  text: t(
+                      'Lo recibes en la dirección que indiques al comprar.',
+                  ),
               },
           ]
         : []),
@@ -49,7 +51,7 @@ const notes = computed(() => [
 
 <template>
     <ul
-        class="grid gap-x-6 gap-y-8 sm:grid-cols-2"
+        class="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2"
         :class="notes.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'"
     >
         <li

@@ -201,7 +201,9 @@ async function download() {
                 }}</span>
             </Link>
 
-            <div class="mt-8 grid gap-8 lg:grid-cols-[1fr_minmax(0,420px)]">
+            <div
+                class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_minmax(0,420px)]"
+            >
                 <!-- Preview -->
                 <div
                     class="flex items-start justify-center rounded-[var(--fl-radius-hero)] bg-fl-cream/60 p-6 sm:p-10"

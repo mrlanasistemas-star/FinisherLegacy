@@ -338,7 +338,7 @@ function submit() {
                 </div>
             </div>
 
-            <div v-else class="grid gap-4 sm:grid-cols-2">
+            <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="grid gap-2 sm:col-span-2">
                     <Label for="event_name_manual">{{
                         $t('Nombre del evento')
@@ -400,7 +400,7 @@ function submit() {
                 {{ $t('Resultado oficial encontrado y verificado') }}
             </Badge>
 
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="grid gap-2">
                     <Label for="official_time">{{
                         $t('Tiempo oficial')
@@ -435,7 +435,7 @@ function submit() {
                 {{ $t('Fotografías de tu medalla') }}
             </h2>
 
-            <div class="grid gap-5 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div class="grid gap-2">
                     <Label for="front_image">{{
                         $t('Frente (obligatorio)')

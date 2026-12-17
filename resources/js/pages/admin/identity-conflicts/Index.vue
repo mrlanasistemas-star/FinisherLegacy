@@ -113,7 +113,7 @@ const bandClass: Record<string, string> = {
                     </Badge>
                 </div>
 
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div
                         class="rounded-lg border border-border bg-background/40 p-3"
                     >

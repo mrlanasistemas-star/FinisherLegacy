@@ -191,7 +191,7 @@ const typeOptions = [
 
         <div
             v-if="products.data.length"
-            class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+            class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
         >
             <Link
                 v-for="product in products.data"

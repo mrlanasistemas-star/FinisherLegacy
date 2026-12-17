@@ -148,7 +148,7 @@ function submit() {
                 </h2>
                 <div
                     v-if="locations.length"
-                    class="mt-3 grid gap-3 md:grid-cols-2"
+                    class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2"
                 >
                     <article
                         v-for="location in locations"
@@ -189,7 +189,7 @@ function submit() {
                 </p>
             </section>
 
-            <div class="grid gap-6 lg:grid-cols-2">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <section class="fl-card p-5">
                     <h2 class="text-sm font-semibold">Ventas recientes</h2>
                     <ul v-if="sales.length" class="mt-3 divide-y divide-border">

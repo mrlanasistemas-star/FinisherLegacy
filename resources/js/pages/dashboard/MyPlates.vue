@@ -43,7 +43,7 @@ defineProps<{ plates: PlateEntitlement[] }>();
 
         <div
             v-if="plates.length"
-            class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+            class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
         >
             <LegacyPlateCard
                 v-for="entitlement in plates"

@@ -115,7 +115,7 @@ async function removeGalleryImage(medalImageId: number) {
         <form class="space-y-6" @submit.prevent="submit">
             <div
                 v-if="medal.is_official"
-                class="grid gap-4 rounded-xl border border-border bg-card/40 p-4 sm:grid-cols-2"
+                class="grid grid-cols-1 gap-4 rounded-xl border border-border bg-card/40 p-4 sm:grid-cols-2"
             >
                 <div>
                     <p class="text-xs text-muted-foreground/80 uppercase">
@@ -145,7 +145,7 @@ async function removeGalleryImage(medalImageId: number) {
                 </div>
             </div>
 
-            <div v-else class="grid gap-4 sm:grid-cols-2">
+            <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="grid gap-2 sm:col-span-2">
                     <Label for="event_name_manual">{{
                         $t('Nombre del evento')
@@ -213,7 +213,7 @@ async function removeGalleryImage(medalImageId: number) {
                 </Select>
             </div>
 
-            <div class="grid gap-5 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div class="grid gap-2">
                     <Label for="front_image">{{
                         $t('Reemplazar frente')

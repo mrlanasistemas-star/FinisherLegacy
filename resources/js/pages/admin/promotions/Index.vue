@@ -178,7 +178,7 @@ const discountLabel = (p: Promo) =>
 
         <div
             v-if="promotions.length"
-            class="grid gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+            class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
         >
             <article
                 v-for="promo in promotions"
@@ -292,7 +292,7 @@ const discountLabel = (p: Promo) =>
                     >
                 </DialogHeader>
                 <form class="space-y-4" @submit.prevent="submit">
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="grid gap-1.5">
                             <Label for="pr-name">Nombre interno</Label>
                             <Input
@@ -313,7 +313,7 @@ const discountLabel = (p: Promo) =>
                             />
                         </div>
                     </div>
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="grid gap-1.5">
                             <Label>Tipo de descuento</Label>
                             <FancySelect
@@ -375,7 +375,7 @@ const discountLabel = (p: Promo) =>
                         />
                         <InputError :message="form.errors.product_ids" />
                     </div>
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="grid gap-1.5">
                             <Label>Inicia</Label>
                             <DatePicker

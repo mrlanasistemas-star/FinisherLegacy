@@ -408,7 +408,7 @@ async function copyLegacyId() {
         </nav>
 
         <!-- Next race + totals -->
-        <div class="mt-12 grid gap-5 lg:grid-cols-12">
+        <div class="mt-12 grid grid-cols-1 gap-5 lg:grid-cols-12">
             <div v-reveal class="lg:col-span-7">
                 <p class="mb-3 text-sm font-semibold text-foreground">
                     {{ $t('Tu próxima meta') }}
@@ -522,7 +522,7 @@ async function copyLegacyId() {
             </section>
         </div>
 
-        <div class="mt-14 grid gap-12 xl:grid-cols-12 xl:gap-10">
+        <div class="mt-14 grid grid-cols-1 gap-12 xl:grid-cols-12 xl:gap-10">
             <!-- Race timeline -->
             <section class="min-w-0 xl:col-span-8" aria-labelledby="story">
                 <div

@@ -304,7 +304,7 @@ function startNew() {
             <h3 class="text-sm font-semibold">
                 {{ $t('Tus diseños guardados') }}
             </h3>
-            <ul class="mt-3 grid gap-3 sm:grid-cols-2">
+            <ul class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <li
                     v-for="design in designs"
                     :key="design.uuid"

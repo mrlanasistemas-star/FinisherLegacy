@@ -525,7 +525,7 @@ function backToDraft() {
         <InputError :message="err('campaign')" />
 
         <div
-            class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] xl:grid-cols-[minmax(0,1fr)_minmax(0,620px)]"
+            class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] xl:grid-cols-[minmax(0,1fr)_minmax(0,620px)]"
         >
             <div class="min-w-0 space-y-6">
                 <!-- Content -->
@@ -674,7 +674,7 @@ function backToDraft() {
                         tocarla, abre…
                     </h2>
 
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="space-y-2">
                             <Label>Pantalla de la app</Label>
                             <FancySelect
@@ -767,7 +767,7 @@ function backToDraft() {
                         </div>
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="space-y-2">
                             <Label>Canal de Android</Label>
                             <FancySelect
@@ -810,7 +810,7 @@ function backToDraft() {
                         Audiencia
                     </h2>
 
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="space-y-2">
                             <Label>¿A quién?</Label>
                             <FancySelect
@@ -959,7 +959,7 @@ function backToDraft() {
                         />
                         <div
                             v-if="selectedEvent"
-                            class="grid gap-3 sm:grid-cols-2"
+                            class="grid grid-cols-1 gap-3 sm:grid-cols-2"
                         >
                             <FancySelect
                                 v-model="form.audience_params.edition_id"
@@ -1075,7 +1075,7 @@ function backToDraft() {
                         />
                         Envío
                     </h2>
-                    <div class="grid gap-2 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <label
                             v-for="opt in [
                                 {
@@ -1115,7 +1115,7 @@ function backToDraft() {
                     </div>
                     <div
                         v-if="timing === 'schedule'"
-                        class="grid gap-3 sm:grid-cols-[1fr_10rem]"
+                        class="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_10rem]"
                     >
                         <DatePicker
                             v-model="date"

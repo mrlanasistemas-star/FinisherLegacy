@@ -71,7 +71,7 @@ const { regional } = useI18n();
             </h2>
             <div
                 v-if="upcoming.length"
-                class="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+                class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
             >
                 <UpcomingEventCard
                     v-for="(entry, index) in upcoming"
@@ -113,7 +113,10 @@ const { regional } = useI18n();
                 }}</span>
             </div>
 
-            <ol v-if="past.data.length" class="mt-5 grid gap-4 xl:grid-cols-2">
+            <ol
+                v-if="past.data.length"
+                class="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-2"
+            >
                 <li v-for="(entry, index) in past.data" :key="entry.id">
                     <Reveal :delay-ms="Math.min(index, 3) * 50" class="h-full">
                         <EventStoryCard :entry="entry" class="h-full" />

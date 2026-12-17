@@ -145,7 +145,7 @@ const pageLabel = (label: string) =>
             </p>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div
                 v-for="(card, i) in statCards"
                 :key="card.key"

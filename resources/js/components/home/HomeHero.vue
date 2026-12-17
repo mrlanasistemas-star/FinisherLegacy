@@ -275,7 +275,7 @@ const featured = computed(() => props.collections.slice(0, 3));
         </div>
 
         <div
-            class="fl-container relative grid items-center gap-6 pt-8 pb-8 sm:pt-12 lg:min-h-[min(46rem,calc(100svh-4rem))] lg:grid-cols-12 lg:gap-8 lg:py-10"
+            class="fl-container relative grid grid-cols-1 items-center gap-6 pt-8 pb-8 sm:pt-12 lg:min-h-[min(46rem,calc(100svh-4rem))] lg:grid-cols-12 lg:gap-8 lg:py-10"
         >
             <!-- ===== Copy ===== -->
             <div class="order-2 lg:order-1 lg:col-span-6">

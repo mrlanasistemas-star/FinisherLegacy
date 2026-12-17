@@ -45,7 +45,7 @@ defineProps<{ kind: SkeletonKind }>();
         <!-- product -->
         <div
             v-else-if="kind === 'product'"
-            class="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-14"
+            class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-14"
         >
             <div>
                 <div class="fl-skeleton aspect-square w-full rounded-hero" />
@@ -83,7 +83,7 @@ defineProps<{ kind: SkeletonKind }>();
             <div class="fl-skeleton h-3 w-16" />
             <div class="fl-skeleton mt-3 h-9 w-56" />
             <div
-                class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12"
+                class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12"
             >
                 <div class="divide-y divide-border border-y border-border">
                     <div

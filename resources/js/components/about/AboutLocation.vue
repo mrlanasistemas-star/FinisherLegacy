@@ -54,7 +54,7 @@ const collaborations = computed(() => [
 </script>
 
 <template>
-    <div class="grid gap-6 lg:grid-cols-5">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
         <div class="fl-card flex flex-col overflow-hidden lg:col-span-2">
             <div class="relative min-h-[300px] flex-1 bg-fl-black">
                 <img

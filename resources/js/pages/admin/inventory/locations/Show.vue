@@ -131,7 +131,7 @@ function remove() {
             {{ [location.address, location.notes].filter(Boolean).join(' — ') }}
         </p>
 
-        <div class="grid gap-6 xl:grid-cols-[3fr_2fr]">
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-[3fr_2fr]">
             <section>
                 <h2
                     class="mb-3 text-sm font-semibold text-muted-foreground uppercase"

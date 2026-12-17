@@ -294,7 +294,7 @@ const tagSteps = computed(() => [
         <div class="fl-container">
             <div
                 v-reveal="{ y: 28 }"
-                class="grid overflow-hidden rounded-hero border border-border bg-card shadow-fl-soft lg:grid-cols-2"
+                class="grid grid-cols-1 overflow-hidden rounded-hero border border-border bg-card shadow-fl-soft lg:grid-cols-2"
             >
                 <div
                     class="relative flex min-h-[22rem] items-center justify-center overflow-hidden bg-fl-cream sm:min-h-[28rem]"
@@ -502,7 +502,7 @@ const tagSteps = computed(() => [
         :aria-label="$t('Comprar con confianza')"
     >
         <ul
-            class="fl-container grid gap-8 py-10 sm:grid-cols-3 sm:gap-6 sm:py-12"
+            class="fl-container grid grid-cols-1 gap-8 py-10 sm:grid-cols-3 sm:gap-6 sm:py-12"
         >
             <li
                 v-for="(item, index) in trust"
@@ -536,7 +536,7 @@ const tagSteps = computed(() => [
 
     <!-- Learn more -->
     <section class="fl-section" :aria-label="$t('Conoce más')">
-        <div class="fl-container grid gap-5 md:grid-cols-2">
+        <div class="fl-container grid grid-cols-1 gap-5 md:grid-cols-2">
             <article
                 v-for="(card, index) in [
                     {
@@ -615,7 +615,9 @@ const tagSteps = computed(() => [
                     $t('Piezas que estamos diseñando. Aún no están a la venta.')
                 }}
             </p>
-            <ul class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <ul
+                class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+            >
                 <li v-for="product in conceptRow" :key="product.uuid">
                     <Link
                         :href="productShow(product.slug)"

@@ -131,7 +131,7 @@ function submit() {
 
         <form
             v-if="formOpen && can.manage"
-            class="fl-card mb-6 grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-4 xl:items-end"
+            class="fl-card mb-6 grid grid-cols-1 gap-4 p-4 md:grid-cols-2 xl:grid-cols-4 xl:items-end"
             @submit.prevent="submit"
         >
             <div class="grid gap-2">
@@ -175,7 +175,9 @@ function submit() {
             </p>
         </form>
 
-        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <div
+            class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+        >
             <article
                 v-for="item in items.data"
                 :key="item.id"

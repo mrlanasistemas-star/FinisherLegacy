@@ -163,7 +163,7 @@ const details = computed(() =>
             </template>
         </CatalogHeader>
 
-        <div class="mb-6 grid gap-5 lg:grid-cols-[2fr_3fr]">
+        <div class="mb-6 grid grid-cols-1 gap-5 lg:grid-cols-[2fr_3fr]">
             <div class="fl-card overflow-hidden">
                 <div class="aspect-[16/10] bg-fl-cream">
                     <img
@@ -237,7 +237,9 @@ const details = computed(() =>
                     >
                         {{ collection.description }}
                     </p>
-                    <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+                    <dl
+                        class="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2"
+                    >
                         <div
                             v-for="[label, value] in details"
                             :key="String(label)"

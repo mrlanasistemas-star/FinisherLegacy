@@ -559,7 +559,7 @@ function moderate(id: number, action: 'approve' | 'reject') {
                     {{ $t('Tu gente también corre contigo.') }}
                 </h2>
 
-                <div class="mt-8 grid gap-5 lg:grid-cols-12">
+                <div class="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-12">
                     <div class="space-y-5 lg:col-span-5">
                         <LiveTrackingCard
                             v-if="tracking"
@@ -846,7 +846,7 @@ function moderate(id: number, action: 'approve' | 'reject') {
                     {{ $t('Tu medalla y tu Legacy Plate.') }}
                 </h2>
 
-                <div class="mt-8 grid gap-5 lg:grid-cols-12">
+                <div class="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-12">
                     <div class="space-y-4 lg:col-span-5">
                         <div
                             v-for="medal in medals"
@@ -941,7 +941,7 @@ function moderate(id: number, action: 'approve' | 'reject') {
                         </div>
                         <div
                             v-else
-                            class="grid overflow-hidden rounded-2xl border border-border bg-card sm:grid-cols-2"
+                            class="grid grid-cols-1 overflow-hidden rounded-2xl border border-border bg-card sm:grid-cols-2"
                         >
                             <img
                                 :src="MEDIA.plate.front.src"
@@ -997,7 +997,7 @@ function moderate(id: number, action: 'approve' | 'reject') {
 
                 <ul
                     v-if="gearUsed.length"
-                    class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                    class="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
                 >
                     <li
                         v-for="item in gearUsed"

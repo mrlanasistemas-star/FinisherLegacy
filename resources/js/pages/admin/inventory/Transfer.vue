@@ -141,7 +141,7 @@ function submit() {
                 </button>
             </div>
 
-            <div class="grid gap-5 md:grid-cols-2">
+            <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
                 <div class="grid gap-1.5">
                     <Label for="tr-from"
                         >Origen{{
@@ -178,7 +178,7 @@ function submit() {
 
             <div
                 v-if="form.mode === 'quantity'"
-                class="grid gap-5 md:grid-cols-[2fr_1fr]"
+                class="grid grid-cols-1 gap-5 md:grid-cols-[2fr_1fr]"
             >
                 <div class="grid gap-1.5">
                     <Label for="tr-variant">SKU *</Label>

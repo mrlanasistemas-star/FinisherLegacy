@@ -325,9 +325,12 @@ function toggleFromLightbox() {
             <Search class="size-4" />
             {{ $t('¿Buscas fotos de otro evento o de otro número?') }}
         </button>
-        <div v-if="showSearch" class="mt-10 grid gap-4 lg:grid-cols-12">
+        <div
+            v-if="showSearch"
+            class="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-12"
+        >
             <form
-                class="fl-card grid gap-4 p-5 sm:grid-cols-[1fr_180px_auto] sm:items-end sm:p-6 lg:col-span-8"
+                class="fl-card grid grid-cols-1 gap-4 p-5 sm:grid-cols-[1fr_180px_auto] sm:items-end sm:p-6 lg:col-span-8"
                 role="search"
                 @submit.prevent="search"
             >
@@ -392,7 +395,7 @@ function toggleFromLightbox() {
     </section>
 
     <section class="fl-container pb-20">
-        <div class="grid gap-8 lg:grid-cols-12">
+        <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
             <div class="min-w-0 space-y-12 lg:col-span-8">
                 <!-- Signed-in athlete: their own events, photos already found -->
                 <div v-if="myEvents.length" class="space-y-10">
@@ -489,7 +492,7 @@ function toggleFromLightbox() {
                 <!-- Before searching: how it works -->
                 <ol
                     v-if="!searched && !myEvents.length"
-                    class="grid gap-3 sm:grid-cols-3"
+                    class="grid grid-cols-1 gap-3 sm:grid-cols-3"
                     :aria-label="$t('Cómo encontrar tus fotos')"
                 >
                     <li

@@ -36,7 +36,9 @@ const fan = computed(() => props.arts.slice(0, 3));
                     class="home-grain pointer-events-none absolute inset-0 opacity-40"
                     aria-hidden="true"
                 />
-                <div class="relative grid items-center gap-10 lg:grid-cols-12">
+                <div
+                    class="relative grid grid-cols-1 items-center gap-10 lg:grid-cols-12"
+                >
                     <div class="text-center lg:col-span-7 lg:text-left">
                         <img
                             src="/images/brand/logo/fl-firma-horizontal-claro.png"

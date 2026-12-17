@@ -511,7 +511,7 @@ const date = (iso: string) =>
         <!-- INFORMACIÓN -->
         <section v-show="tab === 'info'" role="tabpanel">
             <form
-                class="fl-card mb-8 grid gap-5 p-5 md:grid-cols-2 md:p-6"
+                class="fl-card mb-8 grid grid-cols-1 gap-5 p-5 md:grid-cols-2 md:p-6"
                 @submit.prevent="saveDetails"
             >
                 <div class="grid gap-1.5">
@@ -649,7 +649,7 @@ const date = (iso: string) =>
 
                 <!-- Finisher Legacy Tag: collection, unit tracking, physical spec, SEO -->
                 <div
-                    class="grid gap-5 border-t border-border pt-5 md:col-span-2 md:grid-cols-2"
+                    class="grid grid-cols-1 gap-5 border-t border-border pt-5 md:col-span-2 md:grid-cols-2"
                 >
                     <h3
                         class="text-sm font-semibold text-muted-foreground uppercase md:col-span-2"
@@ -888,7 +888,7 @@ const date = (iso: string) =>
                 />
             </div>
 
-            <ul class="grid gap-3 lg:grid-cols-2">
+            <ul class="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 <li
                     v-for="variant in variants"
                     :key="variant.id"

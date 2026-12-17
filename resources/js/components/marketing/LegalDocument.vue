@@ -99,7 +99,7 @@ onBeforeUnmount(() => observer?.disconnect());
         </header>
 
         <div
-            class="fl-container grid gap-8 py-10 sm:py-14 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-16"
+            class="fl-container grid grid-cols-1 gap-8 py-10 sm:py-14 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-16"
         >
             <aside>
                 <!-- Phones: collapsible index -->

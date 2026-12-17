@@ -141,7 +141,7 @@ const kept = computed(() => [
 
         <div class="fl-container py-10 sm:py-14">
             <div class="mx-auto max-w-4xl">
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div v-reveal class="fl-card p-6 sm:p-7">
                         <span
                             class="flex size-11 items-center justify-center rounded-full bg-fl-black text-fl-gold-soft"
@@ -212,7 +212,7 @@ const kept = computed(() => [
                 </div>
 
                 <div
-                    class="mt-12 grid gap-10 border-t border-border pt-12 sm:grid-cols-2"
+                    class="mt-12 grid grid-cols-1 gap-10 border-t border-border pt-12 sm:grid-cols-2"
                 >
                     <div v-reveal>
                         <h2
@@ -321,7 +321,7 @@ const kept = computed(() => [
                         novalidate
                         @submit.prevent="submit"
                     >
-                        <div class="grid gap-6 sm:grid-cols-2">
+                        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
                             <div class="grid gap-2">
                                 <Label for="name"><T>Nombre</T></Label>
                                 <Input

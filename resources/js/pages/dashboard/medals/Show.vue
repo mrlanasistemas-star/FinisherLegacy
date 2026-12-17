@@ -93,7 +93,7 @@ async function handleDelete() {
             </div>
         </div>
 
-        <div class="grid gap-6 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <div
                 class="overflow-hidden rounded-2xl border border-border bg-card/40"
             >
@@ -137,7 +137,7 @@ async function handleDelete() {
             </div>
         </div>
 
-        <div class="mt-6 grid gap-6 sm:grid-cols-3">
+        <div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-3">
             <div
                 v-if="medal.event_date"
                 class="rounded-xl border border-border bg-card/40 p-4"

@@ -312,7 +312,10 @@ const after = computed(() => [
                         >{{ product.collection.name }}</Link
                     >
                 </template>
-                <Link v-else :href="storeIndex()" class="hover:text-foreground"
+                <Link
+                    v-else
+                    :href="storeIndex()"
+                    class="hover:text-foreground"
                     >{{ $t('Tienda') }}</Link
                 >
                 <ChevronRight class="size-3.5" aria-hidden="true" />
@@ -321,7 +324,9 @@ const after = computed(() => [
                 }}</span>
             </nav>
 
-            <div class="mt-8 grid items-start gap-10 lg:grid-cols-12 lg:gap-12">
+            <div
+                class="mt-8 grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12"
+            >
                 <!-- Visual -->
                 <div class="min-w-0 lg:col-span-7">
                     <div
@@ -358,7 +363,9 @@ const after = computed(() => [
                             <LegacyTag3D
                                 ref="tag3d"
                                 v-bind="art"
-                                :label="$t('{name} en 3D', { name: product.name })"
+                                :label="
+                                    $t('{name} en 3D', { name: product.name })
+                                "
                                 @face-change="(f) => (face = f)"
                             />
                         </div>
@@ -653,7 +660,9 @@ const after = computed(() => [
         class="fl-section bg-fl-paper"
         aria-labelledby="tag-includes-title"
     >
-        <div class="fl-container grid gap-10 lg:grid-cols-2 lg:gap-16">
+        <div
+            class="fl-container grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16"
+        >
             <div>
                 <p class="fl-eyebrow inline-flex items-center gap-3">
                     <span class="h-px w-6 bg-fl-gold" aria-hidden="true" />
@@ -761,7 +770,7 @@ const after = computed(() => [
                     <ArrowRight class="size-4" aria-hidden="true" />
                 </Link>
             </div>
-            <ol class="mt-10 grid gap-4 sm:grid-cols-3 sm:gap-5">
+            <ol class="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
                 <li
                     v-for="(step, index) in after"
                     :key="step.title"
