@@ -29,6 +29,14 @@ Route::get('t/{code}', TagOpenController::class)
     ->middleware(['throttle:tag-open', ShareAppDownloadBanner::class])
     ->name('tag.open');
 
+// The app read a bound Tarjeta de ánimo (GET /api/v1/tags/{code} → animo_url):
+// a short-lived signed hop that marks the card (nfc_card channel) and lands
+// on /animo/{token} without counting a second tap.
+Route::get('t/{code}/animo', [TagOpenController::class, 'cheer'])
+    ->where('code', TagCode::PATTERN)
+    ->middleware(['signed', 'throttle:tag-open'])
+    ->name('tag.cheer');
+
 // Web NFC (Android Chrome): write a blank chip with the same actions as the
 // app API (docs/renovacion/manual-activacion-nfc.md). Before activar/{code}.
 Route::middleware(['auth', 'verified'])->prefix('activar/nfc')->name('activate.nfc.')->group(function () {

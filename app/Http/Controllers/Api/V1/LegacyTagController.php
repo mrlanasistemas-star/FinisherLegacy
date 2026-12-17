@@ -7,9 +7,11 @@ use App\Actions\LegacyTags\RecordTagScan;
 use App\Actions\LegacyTags\UpdateStory;
 use App\Enums\TagAccessSource;
 use App\Enums\TagScanEvent;
+use App\Exceptions\LegacyTags\TagNotActivatableException;
 use App\Http\Controllers\Api\V1\Concerns\ApiResponses;
 use App\Http\Controllers\Api\V1\Concerns\ResolvesAuthenticatedUser;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\LegacyTags\TagOpenController;
 use App\Http\Requests\LegacyTags\StoryRaceRules;
 use App\Models\LegacyStory;
 use App\Models\LegacyTag;
@@ -20,6 +22,7 @@ use App\Support\LegacyTags\TagCode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 
 /**
@@ -46,13 +49,21 @@ class LegacyTagController extends Controller
 
         $story = $tag->story;
         $storyVisible = $story !== null && Gate::forUser($viewer)->allows('view', $story);
+        $cheer = $tag->isCheerCard() ? $this->cheerCard($tag, $state) : null;
 
         return $this->respond([
             'code' => $tag->public_code,
             'display_code' => $tag->displayCode(),
+            // `status` keeps its meaning (a bound card someone else owns is
+            // still `taken`); cheer cards add purpose/cheer_state/animo_url.
             'status' => $state->state,
             'reason' => $state->reason,
-            'message' => $state->message(),
+            'message' => $cheer['message'] ?? $state->message(),
+            'purpose' => $tag->purpose->value,
+            // open (bound: send a cheer) · inactive (not bound yet) · unavailable (disabled, lost…); null for story tags.
+            'cheer_state' => $cheer['state'] ?? null,
+            // Short-lived signed /t/{code}/animo → /animo/{token}, counted as an nfc_card message.
+            'animo_url' => $cheer['url'] ?? null,
             'can_activate' => $state->canActivate(),
             'owned_by_me' => $state->state === TagActivationState::MINE,
             // NFC self-activation hint for the app: false when the viewer bought
@@ -117,6 +128,37 @@ class LegacyTagController extends Controller
         abort_unless(Gate::forUser($viewer)->allows('view', $story), 404);
 
         return $this->respond($presenter->apiStory($story, forOwner: $story->isOwnedBy($viewer)));
+    }
+
+    /**
+     * A Tarjeta de ánimo never opens a story: bound → the "Envíame ánimo"
+     * page (same as the web /t/{code}), otherwise a friendly inactive copy.
+     *
+     * @return array{state: string, url: ?string, message: ?string}
+     */
+    private function cheerCard(LegacyTag $tag, TagActivationState $state): array
+    {
+        if (TagOpenController::boundCheerLink($tag) !== null) {
+            return [
+                'state' => 'open',
+                'url' => URL::temporarySignedRoute('tag.cheer', now()->addHours(2), ['code' => $tag->public_code]),
+                'message' => $state->state === TagActivationState::MINE
+                    ? __('Esta es tu Tarjeta de ánimo. Quien la acerque puede dejarte un mensaje.')
+                    : __('Esta es una Tarjeta de ánimo: déjale un mensaje de voz o de texto a quien la lleva.'),
+            ];
+        }
+
+        if ($state->state === TagActivationState::UNAVAILABLE && $state->reason !== 'not_sold') {
+            return ['state' => 'unavailable', 'url' => null, 'message' => $state->message()];
+        }
+
+        return [
+            'state' => 'inactive',
+            'url' => null,
+            'message' => $state->canActivate()
+                ? TagNotActivatableException::messageFor('cheer_card')
+                : __('Esta Tarjeta de ánimo no está activa en este momento. Si es tuya, actívala o vincúlala a un enlace desde la app Finisher Legacy.'),
+        ];
     }
 
     private function findTag(string $code): LegacyTag

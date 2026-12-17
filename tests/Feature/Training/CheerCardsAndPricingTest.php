@@ -252,6 +252,39 @@ test('a bound card opens the cheer page and its messages count as nfc_card', fun
     expect(CheerMessage::query()->where('source', 'nfc_card')->where('legacy_tag_id', $card->id)->count())->toBe(2);
 });
 
+test('the app tag lookup of someone else\'s bound card offers the cheer page, not an error', function () {
+    $link = cheerLinkFor();
+    $card = cheerCard($link);
+
+    $response = $this->getJson('/api/v1/tags/'.$card->public_code)->assertOk()
+        ->assertJsonPath('data.status', 'taken')
+        ->assertJsonPath('data.purpose', 'cheer')
+        ->assertJsonPath('data.cheer_state', 'open');
+
+    expect($response->json('data.message'))->not->toContain('activado por otra persona');
+
+    $animoUrl = (string) $response->json('data.animo_url');
+    expect($animoUrl)->toStartWith(config('app.url').'/t/'.$card->public_code.'/animo');
+
+    $opens = $card->fresh()->open_count;
+    $this->get($animoUrl)->assertRedirect('/animo/'.$link->token);
+    $this->get('/animo/'.$link->token)->assertInertia(fn ($page) => $page->where('via', 'nfc_card'));
+    expect($card->fresh()->open_count)->toBe($opens);
+
+    // Unsigned / tampered hops are refused.
+    $this->get('/t/'.$card->public_code.'/animo')->assertForbidden();
+
+    app(BindCheerCard::class)->unbind($card, $link->user);
+    $this->getJson('/api/v1/tags/'.$card->public_code)->assertOk()
+        ->assertJsonPath('data.cheer_state', 'inactive')
+        ->assertJsonPath('data.animo_url', null);
+
+    $story = LegacyTag::factory()->create(['status' => LegacyTagStatus::Delivered]);
+    $this->getJson('/api/v1/tags/'.$story->public_code)->assertOk()
+        ->assertJsonPath('data.purpose', 'story')
+        ->assertJsonPath('data.cheer_state', null);
+});
+
 test('an unbound or deactivated card shows a friendly inactive page', function () {
     $link = cheerLinkFor();
     $card = cheerCard($link);

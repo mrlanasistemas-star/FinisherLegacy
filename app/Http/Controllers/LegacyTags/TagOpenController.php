@@ -8,6 +8,7 @@ use App\Enums\TagScanEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\LegacyTags\Concerns\FindsLegacyTag;
 use App\Http\Controllers\Training\CheerPublicController;
+use App\Models\CheerLink;
 use App\Models\LegacyTag;
 use App\Support\LegacyTags\StoryPresenter;
 use App\Support\LegacyTags\TagActivationState;
@@ -78,9 +79,33 @@ class TagOpenController extends Controller
         ]);
     }
 
+    /**
+     * `GET /t/{code}/animo` (signed, from the app's tag lookup): same
+     * destination as a browser tap on a bound card, without a second scan.
+     */
+    public function cheer(Request $request, string $code): RedirectResponse
+    {
+        $tag = $this->findTagOrFail($code);
+        $link = $tag->isCheerCard() ? self::boundCheerLink($tag) : null;
+
+        if ($link === null) {
+            return redirect()->route('tag.open', $tag->public_code);
+        }
+
+        CheerPublicController::rememberCard($request, $link, $tag);
+
+        return redirect()->route('cheer.show', $link->token);
+    }
+
+    /** The cheer link an activated Tarjeta de ánimo opens, or null. */
+    public static function boundCheerLink(LegacyTag $tag): ?CheerLink
+    {
+        return $tag->status === LegacyTagStatus::Activated && $tag->cheer_link_id !== null ? $tag->cheerLink : null;
+    }
+
     private function openCheerCard(Request $request, LegacyTag $tag, TagActivationState $state, StoryPresenter $presenter): Response|RedirectResponse
     {
-        $link = $tag->status === LegacyTagStatus::Activated && $tag->cheer_link_id !== null ? $tag->cheerLink : null;
+        $link = self::boundCheerLink($tag);
 
         if ($link !== null) {
             CheerPublicController::rememberCard($request, $link, $tag);
