@@ -158,10 +158,12 @@ const active = computed(() =>
                     label
                 }}
             </caption>
-            <tr v-for="point in points" :key="`t-${point.date}`">
-                <th scope="row">{{ point.date }}</th>
-                <td>{{ money(point.total_minor) }}</td>
-            </tr>
+            <tbody>
+                <tr v-for="point in points" :key="`t-${point.date}`">
+                    <th scope="row">{{ point.date }}</th>
+                    <td>{{ money(point.total_minor) }}</td>
+                </tr>
+            </tbody>
         </table>
     </figure>
 </template>
