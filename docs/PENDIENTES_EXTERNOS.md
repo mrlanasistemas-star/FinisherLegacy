@@ -12,12 +12,66 @@ Complementos: lista operativa de las tiendas en
 `FinisherLegacyMobile/docs/store/pendientes-externos.md`; pasos detallados en
 `docs/renovacion/pagos.md` y `docs/renovacion/compras-dentro-de-app.md`.
 
-Orden sugerido: 1 → 2 → 3 → 4 → 5 (las cuentas de Apple y Google tardan
+Orden sugerido: 0 → 2 → 3 → 4 → 5 (1, OpenPay, solo si se usará como pasarela) (las cuentas de Apple y Google tardan
 semanas en aprobarse; conviene iniciarlas primero).
 
 ---
 
-## 1. OpenPay (pagos de bienes físicos, web y app)
+## 0. Stripe (pasarela principal: web, pago desde la app, fotos, ánimo, ampliaciones)
+
+Guía completa: **`docs/STRIPE.md`**.
+
+### 0.1 Cuenta
+
+- **Qué falta:** cuenta Stripe México activada (datos fiscales, cuenta
+  bancaria CLABE, verificación de identidad). https://dashboard.stripe.com
+- **Verificar:** en Stripe, "Payments" habilitado en modo producción.
+
+### 0.2 Llaves
+
+- **Pantalla Stripe:** Developers › API keys (modo prueba y luego producción).
+- **Datos:** llave publicable `pk_test_…`/`pk_live_…`, llave secreta
+  `sk_test_…`/`sk_live_…`.
+- **Dónde configurarlo:** **Admin › Configuración › Pagos**
+  (`/admin/configuracion/pagos`): "Llave publicable", "Llave secreta" (se
+  guarda cifrada), pasarela activa **Stripe**. Alternativa `.env`:
+  `STRIPE_KEY`, `STRIPE_SECRET`, `FINISHER_PAYMENT_GATEWAY=stripe` (default).
+- **Verificar:** botón **Probar conexión** → "Conexión correcta con Stripe (…, modo prueba|producción)".
+
+### 0.3 Webhook
+
+- **Pantalla Stripe:** Developers › Webhooks › Add endpoint (una vez en modo
+  prueba y otra en producción).
+- **URL:** `https://finisherlegacy.com/api/webhooks/stripe`.
+- **Eventos:** `payment_intent.succeeded`, `payment_intent.payment_failed`,
+  `payment_intent.processing`, `payment_intent.canceled`, `charge.refunded`.
+- **Dato que genera:** Signing secret `whsec_…` → Admin › Configuración › Pagos
+  › "Secreto de firma del webhook" (cifrado) o `.env` `STRIPE_WEBHOOK_SECRET`.
+- **Verificar:** "Última notificación firmada de Stripe" tiene fecha.
+
+### 0.4 Pruebas y producción
+
+- Compra de prueba con `4242 4242 4242 4242`, 3-D Secure con
+  `4000 0025 0000 3155`, rechazo con `4000 0000 0000 0002` (web y app), y
+  reembolso desde Admin › Pedido › Reembolsar.
+- Producción: llaves `pk_live_`/`sk_live_` + webhook de producción + compra
+  real de monto bajo y reembolso.
+- **Comisión real de Stripe** para el reparto de fotos:
+  `PHOTOS_STRIPE_FEE_PERCENT` / `PHOTOS_STRIPE_FEE_FIXED_MINOR` o Admin ›
+  Comisiones de fotógrafos.
+- Sin meses sin intereses (desactivado en el código, nada que configurar).
+
+### 0.5 Facturas
+
+- **Comprobante de Stripe** (PDF por pedido): automático; Stripe Invoicing
+  puede cobrar comisión por factura → se apaga en el admin si no se quiere.
+- **CFDI:** decidir quién timbra. Sin PAC, el equipo timbra fuera (portal SAT
+  o su contador) y sube PDF + XML en Admin › Pedido › Comprobante y factura.
+  Para timbrado automático: contratar un **PAC** (Facturama, Facturapi, SW
+  Sapien…), CSD del SAT del emisor, e implementar `App\Contracts\Commerce\CfdiIssuer`
+  (ver `docs/STRIPE.md` §6).
+
+## 1. OpenPay (pasarela secundaria — solo si se elige en el admin)
 
 ### 1.1 Cuenta y KYC
 
@@ -38,7 +92,7 @@ semanas en aprobarse; conviene iniciarlas primero).
   la llave privada se guarda cifrada y tiene prioridad sobre `.env`) o `.env`:
   `OPENPAY_MERCHANT_ID`, `OPENPAY_PUBLIC_KEY`, `OPENPAY_PRIVATE_KEY`,
   `OPENPAY_COUNTRY=MX`, `OPENPAY_PRODUCTION_MODE` (`false` = sandbox),
-  `OPENPAY_USE_3D_SECURE`. Pasarela de la web: `FINISHER_PAYMENT_GATEWAY=openpay` (valor por defecto).
+  `OPENPAY_USE_3D_SECURE`. Para usarla como pasarela de la web: `FINISHER_PAYMENT_GATEWAY=openpay` (el valor por defecto ahora es `stripe`).
 - **Verificar:** botón **Probar conexión** en Admin › Configuración › Pagos →
   "Conexión correcta con OpenPay". La alerta diaria "pasarela sin configurar"
   deja de llegar.
@@ -91,7 +145,7 @@ de cada ampliación por tienda (Admin › Ventas › Límites y tarifas).
 - **Precios de los mensajes de ánimo:** mensajes gratis por enlace y por
   tarjeta, qué pasa después (bloquear, seguir gratis o cobrar), precio por
   mensaje, paquetes y anónimos, en **Admin › Límites y tarifas › Mensajes de
-  ánimo**. Cobrar exige OpenPay configurado (§1).
+  ánimo**. Cobrar exige una pasarela configurada (Stripe, §0).
 - **Fotos del producto** `tarjeta-animo-nfc` (Admin › Productos).
 - **Primer lote de tarjetas NTAG213** recibido en Inventario › Lotes (cada
   pieza con su código público y de activación) y probado en iPhone y Android
@@ -172,7 +226,7 @@ con pruebas automáticas y emulador.
 | **Matriz NFC** (escribir y releer NTAG213/215/216, cancelar, chip ya escrito, chip de otra pieza, sin NFC, iPhone XS+ y 2 Android de marcas distintas, tags reales del proveedor y medallas para desintonía) | `FinisherLegacyMobile/docs/NFC_ACTIVATION.md`, `docs/renovacion/matriz-pruebas-nfc.md`, `docs/renovacion/especificacion-nfc-proveedor.md` | Build nativa nueva, muestras del proveedor, lector USB (ACR122U/ACR1252U) para QA de lote |
 | **GPS y segundo plano** (entrenar al aire libre y seguimiento en vivo con pantalla bloqueada, ahorro de batería, permiso "Siempre" en iOS, servicio en primer plano en Android, sin conexión) | `FinisherLegacyMobile/docs/LIVE_TRACKING.md`, `FinisherLegacyMobile/docs/DEVICE_QA.md` | Teléfonos reales en exteriores |
 | **Audio en segundo plano** (mensajes de ánimo con la pantalla bloqueada) | `FinisherLegacyMobile/docs/TRAINING_AUDIO.md` | Teléfonos reales |
-| **Tarjeta de ánimo NFC** (escribir y activar una NTAG213, abrir `/t/{código}` desde el chip, dejar mensajes gratis y uno pagado en el sandbox de OpenPay, vínculo automático al surtir) | `docs/renovacion/tarjeta-animo.md` | Tarjetas NTAG213 reales, llaves sandbox de OpenPay |
+| **Tarjeta de ánimo NFC** (escribir y activar una NTAG213, abrir `/t/{código}` desde el chip, dejar mensajes gratis y uno pagado en modo prueba de Stripe, vínculo automático al surtir) | `docs/renovacion/tarjeta-animo.md` | Tarjetas NTAG213 reales, llaves de prueba de Stripe |
 | **Push** (entrega, apertura con deep link, recibos) | `docs/renovacion/notificaciones.md` §8 | §3.9 y §4.8 resueltos |
 | **Enlaces universales / App Links** (`/t/*`, `/live/*`, `/familia/invitacion/*`, `/reset-password/*`) | `docs/ARQUITECTURA.md` §10 | §3.2 y §4.4 resueltos |
 | **Compras dentro de la app** (compra, pendiente, sin red, restaurar, reembolso) | `docs/renovacion/compras-dentro-de-app.md` §E | §3.5–3.8 y §4.2–4.7 |

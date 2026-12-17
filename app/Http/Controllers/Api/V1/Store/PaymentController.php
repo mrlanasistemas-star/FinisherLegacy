@@ -62,8 +62,9 @@ class PaymentController extends Controller
 
     /**
      * `POST /orders/{uuid}/checkout-session` → `{url, expires_at}`. The app
-     * opens `url` in an in-app browser: the OpenPay web checkout of THIS
-     * Order (card tokenized by Openpay.js, 3D Secure included). The URL is
+     * opens `url` in an in-app browser: the web checkout of THIS Order with
+     * the active gateway (Stripe Payment Element by default, OpenPay as
+     * fallback; 3D Secure included). Response shape unchanged. The URL is
      * single use and short-lived; it opens a session scoped to this Order
      * only. Physical goods only — see AppPurchasePolicy.
      */

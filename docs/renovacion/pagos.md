@@ -6,6 +6,13 @@
 
 # Pagos (OpenPay) — estado y cómo habilitarlo
 
+> **Actualización 2026-12-17: Stripe es ahora la pasarela principal** de todo
+> lo que se cobra en la web (tienda, pago desde la app, fotos, mensajes de
+> ánimo, ampliaciones). Credenciales, webhook, pruebas, comprobantes y CFDI:
+> **[docs/STRIPE.md](../STRIPE.md)**. OpenPay sigue funcionando como pasarela
+> secundaria (se elige en Admin › Configuración › Pagos); lo que sigue en este
+> documento aplica cuando OpenPay es la pasarela activa.
+
 **Respuesta corta a "¿ya están listos los pagos OpenPay en la app?":** el
 código ya está completo en la web, en la API y en la app, y tiene pruebas.
 **Todavía no se puede cobrar** porque falta lo que no es código: una cuenta
@@ -223,6 +230,10 @@ App (`FinisherLegacyMobile`):
 ---
 
 ## 5. Stripe
+
+> **Superado (2026-12-17):** Stripe volvió como pasarela principal de la web y
+> del pago dentro de la app (Payment Element en `/pago/app/{token}`). Ver
+> [docs/STRIPE.md](../STRIPE.md). Lo de abajo es el estado anterior.
 
 - **App:** retirado (UI, paquete y plugin).
 - **Backend:** se **conserva** `StripePaymentGateway`, `POST /api/webhooks/stripe`,
