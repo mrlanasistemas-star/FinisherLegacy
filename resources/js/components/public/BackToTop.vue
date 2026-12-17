@@ -10,10 +10,9 @@
 import { ArrowUp } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { guideState } from '@/components/mascot/guideStore';
-import { useReducedMotion } from '@/composables/useReducedMotion';
+import { smoothScrollTo } from '@/composables/useSiteMotion';
 
 const visible = ref(false);
-const prefersReducedMotion = useReducedMotion();
 
 /** Room taken by the guide below us: its 64px bubble, or the 40px tab. */
 const guideStack = computed(() =>
@@ -24,11 +23,9 @@ function handleScroll() {
     visible.value = window.scrollY > window.innerHeight * 0.6;
 }
 
+/** Goes through Lenis when smooth scrolling is on (a native smooth scroll would fight it). */
 function scrollToTop() {
-    window.scrollTo({
-        top: 0,
-        behavior: prefersReducedMotion.value ? 'auto' : 'smooth',
-    });
+    smoothScrollTo(0);
 }
 
 onMounted(() => {

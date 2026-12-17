@@ -39,6 +39,7 @@ withDefaults(
         </p>
         <h2
             :id="id"
+            v-reveal.mask="{ delay: 90 }"
             class="fl-display mt-4 text-balance"
             :class="[
                 size === 'lg'

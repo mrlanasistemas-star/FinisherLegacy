@@ -55,7 +55,7 @@ withDefaults(
                     {{ eyebrow }}
                 </p>
                 <h1
-                    v-reveal="{ delay: 60 }"
+                    v-reveal.mask="{ delay: 60 }"
                     class="fl-display mt-5 text-[2.4rem] leading-[1.04] sm:text-6xl lg:text-[4.1rem]"
                 >
                     {{ title }}
@@ -93,7 +93,11 @@ withDefaults(
                 v-reveal="{ delay: 180, y: 32 }"
                 class="relative flex justify-center"
             >
-                <slot name="visual" />
+                <!-- Gentle scroll drift (useSiteMotion); separate node so it
+                     never fights v-reveal's transform. -->
+                <div data-parallax="4" class="flex w-full justify-center">
+                    <slot name="visual" />
+                </div>
             </div>
         </div>
     </section>

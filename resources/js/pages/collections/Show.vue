@@ -152,6 +152,7 @@ const steps = computed(() => [
                 alt=""
                 fetchpriority="high"
                 decoding="async"
+                data-parallax="5"
                 class="absolute inset-0 size-full object-cover"
             />
             <div

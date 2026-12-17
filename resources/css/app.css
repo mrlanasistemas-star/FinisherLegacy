@@ -868,3 +868,119 @@
         animation: none !important;
     }
 }
+
+/*
+  Motion system v3 (2026-12) — ported from the Dasti project and layered on
+  top of v2 without changing the identity:
+  - .fl-reveal--mask             headline wipes up from a mask (v-reveal.mask)
+  - [data-parallax]              scroll drift driven by --fl-py (useSiteMotion)
+  - [data-mag]                   magnetic CTA easing (useSiteMotion)
+  - #nprogress                   Inertia progress bar in Oro Legacy
+  - [data-fl-loading]            submit button spinner (lib/submitLoading.ts)
+  - .fl-loader-*                 branded navigation loader (NavigationLoader)
+*/
+html.lenis {
+    scroll-behavior: auto !important;
+}
+
+@layer utilities {
+    .fl-reveal.fl-reveal--mask {
+        opacity: 1;
+        clip-path: inset(-0.25em -0.25em 100% -0.25em);
+        transform: translate3d(0, 0.32em, 0);
+        transition:
+            clip-path 720ms var(--legacy-ease),
+            transform 720ms var(--legacy-ease);
+        transition-delay: var(--fl-reveal-delay, 0ms);
+    }
+    .fl-reveal.fl-reveal--mask.is-revealed {
+        clip-path: inset(-0.25em -0.25em -0.35em -0.25em);
+        transform: none;
+    }
+
+    [data-parallax].has-parallax {
+        translate: 0 var(--fl-py, 0);
+        will-change: translate;
+    }
+
+    [data-mag] {
+        transition:
+            translate 380ms var(--legacy-ease),
+            transform var(--legacy-duration-standard) var(--legacy-ease),
+            background-color var(--legacy-duration-fast) ease,
+            border-color var(--legacy-duration-fast) ease,
+            box-shadow var(--legacy-duration-standard) var(--legacy-ease);
+    }
+}
+
+#nprogress {
+    pointer-events: none;
+}
+#nprogress .bar {
+    height: 3px !important;
+    background: linear-gradient(
+        90deg,
+        var(--fl-gold-dim),
+        var(--fl-gold) 55%,
+        var(--fl-gold-soft)
+    ) !important;
+    box-shadow: 0 0 12px rgb(201 174 139 / 0.55);
+    z-index: 1100 !important;
+}
+#nprogress .peg {
+    box-shadow:
+        0 0 12px var(--fl-gold),
+        0 0 6px var(--fl-gold) !important;
+}
+
+[data-fl-loading] {
+    position: relative;
+    pointer-events: none;
+    /* Hides the label (text nodes too) while currentColor still tints the
+       spinner — the button keeps its width, no layout shift. */
+    -webkit-text-fill-color: transparent;
+}
+[data-fl-loading] > * {
+    visibility: hidden;
+}
+[data-fl-loading]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 1.05rem;
+    height: 1.05rem;
+    border-radius: 9999px;
+    border: 2px solid color-mix(in srgb, currentColor 28%, transparent);
+    border-top-color: currentColor;
+    animation: fl-spin 700ms linear infinite;
+}
+
+@keyframes fl-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fl-reveal.fl-reveal--mask {
+        clip-path: none !important;
+    }
+    [data-parallax].has-parallax {
+        translate: none !important;
+    }
+    [data-fl-loading]::after {
+        animation-duration: 1.6s;
+    }
+}
+
+/* Parallax images fill a clipped frame: a touch of zoom so the drift never
+   reveals the frame's edge. */
+img[data-parallax].has-parallax {
+    scale: 1.12;
+}
+@media (prefers-reduced-motion: reduce) {
+    img[data-parallax].has-parallax {
+        scale: none;
+    }
+}

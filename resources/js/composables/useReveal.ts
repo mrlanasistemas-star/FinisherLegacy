@@ -6,6 +6,7 @@
  *   <li v-for="(x, i) in xs" v-reveal="{ index: i }">  staggered
  *   <div v-reveal="{ delay: 120, y: 28 }">        custom delay / distance
  *   <ul v-reveal.stagger>                          reveals each direct child
+ *   <h1 v-reveal.mask>                             headline wipes up from a mask
  *
  * Content safety (same contract as <Reveal>): the server/first render has
  * NO hidden state. The directive only hides the element once mounted with
@@ -49,7 +50,7 @@ function options(value: RevealValue): RevealOptions {
     return typeof value === 'number' ? { delay: value } : (value ?? {});
 }
 
-function prepare(el: HTMLElement, opts: RevealOptions) {
+function prepare(el: HTMLElement, opts: RevealOptions, mask = false) {
     const steps = Math.min(opts.index ?? 0, MAX_STAGGER_STEPS);
     el.style.setProperty(
         '--fl-reveal-delay',
@@ -61,6 +62,10 @@ function prepare(el: HTMLElement, opts: RevealOptions) {
     }
 
     el.classList.add('fl-reveal');
+
+    if (mask) {
+        el.classList.add('fl-reveal--mask');
+    }
 }
 
 function reveal(targets: HTMLElement[]) {
@@ -85,6 +90,7 @@ function mounted(el: HTMLElement, binding: DirectiveBinding<RevealValue>) {
         prepare(
             target,
             binding.modifiers.stagger ? { ...base, index: i } : base,
+            !!binding.modifiers.mask,
         ),
     );
 

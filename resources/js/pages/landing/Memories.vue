@@ -392,6 +392,7 @@ const faqs = computed(() => [
             width="1000"
             height="667"
             loading="lazy"
+            data-parallax="6"
             class="absolute inset-0 -z-10 size-full object-cover opacity-40"
         />
         <div

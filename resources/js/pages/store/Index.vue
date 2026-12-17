@@ -308,6 +308,7 @@ const tagSteps = computed(() => [
                         :alt="featuredTag.image_alt ?? featuredTag.name"
                         loading="lazy"
                         decoding="async"
+                        data-parallax="4"
                         class="absolute inset-0 size-full object-cover"
                     />
                     <template v-else>

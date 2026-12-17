@@ -9,6 +9,7 @@
 import { Link } from '@inertiajs/vue3';
 import { ArrowRight, Aperture, Camera, Check, Hash } from '@lucide/vue';
 import { computed } from 'vue';
+import { vCountUp } from '@/composables/useCountUp';
 import { vReveal } from '@/composables/useReveal';
 import { useI18n } from '@/i18n';
 import { landing as photographersLanding } from '@/routes/photographers';
@@ -111,6 +112,7 @@ const steps = computed(() => [
                     >
                         <Hash class="size-4 text-fl-gold-ink" />
                         <span
+                            v-count-up
                             class="font-serif text-lg font-semibold tracking-[0.12em] text-fl-black tabular-nums"
                             >128</span
                         >
