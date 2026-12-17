@@ -61,7 +61,7 @@ class ActivationNfcController extends Controller
         $data = $this->validateConfirm($request);
         $model = $this->intentFor($user, $intent);
 
-        $story = $confirm->handle($user, $model, $data['written_url'], $data['nfc_uid'] ?? null);
+        $story = $confirm->handle($user, $model, $data['written_url'], $data['nfc_uid'] ?? null, array_intersect_key($data, array_flip(['mode', 'story_public_id', 'invite_token', 'holder_name'])));
 
         return response()->json(['data' => $confirm->present($model, $story)]);
     }

@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Support\LegacyTags\StoryPresenter;
 use App\Support\LegacyTags\TagActivationState;
 use App\Support\LegacyTags\TagCode;
+use App\Support\LegacyTags\TagLinkTarget;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -39,7 +40,12 @@ class StartTagActivation
     ) {}
 
     /**
-     * @param  array{activation_code?: ?string, tag_code?: ?string, nfc_uid?: ?string, platform: string, purpose?: ?string, cheer_link_uuid?: ?string}  $input
+     * `mode` (new · link_story · link_invite · link_profile) + `story_public_id`
+     * / `invite_token` / `holder_name`: "Varias tarjetas para la misma
+     * medalla" (docs/NFC.md §Tarjetas encadenadas). Resolved and authorised
+     * here (fail early), stored on the intent, applied at confirm.
+     *
+     * @param  array{activation_code?: ?string, tag_code?: ?string, nfc_uid?: ?string, platform: string, purpose?: ?string, cheer_link_uuid?: ?string, mode?: ?string, story_public_id?: ?string, invite_token?: ?string, holder_name?: ?string}  $input
      */
     public function handle(User $user, array $input, ?string $ip): LegacyTagActivationIntent
     {
@@ -48,6 +54,7 @@ class StartTagActivation
         $tag = $this->resolveTag($user, $input, (string) $ip);
         $alreadyMine = $this->assertActivatable($tag, $user);
         $cheerLink = $this->cheerLinkFor($tag, $user, $input);
+        $target = $this->linkTargetFor($tag, $user, $input, $alreadyMine);
 
         if ($uidHash !== null) {
             self::assertUidFits($tag, $uidHash);
@@ -69,6 +76,7 @@ class StartTagActivation
             'status' => LegacyTagActivationIntentStatus::Pending,
             'write_url' => $tag->activationWriteUrl(),
             'cheer_link_id' => $cheerLink?->id,
+            ...($target?->intentAttributes() ?? ['link_mode' => TagLinkTarget::MODE_NEW, 'holder_name' => TagLinkTarget::cleanHolder($input['holder_name'] ?? null)]),
             'expires_at' => now()->addMinutes(max(1, (int) config('legacy_tags.activation.intent_ttl_minutes', 15))),
         ]);
         $intent->setRelation('tag', $tag);
@@ -90,9 +98,10 @@ class StartTagActivation
         $tag = $intent->tag;
         $summary = $this->presenter->tag($tag);
         $alreadyMine = TagActivationState::for($tag, $user)->state === TagActivationState::MINE;
-        $story = $alreadyMine ? $tag->story : null;
+        $story = $alreadyMine ? $tag->openStory() : null;
 
         $intent->loadMissing('cheerLink');
+        $target = $tag->isCheerCard() ? null : TagLinkTarget::fromIntent($intent);
 
         return [
             'intent_id' => $intent->uuid,
@@ -116,7 +125,48 @@ class StartTagActivation
                 'public_id' => $story->public_id,
                 'url' => $story->publicUrl(),
             ],
+            // Tarjetas encadenadas: the mode chosen, what it will point at,
+            // and the card's existing link (when re-activating) — or null.
+            'mode' => $intent->link_mode ?? TagLinkTarget::MODE_NEW,
+            'link_target' => $target === null ? null : [
+                'type' => $target->athlete !== null ? 'athlete' : 'story',
+                'story_public_id' => $target->story?->public_id,
+                'title' => $target->title(),
+                'holder_name' => $target->holderName,
+            ],
+            'link' => $alreadyMine ? $tag->linkPayload() : null,
         ];
+    }
+
+    /**
+     * The link chosen at start, authorised now so the person never writes a
+     * chip for a choice that would fail at confirm.
+     *
+     * @param  array{purpose?: ?string, mode?: ?string, story_public_id?: ?string, invite_token?: ?string, holder_name?: ?string}  $input
+     */
+    private function linkTargetFor(LegacyTag $tag, User $user, array $input, bool $alreadyMine): ?TagLinkTarget
+    {
+        $mode = $input['mode'] ?? null;
+
+        if ($mode === null || $mode === TagLinkTarget::MODE_NEW) {
+            return null;
+        }
+
+        if ($tag->isCheerCard()) {
+            throw TagActivationException::notActivatable('cheer_card');
+        }
+
+        $target = TagLinkTarget::resolve($user, $mode, $input['story_public_id'] ?? null, $input['invite_token'] ?? null, $input['holder_name'] ?? null);
+
+        if ($target !== null && $alreadyMine) {
+            $locked = $tag->isLinked() ? ! $target->sameAs($tag) : ($tag->link_locked || $tag->story()->exists());
+
+            if ($locked) {
+                throw TagActivationException::linkLocked();
+            }
+        }
+
+        return $target;
     }
 
     /**

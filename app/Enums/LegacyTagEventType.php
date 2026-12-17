@@ -31,6 +31,12 @@ enum LegacyTagEventType: string
     case CheerBound = 'cheer_bound';
     /** Tarjeta de ánimo deactivated by its owner (no link). */
     case CheerUnbound = 'cheer_unbound';
+    /** Card chained to another memory or a person (Varias tarjetas para la misma medalla). */
+    case Linked = 'linked';
+    /** Staff moved a chained card to another memory / person. */
+    case Relinked = 'relinked';
+    /** Staff released a chained card (it can get its own memory again). */
+    case Unlinked = 'unlinked';
 
     public function label(): string
     {
@@ -56,6 +62,9 @@ enum LegacyTagEventType: string
             self::Recovered => 'Recuperado',
             self::CheerBound => 'Tarjeta de ánimo vinculada a un enlace',
             self::CheerUnbound => 'Tarjeta de ánimo desactivada',
+            self::Linked => 'Encadenada a un recuerdo',
+            self::Relinked => 'Encadenamiento cambiado por soporte',
+            self::Unlinked => 'Encadenamiento liberado por soporte',
         };
     }
 }

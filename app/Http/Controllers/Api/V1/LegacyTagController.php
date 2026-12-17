@@ -47,7 +47,9 @@ class LegacyTagController extends Controller
 
         $scans->handle($tag, TagScanEvent::TagOpened, $source, $viewer, $request, $state->state === TagActivationState::MINE);
 
-        $story = $tag->story;
+        // A chained card resolves to the memory it opens (same access as a tap
+        // on its primary card) — docs/NFC.md §Tarjetas encadenadas.
+        $story = $tag->openStory();
         $storyVisible = $story !== null && Gate::forUser($viewer)->allows('view', $story);
         $cheer = $tag->isCheerCard() ? $this->cheerCard($tag, $state) : null;
 
@@ -58,7 +60,8 @@ class LegacyTagController extends Controller
             // still `taken`); cheer cards add purpose/cheer_state/animo_url.
             'status' => $state->state,
             'reason' => $state->reason,
-            'message' => $cheer['message'] ?? $state->message(),
+            // A chained card opens its memory for anyone: never a "ya activado" message.
+            'message' => $cheer['message'] ?? ($tag->isLinked() ? null : $state->message()),
             'purpose' => $tag->purpose->value,
             // open (bound: send a cheer) · inactive (not bound yet) · unavailable (disabled, lost…); null for story tags.
             'cheer_state' => $cheer['state'] ?? null,
@@ -81,6 +84,8 @@ class LegacyTagController extends Controller
             'story_url' => $storyVisible ? $story->publicUrl() : null,
             'story_public_id' => $storyVisible ? $story->public_id : null,
             'activate_url' => route('activate.show', $tag->public_code),
+            // null | {type: story|athlete, story_public_id, athlete_slug, profile_url, holder_name, linked_at, locked}
+            'link' => $tag->linkPayload(),
         ]);
     }
 
@@ -95,13 +100,17 @@ class LegacyTagController extends Controller
         $tag = $this->findTag($code);
         $story = $activate->handle($tag, $user, TagAccessSource::tryFrom((string) ($data['source'] ?? '')) ?? TagAccessSource::Nfc);
 
-        if (in_array($data['race_mode'] ?? null, ['participation', 'manual'], true)) {
+        // A chained card answers with the memory it opens, which may be
+        // someone else's: never edit it, never present it as theirs.
+        $owner = $story->isOwnedBy($user);
+
+        if ($owner && in_array($data['race_mode'] ?? null, ['participation', 'manual'], true)) {
             $update->applyRace($story, (string) $data['race_mode'], $data);
             $story->completed_at ??= now();
             $story->save();
         }
 
-        return $this->respond($presenter->apiStory($story->fresh() ?? $story, forOwner: true), __('¡Listo! Tu Finisher Legacy ya es tuyo.'));
+        return $this->respond($presenter->apiStory($story->fresh() ?? $story, forOwner: $owner), __('¡Listo! Tu Finisher Legacy ya es tuyo.'));
     }
 
     public function myStories(Request $request, StoryPresenter $presenter): JsonResponse

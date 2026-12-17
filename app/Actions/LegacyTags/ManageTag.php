@@ -10,6 +10,7 @@ use App\Models\LegacyTag;
 use App\Models\User;
 use App\Services\Commerce\InventoryService;
 use App\Services\LegacyTags\TagLifecycle;
+use App\Support\LegacyTags\TagLinkTarget;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -26,6 +27,8 @@ use InvalidArgumentException;
  *              keeps owner and story but cannot be activated, re-bound or
  *              re-written until staff recovers it (manual-activacion-nfc.md).
  *   revokeOwnership — wrong claim resolved by support: back to `delivered`.
+ *   relink / unlink — the only way to change a chained card once it is
+ *              locked (docs/NFC.md §Tarjetas encadenadas), always with a reason.
  */
 class ManageTag
 {
@@ -69,6 +72,12 @@ class ManageTag
                 'sold_at' => $old->sold_at ?? now(),
                 'delivered_at' => now(),
                 'activated_at' => $wasActivated ? now() : null,
+                // A chained card's replacement opens the same memory / person.
+                'linked_story_id' => $old->linked_story_id,
+                'linked_athlete_id' => $old->linked_athlete_id,
+                'holder_name' => $old->holder_name,
+                'linked_at' => $old->linked_at,
+                'link_locked' => $old->link_locked,
             ], $actor, "Reemplazo de {$old->serial}: {$reason}", ['replaces' => $old->serial]);
 
             $this->lifecycle->transition($old, LegacyTagEventType::Replaced, LegacyTagStatus::Replaced, [
@@ -264,5 +273,77 @@ class ManageTag
 
         // The memory stays the athlete's (never deleted) — it just no longer opens from this piece.
         $tag->story()->update(['legacy_tag_id' => null]);
+
+        // A chained card stops opening the memory it pointed at; the next
+        // owner chooses again.
+        $tag->fill(['linked_story_id' => null, 'linked_athlete_id' => null, 'linked_at' => null, 'link_locked' => false]);
+    }
+
+    /**
+     * Staff moves a card to another memory or person (support case: wrong
+     * medal chosen, family change). Allowed on a chained card or an
+     * activated card without its own memory. Audited with the reason.
+     */
+    public function relink(LegacyTag $tag, User $actor, TagLinkTarget $target, string $reason): LegacyTag
+    {
+        return DB::transaction(function () use ($tag, $actor, $target, $reason) {
+            /** @var LegacyTag $tag */
+            $tag = LegacyTag::query()->lockForUpdate()->findOrFail($tag->id);
+
+            if ($tag->status !== LegacyTagStatus::Activated || $tag->isCheerCard()) {
+                throw new InvalidArgumentException('Solo una pieza activada (no Tarjeta de ánimo) puede encadenarse.');
+            }
+
+            if ($tag->story()->exists()) {
+                throw new InvalidArgumentException('Esta pieza tiene su propio recuerdo; no puede encadenarse a otro.');
+            }
+
+            if ($target->story !== null && $target->story->legacy_tag_id === $tag->id) {
+                throw new InvalidArgumentException('Una pieza no puede encadenarse a su propio recuerdo.');
+            }
+
+            $from = ['story' => $tag->linkedStory?->public_id, 'athlete_id' => $tag->linked_athlete_id];
+
+            $this->lifecycle->transition($tag, $tag->isLinked() ? LegacyTagEventType::Relinked : LegacyTagEventType::Linked, null, [
+                ...$target->tagAttributes(),
+                'holder_name' => $target->holderName ?? $tag->holder_name,
+                'linked_at' => now(),
+                'link_locked' => true,
+            ], $actor, $reason, ['from' => $from, 'to' => ['story' => $target->story?->public_id, 'athlete_id' => $target->athlete?->id]]);
+
+            activity()->causedBy($actor)->performedOn($tag)
+                ->withProperties(['serial' => $tag->serial, 'reason' => $reason, 'from' => $from, 'to' => $target->story?->public_id ?? $target->athlete?->id])
+                ->log('tags.relinked');
+
+            return $tag->fresh();
+        });
+    }
+
+    /** Staff releases a chained card: its owner can give it its own memory (or chain it again). */
+    public function unlink(LegacyTag $tag, User $actor, string $reason): LegacyTag
+    {
+        return DB::transaction(function () use ($tag, $actor, $reason) {
+            /** @var LegacyTag $tag */
+            $tag = LegacyTag::query()->lockForUpdate()->findOrFail($tag->id);
+
+            if (! $tag->isLinked()) {
+                throw new InvalidArgumentException('Esta pieza no está encadenada.');
+            }
+
+            $from = ['story' => $tag->linkedStory?->public_id, 'athlete_id' => $tag->linked_athlete_id];
+
+            $this->lifecycle->transition($tag, LegacyTagEventType::Unlinked, null, [
+                'linked_story_id' => null,
+                'linked_athlete_id' => null,
+                'linked_at' => null,
+                'link_locked' => false,
+            ], $actor, $reason, ['from' => $from]);
+
+            activity()->causedBy($actor)->performedOn($tag)
+                ->withProperties(['serial' => $tag->serial, 'reason' => $reason, 'from' => $from])
+                ->log('tags.unlinked');
+
+            return $tag->fresh();
+        });
     }
 }

@@ -15,6 +15,7 @@ use App\Models\LegacyTag;
 use App\Models\LegacyTagActivationIntent;
 use App\Models\User;
 use App\Services\LegacyTags\TagLifecycle;
+use App\Support\LegacyTags\TagLinkTarget;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,11 @@ use Illuminate\Support\Facades\DB;
  * A Tarjeta de ánimo (docs/renovacion/tarjeta-animo.md) goes to
  * BindCheerCard instead of ActivateTag: same ownership rules, no story, and
  * the result is the bound tag.
+ *
+ * A chained card ("Varias tarjetas para la misma medalla", docs/NFC.md
+ * §Tarjetas encadenadas) goes to ActivateTag::link with the choice stored
+ * at start (or sent again at confirm): no story of its own, the result is
+ * the linked tag.
  */
 class ConfirmTagActivation
 {
@@ -43,13 +49,16 @@ class ConfirmTagActivation
         private readonly BindCheerCard $bindCard,
     ) {}
 
-    public function handle(User $user, LegacyTagActivationIntent $intent, string $writtenUrl, ?string $nfcUid = null): LegacyStory|LegacyTag
+    /**
+     * @param  array{mode?: ?string, story_public_id?: ?string, invite_token?: ?string, holder_name?: ?string}  $link  optional override of the choice made at start
+     */
+    public function handle(User $user, LegacyTagActivationIntent $intent, string $writtenUrl, ?string $nfcUid = null, array $link = []): LegacyStory|LegacyTag
     {
         if ($intent->user_id !== $user->id) {
             throw (new ModelNotFoundException)->setModel(LegacyTagActivationIntent::class, [$intent->uuid]);
         }
 
-        return Cache::lock("legacy-tag-intent:{$intent->id}", 15)->block(10, function () use ($user, $intent, $writtenUrl, $nfcUid) {
+        return Cache::lock("legacy-tag-intent:{$intent->id}", 15)->block(10, function () use ($user, $intent, $writtenUrl, $nfcUid, $link) {
             $intent = LegacyTagActivationIntent::query()->findOrFail($intent->id);
 
             if ($writtenUrl !== $intent->write_url) {
@@ -62,6 +71,14 @@ class ConfirmTagActivation
                 $confirmedTag = LegacyTag::query()->find($intent->legacy_tag_id);
 
                 if ($confirmedTag !== null && $confirmedTag->isCheerCard()) {
+                    if ($confirmedTag->owner_athlete_id === null || $confirmedTag->owner_athlete_id !== $user->athlete()->value('id')) {
+                        throw TagActivationException::alreadyActivated();
+                    }
+
+                    return $confirmedTag;
+                }
+
+                if ($confirmedTag !== null && $confirmedTag->isLinked()) {
                     if ($confirmedTag->owner_athlete_id === null || $confirmedTag->owner_athlete_id !== $user->athlete()->value('id')) {
                         throw TagActivationException::alreadyActivated();
                     }
@@ -100,10 +117,16 @@ class ConfirmTagActivation
                 StartTagActivation::assertUidFits($tag, $uidHash);
             }
 
+            $target = ($link['mode'] ?? null) !== null
+                ? TagLinkTarget::resolve($user, $link['mode'], $link['story_public_id'] ?? null, $link['invite_token'] ?? null, $link['holder_name'] ?? $intent->holder_name)
+                : TagLinkTarget::fromIntent($intent);
+
             try {
-                $story = $tag->isCheerCard()
-                    ? $this->bindCard->bind($tag, $this->cheerLink($intent, $user), $user, 'app')
-                    : $this->activate->handle($tag, $user, TagAccessSource::Nfc);
+                $story = match (true) {
+                    $tag->isCheerCard() => $this->bindCard->bind($tag, $this->cheerLink($intent, $user), $user, 'app'),
+                    $target !== null || $tag->isLinked() => $this->activate->link($tag, $user, $target, TagAccessSource::Nfc),
+                    default => $this->activate->handle($tag, $user, TagAccessSource::Nfc),
+                };
             } catch (TagAlreadyActivatedException) {
                 throw TagActivationException::alreadyActivated();
             } catch (TagNotActivatableException $e) {
@@ -115,6 +138,7 @@ class ConfirmTagActivation
             }
 
             $intent->forceFill([
+                ...($target !== null ? $target->intentAttributes() : []),
                 'status' => LegacyTagActivationIntentStatus::Confirmed,
                 'confirmed_at' => $intent->confirmed_at ?? now(),
                 'nfc_uid_hash' => $intent->nfc_uid_hash ?? $uidHash,
@@ -133,6 +157,26 @@ class ConfirmTagActivation
     public function present(LegacyTagActivationIntent $intent, LegacyStory|LegacyTag $story): array
     {
         $intent->loadMissing('tag');
+
+        if ($story instanceof LegacyTag && ! $story->isCheerCard()) {
+            $opens = $story->openStory();
+            $ownsStory = $opens !== null && $opens->athlete()->value('user_id') === $intent->user_id;
+
+            return [
+                'status' => 'activated',
+                'purpose' => 'story',
+                'mode' => 'link',
+                'tag_code' => $intent->tag->public_code,
+                'story' => $opens === null ? null : [
+                    'public_id' => $opens->public_id,
+                    'url' => $opens->publicUrl(),
+                    'edit_url' => $ownsStory ? route('my-legacy.edit', $opens->public_id) : null,
+                ],
+                'story_public_id' => $opens?->public_id,
+                'link' => $story->linkPayload(),
+                'cheer_link' => null,
+            ];
+        }
 
         if ($story instanceof LegacyTag) {
             $story->loadMissing('cheerLink');
@@ -153,12 +197,15 @@ class ConfirmTagActivation
         return [
             'status' => 'activated',
             'purpose' => 'story',
+            'mode' => 'new',
             'tag_code' => $intent->tag->public_code,
             'story' => [
                 'public_id' => $story->public_id,
                 'url' => $story->publicUrl(),
                 'edit_url' => route('my-legacy.edit', $story->public_id),
             ],
+            'story_public_id' => $story->public_id,
+            'link' => null,
         ];
     }
 

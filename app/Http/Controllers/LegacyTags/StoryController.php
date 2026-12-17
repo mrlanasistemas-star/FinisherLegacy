@@ -10,6 +10,7 @@ use App\Enums\TagScanEvent;
 use App\Http\Controllers\Controller;
 use App\Models\LegacyStory;
 use App\Models\LegacyStoryShare;
+use App\Models\LegacyTag;
 use App\Support\LegacyTags\StoryPresenter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -40,8 +41,13 @@ class StoryController extends Controller
         $isOwner = $story->isOwnedBy($user);
         $via = TagAccessSource::tryFrom((string) $request->session()->get('legacy.via', '')) ?? TagAccessSource::Link;
 
-        if ($story->tag !== null) {
-            $scans->handle($story->tag, TagScanEvent::LegacyViewed, $via, $user, $request, $isOwner);
+        // Opened from a chained card (TagOpenController::openLinked): count it
+        // on the card that was tapped and show whose card it is.
+        $tapped = $this->tappedLinkedTag($request, $story);
+        $viewedTag = $tapped ?? $story->tag;
+
+        if ($viewedTag !== null) {
+            $scans->handle($viewedTag, TagScanEvent::LegacyViewed, $via, $user, $request, $isOwner);
         }
 
         $page = Inertia::render('legacy/Story', [
@@ -50,11 +56,21 @@ class StoryController extends Controller
             'recipientLabel' => null,
             'noindex' => $story->visibility !== StoryVisibility::Public,
             'shares' => $isOwner ? $presenter->shares($story) : [],
+            'tappedHolder' => $tapped?->holder_name,
+            'linkedCards' => $isOwner ? $presenter->linkedCards($story) : [],
+            'linkInvites' => $isOwner ? $presenter->linkInvites($story) : [],
         ]);
 
         return $story->visibility === StoryVisibility::Public
             ? $page->toResponse($request)
             : $this->noindex($request, $page);
+    }
+
+    private function tappedLinkedTag(Request $request, LegacyStory $story): ?LegacyTag
+    {
+        $id = $request->session()->get('legacy.tapped_tag');
+
+        return is_int($id) ? LegacyTag::query()->whereKey($id)->where('linked_story_id', $story->id)->first() : null;
     }
 
     public function share(Request $request, string $token, StoryPresenter $presenter, ManageStoryShares $shares): HttpResponse

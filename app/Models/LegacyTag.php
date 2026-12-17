@@ -35,6 +35,19 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property int|null $cheer_link_id
  * @property Carbon|null $cheer_bound_at
  * @property-read CheerLink|null $cheerLink
+ *
+ * Varias tarjetas para la misma medalla (docs/NFC.md §Tarjetas encadenadas):
+ * an activated card can be *linked* instead of getting its own story —
+ * `linked_story_id` (opens that memory) or `linked_athlete_id` (opens that
+ * person's public profile). Permanent once confirmed (`link_locked`);
+ * only staff re-links (ManageTag::relink / unlink).
+ * @property int|null $linked_story_id
+ * @property int|null $linked_athlete_id
+ * @property string|null $holder_name
+ * @property Carbon|null $linked_at
+ * @property bool $link_locked
+ * @property-read LegacyStory|null $linkedStory
+ * @property-read Athlete|null $linkedAthlete
  */
 #[Fillable([
     'uuid', 'serial', 'public_code', 'product_variant_id', 'inventory_lot_id', 'inventory_location_id', 'nfc_tag_id',
@@ -42,6 +55,7 @@ use Spatie\Activitylog\Support\LogOptions;
     'athlete_owned_product_id', 'replaces_tag_id', 'received_at', 'sold_at', 'delivered_at', 'activated_at',
     'first_opened_at', 'last_opened_at', 'open_count', 'disabled_reason', 'notes', 'metadata',
     'purpose', 'cheer_link_id', 'cheer_bound_at',
+    'linked_story_id', 'linked_athlete_id', 'holder_name', 'linked_at', 'link_locked',
 ])]
 #[Hidden(['nfc_uid_hash', 'activation_code_hash'])]
 class LegacyTag extends Model
@@ -55,6 +69,8 @@ class LegacyTag extends Model
             'status' => LegacyTagStatus::class,
             'purpose' => LegacyTagPurpose::class,
             'cheer_bound_at' => 'datetime',
+            'linked_at' => 'datetime',
+            'link_locked' => 'boolean',
             'sales_channel' => SalesChannel::class,
             'received_at' => 'datetime',
             'sold_at' => 'datetime',
@@ -169,6 +185,73 @@ class LegacyTag extends Model
         return $this->belongsTo(CheerLink::class);
     }
 
+    /** @return BelongsTo<LegacyStory, $this> */
+    public function linkedStory(): BelongsTo
+    {
+        return $this->belongsTo(LegacyStory::class, 'linked_story_id');
+    }
+
+    /** @return BelongsTo<Athlete, $this> */
+    public function linkedAthlete(): BelongsTo
+    {
+        return $this->belongsTo(Athlete::class, 'linked_athlete_id');
+    }
+
+    /** Chained to another memory or to a person instead of having its own story. */
+    public function isLinked(): bool
+    {
+        return $this->linked_story_id !== null || $this->linked_athlete_id !== null;
+    }
+
+    /** The memory a tap on this card opens: its own story, or the one it is linked to. */
+    public function openStory(): ?LegacyStory
+    {
+        if ($this->linked_athlete_id !== null) {
+            return null;
+        }
+
+        return $this->linked_story_id !== null ? $this->linkedStory : $this->story;
+    }
+
+    /**
+     * Public username of the person a profile-linked card opens, or null.
+     */
+    public function linkedProfileUsername(): ?string
+    {
+        if ($this->linked_athlete_id === null) {
+            return null;
+        }
+
+        $this->loadMissing('linkedAthlete.user.athleteProfile');
+
+        return $this->linkedAthlete?->user?->athleteProfile?->username;
+    }
+
+    /**
+     * `link` of GET /api/v1/tags/{code} and the activation confirm
+     * (docs/api/v1.md §Tarjetas encadenadas). Null when not linked.
+     *
+     * @return array{type: string, story_public_id: ?string, athlete_slug: ?string, profile_url: ?string, holder_name: ?string, linked_at: ?string, locked: bool}|null
+     */
+    public function linkPayload(): ?array
+    {
+        if (! $this->isLinked()) {
+            return null;
+        }
+
+        $username = $this->linkedProfileUsername();
+
+        return [
+            'type' => $this->linked_athlete_id !== null ? 'athlete' : 'story',
+            'story_public_id' => $this->linked_story_id !== null ? $this->linkedStory?->public_id : null,
+            'athlete_slug' => $username,
+            'profile_url' => $username !== null ? route('profile.public', $username) : null,
+            'holder_name' => $this->holder_name,
+            'linked_at' => $this->linked_at?->toIso8601String(),
+            'locked' => (bool) $this->link_locked,
+        ];
+    }
+
     /** A Tarjeta de ánimo NFC (opens a cheer link, never a story). */
     public function isCheerCard(): bool
     {
@@ -200,7 +283,7 @@ class LegacyTag extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['status', 'inventory_location_id', 'owner_athlete_id', 'order_id', 'disabled_reason'])
+            ->logOnly(['status', 'inventory_location_id', 'owner_athlete_id', 'order_id', 'disabled_reason', 'linked_story_id', 'linked_athlete_id', 'holder_name'])
             ->logOnlyDirty();
     }
 }

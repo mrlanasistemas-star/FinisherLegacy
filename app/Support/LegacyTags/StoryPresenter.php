@@ -5,6 +5,7 @@ namespace App\Support\LegacyTags;
 use App\Enums\MediaKind;
 use App\Enums\StoryMediaRole;
 use App\Models\EventParticipant;
+use App\Models\LegacyLinkInvite;
 use App\Models\LegacyStory;
 use App\Models\LegacyStoryShare;
 use App\Models\LegacyTag;
@@ -462,6 +463,93 @@ class StoryPresenter
             'last_opened_at' => $share->last_opened_at?->toIso8601String(),
             'active' => $share->isActive(),
         ])->values()->all();
+    }
+
+    /**
+     * Cards chained to this memory (docs/NFC.md §Tarjetas encadenadas) — for
+     * its owner only. The code is masked; no owner PII beyond a first name.
+     *
+     * @return array<int, array{serial_masked: string, holder_name: ?string, linked_at: ?string, last_tap_at: ?string, open_count: int, owner_first_name: ?string, mine: bool}>
+     */
+    public function linkedCards(LegacyStory $story): array
+    {
+        return $story->linkedTags()
+            ->with('owner:id,first_name')
+            ->orderBy('linked_at')
+            ->limit(100)
+            ->get()
+            ->map(fn (LegacyTag $tag) => [
+                'serial_masked' => self::maskCode($tag),
+                'holder_name' => $tag->holder_name,
+                'linked_at' => $tag->linked_at?->toIso8601String(),
+                'last_tap_at' => $tag->last_opened_at?->toIso8601String(),
+                'open_count' => (int) $tag->open_count,
+                'owner_first_name' => $tag->owner?->first_name,
+                'mine' => $tag->owner_athlete_id !== null && $tag->owner_athlete_id === $story->athlete_id,
+            ])->values()->all();
+    }
+
+    /**
+     * Active "encadena tu tarjeta" invites of this memory (owner only).
+     *
+     * @return array<int, array{uuid: string, token: string, url: string, holder_name: ?string, uses: int, max_uses: int, expires_at: ?string, state: string}>
+     */
+    public function linkInvites(LegacyStory $story): array
+    {
+        return $story->linkInvites()
+            ->whereNull('revoked_at')
+            ->latest('id')
+            ->limit(20)
+            ->get()
+            ->map(fn (LegacyLinkInvite $invite) => self::linkInvite($invite))
+            ->values()->all();
+    }
+
+    /** @return array{uuid: string, token: string, url: string, holder_name: ?string, uses: int, max_uses: int, expires_at: ?string, state: string} */
+    public static function linkInvite(LegacyLinkInvite $invite): array
+    {
+        return [
+            'uuid' => $invite->uuid,
+            'token' => $invite->token,
+            'url' => $invite->url(),
+            'holder_name' => $invite->holder_name,
+            'uses' => $invite->uses,
+            'max_uses' => $invite->max_uses,
+            'expires_at' => $invite->expires_at?->toIso8601String(),
+            'state' => $invite->state(),
+        ];
+    }
+
+    /**
+     * One of the person's memories as a choice in "Encadenar a un recuerdo
+     * mío" (web + GET /api/v1/me/linkable-stories).
+     *
+     * @return array{public_id: string, title: string, cover_url: ?string, event_name: ?string, race_name: ?string, medal_label: ?string, linked_cards_count: int, year: ?int}
+     */
+    public function linkableStory(LegacyStory $story): array
+    {
+        $story->loadMissing(self::STORY_RELATIONS);
+        $race = $this->raceCore($story);
+        $tag = $this->tag($story->tag);
+        $cover = $this->media($story, StoryMediaRole::Photo, true)[0] ?? null;
+        $date = $race['date'] ?? $story->created_at?->toDateString();
+
+        return [
+            'public_id' => $story->public_id,
+            'title' => $story->title ?: ($race['event_name'] ?? $tag['collection']['name'] ?? __('Mi Finisher Legacy')),
+            'cover_url' => $cover['thumb_url'] ?? $cover['url'] ?? $tag['image_url'] ?? null,
+            'event_name' => $race['event_name'],
+            'race_name' => $race['race'] ?? $race['distance'],
+            'medal_label' => $tag === null ? null : (trim(($tag['product_name'] ?? '').($tag['variant_name'] ? ' · '.$tag['variant_name'] : '')) ?: null),
+            'linked_cards_count' => (int) ($story->linked_tags_count ?? $story->linkedTags()->count()),
+            'year' => $date !== null ? (int) substr($date, 0, 4) : null,
+        ];
+    }
+
+    /** "••••-••••-JKMN": enough to tell cards apart, never the full code. */
+    public static function maskCode(LegacyTag $tag): string
+    {
+        return '••••-••••-'.substr($tag->public_code, -4);
     }
 
     /**

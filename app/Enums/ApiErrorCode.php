@@ -68,6 +68,11 @@ enum ApiErrorCode: string
     case NfcTransferInvalid = 'NFC_TRANSFER_INVALID';
     case TagAlreadyActivated = 'TAG_ALREADY_ACTIVATED';
     case TagNotActivatable = 'TAG_NOT_ACTIVATABLE';
+    // Varias tarjetas para la misma medalla (docs/NFC.md §Tarjetas encadenadas).
+    case LinkInviteInvalid = 'LINK_INVITE_INVALID';
+    case LinkInviteExpired = 'LINK_INVITE_EXPIRED';
+    case StoryNotOwned = 'STORY_NOT_OWNED';
+    case TagLinkLocked = 'TAG_LINK_LOCKED';
 
     // In-app purchases — StoreKit / Play Billing (docs/renovacion/compras-dentro-de-app.md).
     case IapNotConfigured = 'IAP_NOT_CONFIGURED';

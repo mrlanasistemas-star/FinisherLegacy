@@ -101,6 +101,9 @@ Route::middleware(['auth', 'verified', 'can:dashboard.admin.view'])->prefix('adm
             Route::post('extravio', [LegacyTagController::class, 'reportMissing'])->name('report-missing');
             Route::post('recuperar', [LegacyTagController::class, 'recover'])->name('recover');
             Route::post('notas', [LegacyTagController::class, 'note'])->name('note');
+            // Tarjetas encadenadas: only staff changes a locked link (docs/NFC.md).
+            Route::post('encadenar', [LegacyTagController::class, 'relink'])->name('relink');
+            Route::post('desencadenar', [LegacyTagController::class, 'unlink'])->name('unlink');
         });
     });
 });

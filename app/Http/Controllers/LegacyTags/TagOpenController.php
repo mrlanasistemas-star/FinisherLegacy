@@ -49,6 +49,12 @@ class TagOpenController extends Controller
             return $this->openCheerCard($request, $tag, $state, $presenter);
         }
 
+        // Tarjetas encadenadas (docs/NFC.md): a chained card opens what it
+        // points at — the same access its primary card grants — never an error.
+        if ($tag->isLinked() && in_array($state->state, [TagActivationState::MINE, TagActivationState::TAKEN], true)) {
+            return $this->openLinked($request, $tag, $source->value, $presenter);
+        }
+
         if ($state->state === TagActivationState::MINE) {
             return $tag->story !== null
                 ? redirect()->route('legacy.story.show', $tag->story->public_id)->with('legacy.via', $source->value)
@@ -77,6 +83,48 @@ class TagOpenController extends Controller
             'message' => $state->message(),
             'tag' => $presenter->tag($tag),
         ]);
+    }
+
+    /**
+     * A chained card: the linked memory (per LegacyStoryPolicy, exactly like
+     * a tap on its primary card) with a subtle "Tarjeta de {holder}" chip,
+     * or the linked person's public profile. The scan stays on THIS card
+     * (`legacy.tapped_tag`) so analytics show which card was tapped.
+     */
+    private function openLinked(Request $request, LegacyTag $tag, string $via, StoryPresenter $presenter): Response|RedirectResponse
+    {
+        if ($tag->linked_athlete_id !== null) {
+            $username = $tag->linkedProfileUsername();
+
+            return $username !== null
+                ? redirect()->route('profile.public', $username)
+                : Inertia::render('activate/Unavailable', [
+                    'reason' => 'profile_unavailable',
+                    'message' => __('Esta tarjeta abre el perfil de un atleta que todavía no tiene perfil público.'),
+                    'tag' => $presenter->tag($tag),
+                ]);
+        }
+
+        $story = $tag->linkedStory;
+
+        if ($story === null) {
+            return Inertia::render('activate/Unavailable', [
+                'reason' => 'story_unavailable',
+                'message' => __('El recuerdo de esta tarjeta ya no está disponible. Si es tuya, escríbenos y lo revisamos.'),
+                'tag' => $presenter->tag($tag),
+            ]);
+        }
+
+        if (! Gate::forUser($request->user())->allows('view', $story)) {
+            return Inertia::render('legacy/Private', [
+                'tag' => $presenter->tag($story->tag ?? $tag),
+                'loginUrl' => route('login'),
+            ]);
+        }
+
+        return redirect()->route('legacy.story.show', $story->public_id)
+            ->with('legacy.via', $via)
+            ->with('legacy.tapped_tag', $tag->id);
     }
 
     /**

@@ -50,11 +50,13 @@ class LegacyTagActivationController extends Controller
         $data = $this->validateConfirm($request);
         $model = $this->intentFor($user, $intent);
 
-        $story = $confirm->handle($user, $model, $data['written_url'], $data['nfc_uid'] ?? null);
+        $story = $confirm->handle($user, $model, $data['written_url'], $data['nfc_uid'] ?? null, array_intersect_key($data, array_flip(['mode', 'story_public_id', 'invite_token', 'holder_name'])));
 
-        return $this->respond($confirm->present($model, $story), $story instanceof LegacyTag
-            ? __('¡Listo! Tu Tarjeta de ánimo ya abre tu enlace.')
-            : __('¡Listo! Tu Finisher Legacy ya es tuyo.'));
+        return $this->respond($confirm->present($model, $story), match (true) {
+            $story instanceof LegacyTag && $story->isCheerCard() => __('¡Listo! Tu Tarjeta de ánimo ya abre tu enlace.'),
+            $story instanceof LegacyTag => __('¡Listo! Tu tarjeta quedó encadenada.'),
+            default => __('¡Listo! Tu Finisher Legacy ya es tuyo.'),
+        });
     }
 
     public function fail(Request $request, string $intent, FailTagActivation $fail): Response

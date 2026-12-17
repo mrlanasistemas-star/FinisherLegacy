@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\LegacyTags\ActivationController;
 use App\Http\Controllers\LegacyTags\ActivationNfcController;
+use App\Http\Controllers\LegacyTags\LinkInviteController;
 use App\Http\Controllers\LegacyTags\MyLegacyController;
 use App\Http\Controllers\LegacyTags\StoryController;
 use App\Http\Controllers\LegacyTags\StoryEditorController;
@@ -72,6 +73,13 @@ Route::middleware('auth')->group(function () {
         ->name('activate.complete');
 });
 
+// "Encadena tu tarjeta a mi medalla" — invite landing (docs/NFC.md §Tarjetas encadenadas).
+Route::middleware('throttle:tag-open')->prefix('encadenar/{token}')->where(['token' => '[A-Za-z0-9]{40}'])->name('link-invite.')->group(function () {
+    Route::get('/', [LinkInviteController::class, 'show'])->middleware(ShareAppDownloadBanner::class)->name('show');
+    Route::get('continuar/{provider}', [LinkInviteController::class, 'continueTo'])->whereIn('provider', ['login', 'register'])->name('continue');
+    Route::post('/', [LinkInviteController::class, 'lookup'])->middleware('auth')->name('lookup');
+});
+
 // Recipient link ("Para mamá") — no account, no app. 40-char token.
 Route::get('legacy/para/{token}', [StoryController::class, 'share'])
     ->where('token', '[A-Za-z0-9]{32,64}')
@@ -100,6 +108,10 @@ Route::middleware('auth')->group(function () use ($legacyStoryId) {
 
         Route::post('enlaces', [StoryShareController::class, 'store'])->middleware('throttle:30,1')->name('shares.store');
         Route::delete('enlaces/{share}', [StoryShareController::class, 'destroy'])->whereNumber('share')->name('shares.destroy');
+
+        // Tarjetas encadenadas: invite someone to chain their own card here.
+        Route::post('encadenar', [LinkInviteController::class, 'store'])->middleware('throttle:30,1')->name('link-invites.store');
+        Route::delete('encadenar/{invite}', [LinkInviteController::class, 'destroy'])->whereUuid('invite')->name('link-invites.destroy');
 
         Route::get('imprimir', [StoryPrintController::class, 'show'])->name('print');
         Route::post('imprimir', [StoryPrintController::class, 'download'])->middleware('throttle:20,1')->name('print.download');

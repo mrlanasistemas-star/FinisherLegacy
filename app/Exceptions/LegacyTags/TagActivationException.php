@@ -33,6 +33,15 @@ class TagActivationException extends RuntimeException implements ShouldntReport
 
     public const string TOO_MANY_ATTEMPTS = 'TOO_MANY_REQUESTS';
 
+    // Varias tarjetas para la misma medalla (docs/NFC.md §Tarjetas encadenadas).
+    public const string LINK_INVITE_INVALID = 'LINK_INVITE_INVALID';
+
+    public const string LINK_INVITE_EXPIRED = 'LINK_INVITE_EXPIRED';
+
+    public const string STORY_NOT_OWNED = 'STORY_NOT_OWNED';
+
+    public const string LINK_LOCKED = 'TAG_LINK_LOCKED';
+
     /**
      * @param  array<string, mixed>  $details
      */
@@ -86,6 +95,30 @@ class TagActivationException extends RuntimeException implements ShouldntReport
         $minutes = max(1, (int) ceil($retryAfter / 60));
 
         return new self(self::TOO_MANY_ATTEMPTS, __('Demasiados intentos con códigos incorrectos. Espera :minutes min e inténtalo de nuevo.', ['minutes' => $minutes]), 429, [], $retryAfter);
+    }
+
+    public static function inviteInvalid(): self
+    {
+        return new self(self::LINK_INVITE_INVALID, __('Esa invitación no existe. Pide a quien te la mandó que te comparta el enlace otra vez.'), 404);
+    }
+
+    public static function inviteExpired(string $state): self
+    {
+        return new self(self::LINK_INVITE_EXPIRED, match ($state) {
+            'revoked' => __('Quien te invitó desactivó esta invitación. Pídele una nueva.'),
+            'used' => __('Esta invitación ya se usó. Pide a quien te la mandó que te comparta una nueva.'),
+            default => __('Esta invitación ya venció. Pide a quien te la mandó que te comparta una nueva.'),
+        }, 422, ['state' => $state]);
+    }
+
+    public static function storyNotOwned(): self
+    {
+        return new self(self::STORY_NOT_OWNED, __('Ese recuerdo no está en tu cuenta. Elige uno de tus recuerdos o usa una invitación.'), 403);
+    }
+
+    public static function linkLocked(): self
+    {
+        return new self(self::LINK_LOCKED, __('Esta tarjeta ya quedó encadenada para siempre. Si necesitas cambiarla, escríbenos y lo revisamos.'), 409);
     }
 
     public function render(Request $request): ?JsonResponse

@@ -10,9 +10,12 @@ use App\Enums\TagScanEvent;
 use App\Exceptions\ProductOutOfStockException;
 use App\Http\Controllers\Controller;
 use App\Models\Ally;
+use App\Models\Athlete;
+use App\Models\AthleteProfile;
 use App\Models\Collection;
 use App\Models\InventoryLocation;
 use App\Models\InventoryLot;
+use App\Models\LegacyStory;
 use App\Models\LegacyTag;
 use App\Models\LegacyTagEvent;
 use App\Models\LegacyTagScan;
@@ -20,6 +23,7 @@ use App\Models\ProductVariant;
 use App\Models\SupportCase;
 use App\Services\LegacyTags\TagLifecycle;
 use App\Support\LegacyTags\TagCode;
+use App\Support\LegacyTags\TagLinkTarget;
 use App\Support\LegacyTags\TagUrls;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -102,6 +106,8 @@ class LegacyTagController extends Controller
             'lot.supplier:id,name', 'location:id,name,type', 'ally:id,name',
             'order.seller:id,first_name,last_name', 'owner:id,full_name,email',
             'story:id,public_id,legacy_tag_id,title,visibility,completed_at',
+            'linkedStory:id,public_id,legacy_tag_id,title,visibility,athlete_id', 'linkedStory.athlete:id,full_name',
+            'linkedAthlete:id,full_name,user_id',
             'replaces:id,uuid,serial', 'replacement:id,uuid,serial,replaces_tag_id',
             'cheerLink:id,uuid,title,revoked_at,expires_at,moderation_disabled_at,max_messages,messages_count',
         ]);
@@ -160,6 +166,26 @@ class LegacyTagController extends Controller
                     'visibility' => $tag->story->visibility->value,
                     'url' => route('legacy.story.show', $tag->story->public_id),
                 ] : null,
+                // Tarjetas encadenadas (docs/NFC.md): what this card opens instead of its own story.
+                'link' => $tag->isLinked() ? [
+                    'type' => $tag->linked_athlete_id !== null ? 'athlete' : 'story',
+                    'story' => $tag->linkedStory ? [
+                        'public_id' => $tag->linkedStory->public_id,
+                        'title' => $tag->linkedStory->title,
+                        'owner' => $tag->linkedStory->athlete?->full_name,
+                        'url' => route('legacy.story.show', $tag->linkedStory->public_id),
+                    ] : null,
+                    'athlete' => $tag->linkedAthlete ? [
+                        'id' => $tag->linkedAthlete->id,
+                        'name' => $tag->linkedAthlete->full_name,
+                        'username' => $tag->linkedProfileUsername(),
+                    ] : null,
+                    'holder_name' => $tag->holder_name,
+                    'linked_at' => $tag->linked_at?->toIso8601String(),
+                    'locked' => (bool) $tag->link_locked,
+                ] : null,
+                'linked_cards_count' => $tag->story ? LegacyTag::query()->where('linked_story_id', $tag->story->id)->count() : 0,
+                'can_link' => $tag->status === LegacyTagStatus::Activated && ! $tag->isCheerCard() && $tag->story === null,
                 'replaces' => $tag->replaces?->only(['uuid', 'serial']),
                 'replacement' => $tag->replacement?->only(['uuid', 'serial']),
                 'dates' => [
@@ -302,6 +328,56 @@ class LegacyTagController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Nota agregada al historial.']);
 
         return back();
+    }
+
+    /**
+     * Re-link a chained card (or chain an activated card without its own
+     * memory). Target: a story link / public id, or `@usuario` for a profile.
+     */
+    public function relink(Request $request, LegacyTag $tag, ManageTag $manage): RedirectResponse
+    {
+        $data = $request->validate([
+            'target' => ['required', 'string', 'max:255'],
+            'holder_name' => ['nullable', 'string', 'max:80'],
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
+        ]);
+
+        $target = $this->linkTarget((string) $data['target']);
+
+        if ($target === null) {
+            return back()->withErrors(['target' => 'No encontramos ese recuerdo o perfil. Pega el enlace del recuerdo (/legacy/…) o escribe @usuario.']);
+        }
+
+        return $this->run(
+            fn () => $manage->relink($tag, $request->user(), TagLinkTarget::forStaff($target, $data['holder_name'] ?? null), $data['reason']),
+            'Encadenamiento actualizado.',
+            'target',
+        );
+    }
+
+    public function unlink(Request $request, LegacyTag $tag, ManageTag $manage): RedirectResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'min:3', 'max:255']]);
+
+        return $this->run(fn () => $manage->unlink($tag, $request->user(), $data['reason']), 'Encadenamiento liberado.');
+    }
+
+    private function linkTarget(string $input): LegacyStory|Athlete|null
+    {
+        $input = trim($input);
+
+        if (str_starts_with($input, '@') || str_contains($input, '/@')) {
+            $username = ltrim((string) preg_replace('#^.*/@#', '', rtrim($input, '/')), '@');
+            $userId = AthleteProfile::query()->where('username', $username)->value('user_id');
+
+            return $userId === null ? null : Athlete::query()->where('user_id', $userId)->first();
+        }
+
+        $publicId = strtolower((string) preg_replace('#^.*/#', '', rtrim($input, '/')));
+
+        return preg_match('/^[a-z0-9]{8,16}$/', $publicId) === 1
+            ? LegacyStory::query()->where('public_id', $publicId)->first()
+            : null;
     }
 
     private function run(callable $action, string $message, string $errorKey = 'reason'): RedirectResponse

@@ -89,6 +89,18 @@ class LegacyStory extends Model implements OwnsMediaFiles, PinProtectable
             ->orderByPivot('sort_order');
     }
 
+    /** @return HasMany<LegacyTag, $this> Cards chained to this memory (docs/NFC.md §Tarjetas encadenadas). */
+    public function linkedTags(): HasMany
+    {
+        return $this->hasMany(LegacyTag::class, 'linked_story_id');
+    }
+
+    /** @return HasMany<LegacyLinkInvite, $this> */
+    public function linkInvites(): HasMany
+    {
+        return $this->hasMany(LegacyLinkInvite::class);
+    }
+
     /** @return HasMany<LegacyStoryShare, $this> */
     public function shares(): HasMany
     {

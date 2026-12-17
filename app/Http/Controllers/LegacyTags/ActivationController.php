@@ -8,8 +8,10 @@ use App\Actions\LegacyTags\UpdateStory;
 use App\Enums\TagAccessSource;
 use App\Enums\TagScanEvent;
 use App\Exceptions\Athletes\AthleteIdentityConflictException;
+use App\Exceptions\LegacyTags\TagActivationException;
 use App\Exceptions\LegacyTags\TagAlreadyActivatedException;
 use App\Exceptions\LegacyTags\TagNotActivatableException;
+use App\Http\Controllers\Api\V1\LegacyLinkController;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\LegacyTags\Concerns\FindsLegacyTag;
 use App\Http\Requests\LegacyTags\CompleteActivationRequest;
@@ -19,6 +21,7 @@ use App\Models\User;
 use App\Support\LegacyTags\StoryPresenter;
 use App\Support\LegacyTags\TagActivationState;
 use App\Support\LegacyTags\TagCode;
+use App\Support\LegacyTags\TagLinkTarget;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -92,6 +95,12 @@ class ActivationController extends Controller
         $user = $request->user();
         $state = TagActivationState::for($tag, $user);
         $story = $tag->story;
+        $inviteToken = $this->rememberInvite($request);
+
+        // Someone else's chained card: it simply opens its memory, never "ya activado".
+        if ($state->state === TagActivationState::TAKEN && $tag->isLinked()) {
+            return redirect()->route('tag.open', $tag->public_code);
+        }
 
         if ($state->state === TagActivationState::MINE && $story !== null && ($presenter->hasRace($story) || $story->completed_at !== null)) {
             return redirect()->route('legacy.story.show', $story->public_id);
@@ -113,8 +122,57 @@ class ActivationController extends Controller
             'story' => $state->state === TagActivationState::MINE && $story !== null
                 ? ['public_id' => $story->public_id, 'title' => $story->title]
                 : null,
-            'participations' => $state->state === TagActivationState::MINE ? $this->participations($user, $presenter) : [],
+            'participations' => $state->state === TagActivationState::MINE && ! $tag->isLinked() ? $this->participations($user, $presenter) : [],
+            // Varias tarjetas para la misma medalla (docs/NFC.md §Tarjetas encadenadas).
+            'linked' => $state->state === TagActivationState::MINE ? $this->linkedView($tag) : null,
+            'linkableStories' => $user !== null && $state->canActivate() && ! $tag->isCheerCard() ? LegacyLinkController::linkableFor($user, $presenter) : [],
+            'invite' => $inviteToken !== null && $state->canActivate() ? $this->invitePreview($inviteToken, $presenter) : null,
         ]);
+    }
+
+    /** "Esta tarjeta quedó encadenada a {story} — para {holder}". */
+    private function linkedView(LegacyTag $tag): ?array
+    {
+        if (! $tag->isLinked()) {
+            return null;
+        }
+
+        $story = $tag->linkedStory;
+        $username = $tag->linkedProfileUsername();
+
+        return [
+            'type' => $tag->linked_athlete_id !== null ? 'athlete' : 'story',
+            'title' => $story?->title ?? $tag->linkedAthlete?->full_name,
+            'url' => $story !== null ? $story->publicUrl() : ($username !== null ? route('profile.public', $username) : null),
+            'holder_name' => $tag->holder_name,
+            'linked_at' => $tag->linked_at?->toIso8601String(),
+        ];
+    }
+
+    /** `?invite={token}` from /encadenar/{token}, kept through the login detour. */
+    private function rememberInvite(Request $request): ?string
+    {
+        $fromQuery = $request->query('invite');
+
+        if (is_string($fromQuery) && preg_match('/^[A-Za-z0-9]{40}$/', $fromQuery) === 1) {
+            $request->session()->put('legacy_link_invite', $fromQuery);
+
+            return $fromQuery;
+        }
+
+        $kept = $request->session()->get('legacy_link_invite');
+
+        return is_string($kept) ? $kept : null;
+    }
+
+    /** @return array<string, mixed>|null */
+    private function invitePreview(string $token, StoryPresenter $presenter): ?array
+    {
+        try {
+            return ['token' => $token, ...LegacyLinkController::previewFor($token, $presenter)];
+        } catch (TagActivationException) {
+            return null;
+        }
     }
 
     /** Guest → login/register, then straight back to this tag. */
@@ -128,21 +186,34 @@ class ActivationController extends Controller
         return redirect()->route($provider);
     }
 
+    /**
+     * `mode`: new (its own memory, default) · link_story · link_invite ·
+     * link_profile — "Varias tarjetas para la misma medalla".
+     */
     public function store(Request $request, string $code, ActivateTag $activate): RedirectResponse
     {
         $tag = $this->findTagOrFail($code);
         $source = $this->sourceFor($request, $tag);
+        $data = $request->validate(ActivationNfcRules::linkRules(), ActivationNfcRules::linkMessages());
+        $mode = $data['mode'] ?? TagLinkTarget::MODE_NEW;
 
         try {
-            $activate->handle($tag, $request->user(), $source);
-        } catch (TagAlreadyActivatedException|TagNotActivatableException|AthleteIdentityConflictException $e) {
+            if ($mode === TagLinkTarget::MODE_NEW) {
+                $activate->handle($tag, $request->user(), $source);
+            } else {
+                $target = TagLinkTarget::resolve($request->user(), $mode, $data['story_public_id'] ?? null, $data['invite_token'] ?? null, $data['holder_name'] ?? null);
+                $activate->link($tag, $request->user(), $target, $source);
+            }
+        } catch (TagAlreadyActivatedException|TagNotActivatableException|AthleteIdentityConflictException|TagActivationException $e) {
             Inertia::flash('toast', ['type' => 'error', 'message' => $e->getMessage()]);
 
             return redirect()->route('activate.show', $tag->public_code);
         }
 
-        $request->session()->forget($this->sourceKey($tag));
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('¡Listo! Tu Finisher Legacy ya es tuyo.')]);
+        $request->session()->forget([$this->sourceKey($tag), 'legacy_link_invite']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $mode === TagLinkTarget::MODE_NEW
+            ? __('¡Listo! Tu Finisher Legacy ya es tuyo.')
+            : __('¡Listo! Tu tarjeta quedó encadenada.')]);
 
         return redirect()->route('activate.show', $tag->public_code);
     }
@@ -151,7 +222,7 @@ class ActivationController extends Controller
     public function complete(CompleteActivationRequest $request, string $code, UpdateStory $update): RedirectResponse
     {
         $tag = $this->findTagOrFail($code);
-        $story = $tag->story;
+        $story = $tag->isLinked() ? null : $tag->story;
 
         abort_unless($story !== null && $story->isOwnedBy($request->user()), 403);
 
