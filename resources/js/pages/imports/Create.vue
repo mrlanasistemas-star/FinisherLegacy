@@ -172,7 +172,7 @@ function submit() {
         <div v-if="step === 'upload'" class="grid gap-2">
             <Label>Archivo (CSV o XLSX)</Label>
             <div
-                class="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border p-10 text-center"
+                class="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border p-6 text-center sm:p-10"
             >
                 <Upload class="size-6 text-muted-foreground/80" />
                 <p class="text-sm text-muted-foreground">
@@ -182,14 +182,17 @@ function submit() {
                     type="file"
                     accept=".csv,.txt,.xlsx,.xls"
                     :disabled="!eventEditionId || uploading"
-                    class="mt-2 text-sm text-muted-foreground"
+                    class="mt-2 w-full max-w-full min-w-0 text-sm text-muted-foreground"
                     @change="onFileChange"
                 />
                 <Spinner v-if="uploading" />
             </div>
         </div>
 
-        <div v-else class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <div
+            v-else
+            class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3"
+        >
             <p class="text-sm text-muted-foreground md:col-span-full">
                 {{ originalFilename }} — asigna cada columna de tu archivo:
             </p>

@@ -142,8 +142,8 @@ function submitLink() {
             <ArrowLeft class="size-3.5" /> Integraciones
         </Link>
 
-        <div class="mb-6 flex items-center justify-between">
-            <div>
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0">
                 <h1
                     class="flex items-center gap-2 text-xl font-bold text-foreground"
                 >
@@ -159,7 +159,7 @@ function submitLink() {
                     Proveedor: {{ connection.provider_key }}
                 </p>
             </div>
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
                 <Button
                     variant="outline"
                     class="border-border text-foreground hover:bg-foreground/5"
@@ -181,7 +181,7 @@ function submitLink() {
             v-if="editingSettings"
             class="mb-8 rounded-xl border border-fl-gold/20 bg-card/30 p-5"
         >
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div>
                     <Label class="mb-1 block text-xs text-muted-foreground"
                         >Nombre</Label
@@ -312,7 +312,7 @@ function submitLink() {
             </Button>
         </div>
 
-        <div class="mb-8 grid gap-4 sm:grid-cols-3">
+        <div class="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div class="rounded-xl border border-border bg-card/30 p-4">
                 <p class="text-xs text-muted-foreground/80 uppercase">Estado</p>
                 <p class="mt-1 text-foreground">
@@ -436,7 +436,7 @@ function submitLink() {
         <p v-if="listError" class="mb-4 text-sm text-red-700">
             {{ listError }}
         </p>
-        <div class="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div
                 v-for="event in availableEvents"
                 :key="event.external_id"

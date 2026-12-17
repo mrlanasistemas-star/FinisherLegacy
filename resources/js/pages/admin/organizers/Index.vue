@@ -127,14 +127,14 @@ function submit() {
     <Head title="Organizadores" />
 
     <div class="w-full px-4 py-6 md:px-6 md:py-8 xl:px-8">
-        <div class="mb-6 flex items-center justify-between">
-            <div>
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0">
                 <h1 class="text-xl font-bold text-foreground">Organizadores</h1>
                 <p class="text-sm text-muted-foreground">
                     Entidades que producen eventos en Finisher Legacy.
                 </p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <Link
                     href="/admin/data-sources"
                     class="flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm text-muted-foreground transition-colors hover:border-fl-gold/30 hover:text-fl-gold-ink"
@@ -221,7 +221,7 @@ function submit() {
                     }}</DialogTitle>
                 </DialogHeader>
                 <form class="space-y-4" @submit.prevent="submit">
-                    <div class="grid gap-4 sm:grid-cols-[auto_1fr]">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-[auto_1fr]">
                         <ImageDropzone
                             v-model="logoFile"
                             :initial-url="editingLogoUrl"
@@ -248,7 +248,7 @@ function submit() {
                             </div>
                         </div>
                     </div>
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="grid gap-2">
                             <Label>Correo de contacto</Label>
                             <Input
@@ -262,7 +262,7 @@ function submit() {
                             <Input v-model="form.phone" class="bg-background" />
                         </div>
                     </div>
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="grid gap-2">
                             <Label>Sitio web</Label>
                             <Input
