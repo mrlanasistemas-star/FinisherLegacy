@@ -202,7 +202,7 @@ return [
         //   or uploaded by staff from the admin order page.
         'invoices' => [
             'stripe_enabled' => (bool) env('FINISHER_STRIPE_INVOICES', true),
-            'requests_enabled' => (bool) env('FINISHER_INVOICE_REQUESTS', true),
+            'requests_enabled' => (bool) env('FINISHER_INVOICE_REQUESTS', false),
         ],
 
         // Country codes match what Openpay\Data\Openpay::getInstance()
