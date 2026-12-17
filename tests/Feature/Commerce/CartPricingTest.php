@@ -76,6 +76,13 @@ test('a Legacy Plate with no active schedule is flagged price-unavailable instea
     expect($item->priceAvailable)->toBeFalse()
         ->and($item->unitPriceMinor)->toBeNull()
         ->and($summary->subtotalMinor)->toBe(0);
+
+    // The API line carries what POST cart/items needs to add it back.
+    $this->withHeaders(apiAuthHeader($user))->getJson('/api/v1/cart')->assertOk()
+        ->assertJsonPath('data.items.0.product_variant_uuid', $variant->uuid)
+        ->assertJsonPath('data.items.0.event_edition_id', $edition->id)
+        ->assertJsonPath('data.items.0.legacy_plate_model_id', $model->id)
+        ->assertJsonPath('data.items.0.legacy_plate_model_uuid', $model->uuid);
 });
 
 test('Web Cart, Web Checkout, and the API cart all show the exact price CheckoutCart will charge', function () {

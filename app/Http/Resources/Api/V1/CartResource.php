@@ -4,6 +4,7 @@ namespace App\Http\Resources\Api\V1;
 
 use App\Enums\DeliveryMethod;
 use App\Models\Cart;
+use App\Models\LegacyPlateModel;
 use App\Models\Order;
 use App\Models\Product;
 use App\Queries\Commerce\GetCartSummary;
@@ -34,6 +35,11 @@ class CartResource extends JsonResource
             ->keyBy('slug');
         // Cart line metadata (Portarretrato personalization) by line id.
         $metadata = $this->resource->items()->pluck('metadata', 'id');
+        // Lines already loaded by GetCartSummary (variant uuid for re-adding).
+        $lines = $this->resource->items->keyBy('id');
+        $plateModels = LegacyPlateModel::query()
+            ->whereIn('id', $metadata->map(fn ($meta) => self::meta($meta)['legacy_plate_model_id'] ?? null)->filter()->unique()->values())
+            ->pluck('uuid', 'id');
         $designs = app(PortraitDesigns::class);
 
         return [
@@ -41,6 +47,11 @@ class CartResource extends JsonResource
             'currency' => $summary->currency,
             'items' => $summary->items->map(fn (CartSummaryItem $item) => [
                 'id' => $item->cartItemId,
+                // Additive: everything POST cart/items needs to put a removed line back ("Deshacer").
+                'product_variant_uuid' => $lines->get($item->cartItemId)?->productVariant?->uuid,
+                'event_edition_id' => $lines->get($item->cartItemId)?->event_edition_id,
+                'legacy_plate_model_id' => ($plateModel = self::meta($metadata->get($item->cartItemId))['legacy_plate_model_id'] ?? null) !== null ? (int) $plateModel : null,
+                'legacy_plate_model_uuid' => $plateModel !== null ? $plateModels->get((int) $plateModel) : null,
                 'quantity' => $item->quantity,
                 'product_name' => $item->productName,
                 'product_slug' => $item->productSlug,

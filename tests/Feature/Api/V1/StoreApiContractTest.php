@@ -94,7 +94,11 @@ test('cart items expose max_quantity, size, colour and nfc', function () {
         ->assertJsonPath('data.items.0.max_quantity', 2)
         ->assertJsonPath('data.items.0.size', 'M')
         ->assertJsonPath('data.items.0.color', 'Negro')
-        ->assertJsonPath('data.items.0.nfc_enabled', true);
+        ->assertJsonPath('data.items.0.nfc_enabled', true)
+        ->assertJsonPath('data.items.0.product_variant_uuid', $variant->uuid)
+        ->assertJsonPath('data.items.0.event_edition_id', null)
+        ->assertJsonPath('data.items.0.legacy_plate_model_id', null)
+        ->assertJsonPath('data.items.0.legacy_plate_model_uuid', null);
 });
 
 test('checkout accepts delivery data (optional) and order items carry variant name and image', function () {
