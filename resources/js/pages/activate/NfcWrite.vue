@@ -214,6 +214,34 @@ async function beginScan() {
     }
 }
 
+/**
+ * Each piece carries its OWN /t/{code}: a chip that already holds this
+ * unit's code (written at the factory, a previous attempt, `www.` or a
+ * `?src=` variant) is never "another code" — it just needs the confirm.
+ */
+function carriesThisCode(url: string): boolean {
+    const code = intent.value?.tag_code;
+
+    if (!code || !props.officialHost) {
+        return false;
+    }
+
+    try {
+        const parsed = new URL(url);
+        const host = parsed.hostname.replace(/^www\./, '');
+        const match = /^\/t\/([A-Za-z0-9-]+)\/?$/.exec(parsed.pathname);
+        const normalize = (v: string) => v.replace(/-/g, '').toUpperCase();
+
+        return (
+            host === props.officialHost.replace(/^www\./, '') &&
+            match !== null &&
+            normalize(match[1]) === normalize(code)
+        );
+    } catch {
+        return false;
+    }
+}
+
 function onRead(read: NfcRead) {
     const target = intent.value?.write_url;
 
@@ -226,8 +254,9 @@ function onRead(read: NfcRead) {
     }
 
     if (phase.value === 'scanning') {
-        if (read.urls.includes(target)) {
-            // Already carries exactly our URL (double tap / written before).
+        if (read.urls.includes(target) || read.urls.some(carriesThisCode)) {
+            // Already carries this piece's own URL (factory, double tap,
+            // written before): nothing to write, just confirm.
             void confirm(target);
         } else if (read.empty) {
             void write(false);
@@ -253,7 +282,7 @@ function onRead(read: NfcRead) {
     }
 
     if (phase.value === 'verify') {
-        if (read.urls.includes(target)) {
+        if (read.urls.includes(target) || read.urls.some(carriesThisCode)) {
             void confirm(target);
         } else {
             notice.value = t(
