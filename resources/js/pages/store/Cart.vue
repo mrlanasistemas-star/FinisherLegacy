@@ -203,8 +203,12 @@ function send(
     );
 }
 
+/** Undo toasts still on screen (dismissed when the page unmounts). */
+const undoToasts = new Set<string | number>();
+let disposed = false;
+
 function commitRemoval(id: number) {
-    if (!pendingRemoval.value.includes(id) || inFlight.has(id)) {
+    if (disposed || !pendingRemoval.value.includes(id) || inFlight.has(id)) {
         return;
     }
 
@@ -226,23 +230,27 @@ function removeItem(item: CartItem) {
     qtyTimers.delete(item.id);
     pendingRemoval.value = [...pendingRemoval.value, item.id];
 
-    toast(t('Quitaste {product}', { product: item.product_name }), {
-        duration: UNDO_MS,
-        // Phones: keep the sticky "Pagar" bar visible.
-        position: window.matchMedia('(min-width: 1024px)').matches
-            ? undefined
-            : 'top-center',
-        action: {
-            label: t('Deshacer'),
-            onClick: () => {
-                pendingRemoval.value = pendingRemoval.value.filter(
-                    (id) => id !== item.id,
-                );
+    const toastId = toast(
+        t('Quitaste {product}', { product: item.product_name }),
+        {
+            duration: UNDO_MS,
+            // Phones: keep the sticky "Pagar" bar visible.
+            position: window.matchMedia('(min-width: 1024px)').matches
+                ? undefined
+                : 'top-center',
+            action: {
+                label: t('Deshacer'),
+                onClick: () => {
+                    pendingRemoval.value = pendingRemoval.value.filter(
+                        (id) => id !== item.id,
+                    );
+                },
             },
+            onAutoClose: () => commitRemoval(item.id),
+            onDismiss: () => commitRemoval(item.id),
         },
-        onAutoClose: () => commitRemoval(item.id),
-        onDismiss: () => commitRemoval(item.id),
-    });
+    );
+    undoToasts.add(toastId);
 }
 
 /** Sends every pending quantity/removal right away (before paying/leaving). */
@@ -286,6 +294,10 @@ onBeforeUnmount(() => {
     if (!paying.value) {
         void flushPending();
     }
+
+    // Already flushed: the undo toasts must not act on another page.
+    disposed = true;
+    undoToasts.forEach((id) => toast.dismiss(id));
 });
 
 // Fresh server data: drop optimistic values that the server now matches.
